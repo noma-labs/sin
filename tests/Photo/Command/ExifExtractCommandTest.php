@@ -19,7 +19,7 @@ it('writes the json into storage/app/exif and not inside the scanned folder', fu
     $jsonFile = Storage::disk('local')->path('exif/2025-09-19 AAA A test folder.json');
 
     $this->artisan('exif:extract', ['path' => $folder])
-        ->expectsOutput("Saved into $jsonFile")
+        ->expectsOutputToContain("Saved into $jsonFile")
         ->assertSuccessful();
 
     $photos = json_decode(Storage::disk('local')->get('exif/2025-09-19 AAA A test folder.json'), true);
@@ -57,4 +57,17 @@ it('extracts only the tags read by the import, with the same image hash', functi
     expect($photos)->toHaveCount(1)
         ->and(array_keys($photos[0]))->each->toBeIn(['SourceFile', ...ExifData::EXTRACTED_TAGS])
         ->and($photos[0]['File:ImageDataHash'])->toBe('759f64681d007051dd64e1a4f9586453');
+});
+
+it('writes the same json as when exiftool computes the image hash', function (): void {
+    $folder = 'tests/Photo/Command/testfile';
+
+    $this->artisan('exif:extract', ['path' => $folder, '--exiftool-hash' => true])->assertSuccessful();
+    $hashedByExiftool = json_decode(Storage::disk('local')->get('exif/testfile.json'), true);
+
+    $this->artisan('exif:extract', ['path' => $folder])->assertSuccessful();
+    $hashedInPhp = json_decode(Storage::disk('local')->get('exif/testfile.json'), true);
+
+    expect($hashedInPhp)->toEqual($hashedByExiftool)
+        ->and(array_filter(array_column($hashedInPhp, 'File:ImageDataHash')))->toHaveCount(2);
 });
