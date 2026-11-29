@@ -190,6 +190,31 @@
     }
   }
 
+  // The upload of a photo from the computer, next to the faces of the archive
+  .avatar-carica {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: 0.75rem;
+
+    > div {
+      flex: 1 1 16rem;
+      min-width: 0;
+    }
+
+    &:focus-within {
+      border-color: $nomadelfia-blu;
+    }
+
+    label:has(+ input:focus-visible) {
+      box-shadow: 0 0 0 3px rgba($nomadelfia-blu, 0.25);
+    }
+  }
+
   // The avatars already saved, in the "Fatte" tab of the persone without a photo
   .avatar-fatte {
     display: grid;

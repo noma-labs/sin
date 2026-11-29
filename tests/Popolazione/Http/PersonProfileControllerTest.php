@@ -61,29 +61,20 @@ it('shows the avatar of the person in the header at the size of its file', funct
         ], false);
 });
 
-it('offers to add the photo of a person without one, or to change it', function (?string $avatarPath, string $pulsante): void {
+it('opens the choice of the photo of a person to add or change it', function (?string $avatarPath, string $pulsante): void {
     login();
     $persona = Persona::factory()->create(['avatar_path' => $avatarPath]);
 
     $this->get(route('nomadelfia.person.profile', $persona->id))
         ->assertSuccessful()
-        ->assertSeeInOrder([$pulsante, 'id="modal-avatar"', route('nomadelfia.person.avatar.store', $persona->id), 'name="avatar"'], false);
+        ->assertSeeInOrder([route('nomadelfia.person.avatar.volti', $persona->id), $pulsante], false)
+        ->assertDontSee('modal-avatar');
 })->with([
     'without a photo' => [null, 'Aggiungi foto'],
     'with a photo' => ['persone/avatar.jpg', 'Cambia foto'],
 ]);
 
-it('offers to choose the photo among the faces of the photos of the person', function (): void {
-    login();
-    $persona = Persona::factory()->create();
-    DB::connection('db_foto')->table('photos_people')->insert(['photo_id' => Photo::factory()->create()->id, 'persona_id' => $persona->id, 'persona_nome' => 'VOLTO TAGGATO']);
-
-    $this->get(route('nomadelfia.person.profile', $persona->id))
-        ->assertSuccessful()
-        ->assertSeeInOrder(['id="modal-avatar"', route('nomadelfia.person.avatar.volti', $persona->id), 'scegli tra i volti delle foto (1)'], false);
-});
-
-it('does not offer the faces of the photos to a user who cannot see the photos', function (): void {
+it('offers only the upload of the photo to a user who cannot see the photos', function (): void {
     $user = User::query()->firstOrCreate(['username' => 'modifica-senza-foto'], ['email' => 'modifica-senza-foto@email.it', 'password' => 'secret', 'persona_id' => 0]);
     $user->givePermissionTo(['popolazione.persona.visualizza', 'popolazione.persona.modifica']);
     login($user);
@@ -92,7 +83,7 @@ it('does not offer the faces of the photos to a user who cannot see the photos',
 
     $this->get(route('nomadelfia.person.profile', $persona->id))
         ->assertSuccessful()
-        ->assertSee('id="modal-avatar"', false)
+        ->assertSeeInOrder(['Aggiungi foto', 'id="modal-avatar"', route('nomadelfia.person.avatar.store', $persona->id), 'name="avatar"'], false)
         ->assertDontSee(route('nomadelfia.person.avatar.volti', $persona->id));
 });
 

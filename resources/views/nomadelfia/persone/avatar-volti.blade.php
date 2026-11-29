@@ -26,7 +26,7 @@
         <h1 class="profile-name mb-1">
           Scegli la foto di {{ $persona->nome }} {{ $persona->cognome }}
         </h1>
-        <p class="text-body-secondary mb-0">Clicca un volto per usarlo come foto, oppure disegna il riquadro intorno a {{ $persona->nome }} su una delle sue foto.</p>
+        <p class="text-body-secondary mb-0">Clicca un volto per usarlo come foto, disegna il riquadro intorno a {{ $persona->nome }} su una delle sue foto, oppure carica una foto dal computer.</p>
       </div>
       @if ($inCoda)
         @if ($prossima !== null)
@@ -64,12 +64,41 @@
               {{ $persona->avatar_aggiornato_il->format("H:i") }}.
             @endif
 
-            Se non va bene, scegli un altro volto o disegna il riquadro qui
-            sotto: la nuova foto prende il suo posto.
+            Se non va bene, carica una foto, scegli un altro volto o disegna il
+            riquadro qui sotto: la nuova foto prende il suo posto.
           </p>
         </div>
       </div>
     @endif
+
+    <form
+      class="avatar-carica mb-4"
+      method="POST"
+      action="{{ route("nomadelfia.person.avatar.store", $persona->id) }}"
+      enctype="multipart/form-data"
+    >
+      @csrf
+      @if ($inCoda)
+        <input type="hidden" name="coda" value="1" />
+      @endif
+
+      <div>
+        <h2 class="h5 mb-1">Carica una foto</h2>
+        <p class="text-body-secondary small mb-0">JPG, PNG o WEBP fino a 10 MB, ritagliata in un quadrato sul viso: se è una foto di gruppo, ritagliala prima.</p>
+      </div>
+      <label class="btn btn-outline-primary mb-0" for="avatar">
+        Scegli dal computer&hellip;
+      </label>
+      <input
+        id="avatar"
+        type="file"
+        class="visually-hidden"
+        name="avatar"
+        accept="image/jpeg,image/png,image/webp"
+        required
+        onchange="this.form.requestSubmit()"
+      />
+    </form>
 
     <h2 class="h5 mb-1" id="volti">Volti taggati ({{ $volti->total() }})</h2>
     @if ($volti->isNotEmpty())

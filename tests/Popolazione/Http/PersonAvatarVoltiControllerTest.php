@@ -81,6 +81,23 @@ it('tells when the persona has no tagged face', function (): void {
         ->assertSee('Nessun volto taggato con il nome FOTO di questa persona.');
 });
 
+it('offers to upload a photo before the faces, staying in the queue', function (array $parametri, bool $inCoda): void {
+    login();
+    $persona = Persona::factory()->create();
+    fotoDelVolto($persona, 'ANNA RO');
+
+    $risposta = $this->get(route('nomadelfia.person.avatar.volti', ['id' => $persona->id] + $parametri))
+        ->assertOk()
+        ->assertSeeInOrder([route('nomadelfia.person.avatar.store', $persona->id), 'Carica una foto', 'name="avatar"', 'Volti taggati'], false);
+
+    $inCoda
+        ? $risposta->assertSeeInOrder([route('nomadelfia.person.avatar.store', $persona->id), 'name="coda"', 'name="avatar"'], false)
+        : $risposta->assertDontSee('name="coda"', false);
+})->with([
+    'from the profile' => [[], false],
+    'in the queue' => [['coda' => 1], true],
+]);
+
 it('serves the face cut from the photo, kept for the next times', function (): void {
     login();
     $persona = Persona::factory()->create();
