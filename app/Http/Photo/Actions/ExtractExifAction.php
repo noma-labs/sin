@@ -20,10 +20,10 @@ final class ExtractExifAction
      * Extract the exif of the photos in $path into storage/app/exif/<folder name>.json
      * and return the path of the JSON.
      *
-     * With $hashInPhp, exiftool doesn't compute File:ImageDataHash (~80% of its time):
-     * JpegImageDataHash adds the same hash to the JSON afterwards.
+     * exiftool doesn't compute File:ImageDataHash (~80% of its time): JpegImageDataHash adds
+     * the same hash to the JSON afterwards. With $hashInPhp false, exiftool computes it.
      */
-    public function execute(string $path, ?string $exifToolBinPath, bool $hashInPhp = false): string
+    public function execute(string $path, ?string $exifToolBinPath, bool $hashInPhp = true): string
     {
         $disk = Storage::disk('local');
         $disk->makeDirectory('exif');

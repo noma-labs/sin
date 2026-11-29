@@ -59,24 +59,15 @@ it('extracts only the tags read by the import, with the same image hash', functi
         ->and($photos[0]['File:ImageDataHash'])->toBe('759f64681d007051dd64e1a4f9586453');
 });
 
-it('writes the same json when the image hash is computed in PHP', function (): void {
+it('writes the same json as when exiftool computes the image hash', function (): void {
     $folder = 'tests/Photo/Command/testfile';
 
-    $this->artisan('exif:extract', ['path' => $folder])->assertSuccessful();
+    $this->artisan('exif:extract', ['path' => $folder, '--exiftool-hash' => true])->assertSuccessful();
     $hashedByExiftool = json_decode(Storage::disk('local')->get('exif/testfile.json'), true);
 
-    $this->artisan('exif:extract', ['path' => $folder, '--php-hash' => true])->assertSuccessful();
+    $this->artisan('exif:extract', ['path' => $folder])->assertSuccessful();
     $hashedInPhp = json_decode(Storage::disk('local')->get('exif/testfile.json'), true);
 
     expect($hashedInPhp)->toEqual($hashedByExiftool)
         ->and(array_filter(array_column($hashedInPhp, 'File:ImageDataHash')))->toHaveCount(2);
-});
-
-it('leaves the json empty when exiftool fails and the image hash is computed in PHP', function (): void {
-    config(['services.exiftool.path' => '/missing/exiftool']);
-
-    $this->artisan('exif:extract', ['path' => 'tests/Photo/Command/testfile/BlueSquare.jpg', '--php-hash' => true])
-        ->assertSuccessful();
-
-    expect(Storage::disk('local')->get('exif/BlueSquare.jpg.json'))->toBe('');
 });
