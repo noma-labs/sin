@@ -66,6 +66,18 @@ it('saves the uploaded photo as the avatar of a persona without one, cut in a sq
     expect(getimagesizefromstring(Storage::disk('media_previews')->get("persone/{$persona->id}.jpg")))->toMatchArray([0 => 256, 1 => 256, 'mime' => 'image/jpeg']);
 });
 
+it('goes back to the same persona of the queue after the upload, to check the photo', function (): void {
+    login();
+    $persona = Persona::factory()->create();
+
+    $this->from(route('nomadelfia.person.avatar.volti', ['id' => $persona->id, 'coda' => 1]))
+        ->post(route('nomadelfia.person.avatar.store', $persona->id), ['avatar' => UploadedFile::fake()->image('foto.jpg', 600, 900), 'coda' => 1])
+        ->assertRedirect(route('nomadelfia.person.avatar.volti', ['id' => $persona->id, 'coda' => 1]))
+        ->assertSessionHas('success', "Foto di {$persona->nome} {$persona->cognome} salvata. Controllala, poi passa alla prossima persona.");
+
+    Storage::disk('media_previews')->assertExists("persone/{$persona->id}.jpg");
+});
+
 it('replaces the avatar of a persona with the uploaded photo, changing its address', function (): void {
     login();
     $this->travelTo(now()->subDay());
