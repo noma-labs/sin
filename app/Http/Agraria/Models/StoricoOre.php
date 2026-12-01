@@ -6,6 +6,12 @@ namespace App\Agraria\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property int $id
+ * @property string $data
+ * @property int $ore
+ * @property int $mezzo_agricolo
+ */
 final class StoricoOre extends Model
 {
     public $timestamps = false;

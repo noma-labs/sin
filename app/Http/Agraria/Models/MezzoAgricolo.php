@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Agraria\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\MezzoAgricoloFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Date;
 
 /**
  * @property int $id
@@ -27,6 +29,11 @@ final class MezzoAgricolo extends Model
 {
     /** @use HasFactory<MezzoAgricoloFactory> */
     use HasFactory;
+
+    /**
+     * After this many days without an hours update the vehicle is reported as late.
+     */
+    public const GIORNI_AGGIORNAMENTO_ORE = 30;
 
     public $timestamps = false;
 
@@ -50,6 +57,35 @@ final class MezzoAgricolo extends Model
     public function manutenzioni(): HasMany
     {
         return $this->hasMany(Manutenzione::class, 'mezzo_agricolo');
+    }
+
+    /**
+     * @return HasMany<StoricoOre, $this>
+     */
+    public function storicoOre(): HasMany
+    {
+        return $this->hasMany(StoricoOre::class, 'mezzo_agricolo');
+    }
+
+    /**
+     * The date of the last hours update. It uses the `storico_ore_max_data` aggregate
+     * when the vehicle was loaded with `withMax('storicoOre', 'data')`.
+     */
+    public function ultimoAggiornamentoOre(): ?CarbonInterface
+    {
+        $data = array_key_exists('storico_ore_max_data', $this->attributes)
+            ? $this->attributes['storico_ore_max_data']
+            : $this->storicoOre()->max('data');
+
+        return is_string($data) ? Date::parse($data) : null;
+    }
+
+    public function oreDaAggiornare(): bool
+    {
+        $ultimoAggiornamento = $this->ultimoAggiornamentoOre();
+
+        return $ultimoAggiornamento === null
+            || $ultimoAggiornamento->diffInDays(Date::today(), true) > self::GIORNI_AGGIORNAMENTO_ORE;
     }
 
     public function scadenzaManutenzioni()
