@@ -138,6 +138,7 @@ final readonly class ImportAvatarDecessiAction
     {
         $daImportare = array_filter($righe, $this->isDaImportare(...));
         $persone = Persona::query()
+            ->with('avatar')
             ->findMany(array_map(fn (array $riga): int => (int) $riga['persona_id'], array_values($daImportare)))
             ->keyBy('id');
 
@@ -150,7 +151,7 @@ final readonly class ImportAvatarDecessiAction
                 $problemi[] = "- {$linea}: la persona `{$riga['persona_id']}` non esiste";
             } elseif (! $persona->isDeceduta()) {
                 $problemi[] = "- {$linea}: la persona `{$riga['persona_id']}` non è deceduta";
-            } elseif ($persona->avatar_path !== null && ! $sovrascrivi) {
+            } elseif ($persona->avatar !== null && ! $sovrascrivi) {
                 $problemi[] = "- {$linea}: la persona `{$riga['persona_id']}` ha già un avatar (usa --force per sostituirlo)";
             } elseif (isset($righePersona[$persona->id])) {
                 $problemi[] = "- {$linea}: la persona `{$riga['persona_id']}` è già nella riga {$righePersona[$persona->id]}";

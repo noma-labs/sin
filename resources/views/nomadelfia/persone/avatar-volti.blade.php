@@ -33,14 +33,22 @@
           </a>
         </h1>
         <p class="text-body-secondary mb-0">Clicca un volto per usarlo come foto, disegna il riquadro intorno a {{ $persona->nome }} su una delle sue foto, oppure carica una foto dal computer.</p>
+        @if ($persona->avatar?->photo_id)
+          <a
+            class="small"
+            href="{{ route("nomadelfia.person.avatar.riquadro", ["id" => $persona->id, "photo" => $persona->avatar->photo_id] + $parametriCoda) }}"
+          >
+            Cambia il ritaglio della foto attuale
+          </a>
+        @endif
       </div>
       @if ($inCoda)
         @if ($prossima !== null)
           <a
-            @class(["btn", "btn-primary" => $persona->avatar_path, "btn-outline-secondary" => ! $persona->avatar_path])
+            @class(["btn", "btn-primary" => $persona->avatar, "btn-outline-secondary" => ! $persona->avatar])
             href="{{ route("nomadelfia.person.avatar.volti", ["id" => $prossima, "coda" => 1]) }}"
           >
-            {{ $persona->avatar_path ? "Prossima persona" : "Salta" }} &rarr;
+            {{ $persona->avatar ? "Prossima persona" : "Salta" }} &rarr;
           </a>
         @else
           <a

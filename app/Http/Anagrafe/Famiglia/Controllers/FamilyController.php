@@ -129,10 +129,11 @@ final class FamilyController
                 ->wherePivotIn('posizione_famiglia', ['CAPO FAMIGLIA', 'MOGLIE'])
                 ->reorder()
                 ->orderByPivot('posizione_famiglia')
+                ->with('avatar')
                 ->get(),
-            'figliNelNucleo' => $famiglia->figliAttuali()->get(),
-            'figliFuoriNucleo' => $famiglia->figli()->wherePivot('stato', '0')->get(),
-            'componentiNelNucleo' => $famiglia->componentiAttuali()->get(),
+            'figliNelNucleo' => $famiglia->figliAttuali()->with('avatar')->get(),
+            'figliFuoriNucleo' => $famiglia->figli()->wherePivot('stato', '0')->with('avatar')->get(),
+            'componentiNelNucleo' => $famiglia->componentiAttuali()->with('avatar')->get(),
             'inNomadelfia' => $famiglia->componentiAttuali()->whereIn('persone.id', Persona::queryIdsInterni())->exists(),
             'gruppoAttuale' => $famiglia->gruppoFamiliareAttuale(),
             'gruppiStorici' => $famiglia->gruppiFamiliariStorico(),

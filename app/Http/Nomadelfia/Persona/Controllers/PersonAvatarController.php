@@ -25,16 +25,16 @@ final class PersonAvatarController
     #[Middleware('can:popolazione.persona.visualizza')]
     public function show(string $id): BinaryFileResponse
     {
-        $persona = Persona::query()->findOrFail($id);
+        $persona = Persona::query()->with('avatar')->findOrFail($id);
         $disco = Storage::disk('media_previews');
 
-        if ($persona->avatar_path === null || ! $disco->exists($persona->avatar_path)) {
+        if ($persona->avatar === null || ! $disco->exists($persona->avatar->avatar_path)) {
             abort(404);
         }
 
         // the URL changes when the avatar is replaced (Persona::avatarUrl), so the browser can keep it for a week;
         // private, so a shared cache does not keep it: response()->file() would make it public
-        return response()->file($disco->path($persona->avatar_path))->setPrivate()->setMaxAge(604800);
+        return response()->file($disco->path($persona->avatar->avatar_path))->setPrivate()->setMaxAge(604800);
     }
 
     /**

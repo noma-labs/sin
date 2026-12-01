@@ -60,7 +60,7 @@ final class SearchablePersonController
             }
         });
         $persone = $queryLibri
-            ->with('famiglieAttuali')
+            ->with('famiglieAttuali', 'avatar')
             ->orderBy($orderBy)
             ->paginate(50);
 

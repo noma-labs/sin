@@ -37,7 +37,7 @@ final class BuildAlberoFamiliareAction
             ->map(fn ($genitore): Antenato => new Antenato($genitore, $this->genitoriDi($genitore)))
             ->all());
 
-        $rami = array_values($origine->figli()->with('famiglieFormate')->get()
+        $rami = array_values($origine->figli()->with('famiglieFormate', 'avatar')->get()
             ->map(fn ($figlio): RamoPersona => $this->ramoPersona($figlio, $figlio->pivot->posizione_famiglia))
             ->all());
 
@@ -59,6 +59,7 @@ final class BuildAlberoFamiliareAction
     {
         return $famiglia->componenti()
             ->wherePivotIn('posizione_famiglia', self::POSIZIONI_GENITORE)
+            ->with('avatar')
             ->get()
             ->sortBy(fn ($genitore): int => $genitore->pivot->posizione_famiglia === 'CAPO FAMIGLIA' ? 0 : 1)
             ->values();
@@ -94,7 +95,7 @@ final class BuildAlberoFamiliareAction
             $famiglia,
             $famiglia->pivot->posizione_famiglia,
             $coniuge,
-            $famiglia->figli()->with(['famiglieFormate', 'famiglieComeFiglio'])->get(),
+            $famiglia->figli()->with(['famiglieFormate', 'famiglieComeFiglio', 'avatar'])->get(),
         );
     }
 }

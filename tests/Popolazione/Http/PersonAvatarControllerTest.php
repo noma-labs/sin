@@ -6,6 +6,7 @@ namespace Tests\Http\Nomadelfia;
 
 use App\Admin\Models\User;
 use App\Anagrafe\Persona\Models\Persona;
+use Database\Factories\PersonaFactory;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,7 +16,7 @@ beforeEach(function (): void {
 
 it('serves the avatar of the persona, kept by the browser for a week', function (): void {
     login();
-    $persona = Persona::factory()->create(['avatar_path' => 'persone/avatar.jpg']);
+    $persona = Persona::factory()->conAvatar('persone/avatar.jpg')->create();
     Storage::disk('media_previews')->put('persone/avatar.jpg', 'jpeg dell\'avatar');
 
     $risposta = $this->get(route('nomadelfia.person.avatar', $persona->id));
@@ -27,7 +28,7 @@ it('serves the avatar of the persona, kept by the browser for a week', function 
 
 it('returns 404 when the persona has no avatar or its file is missing', function (?string $avatarPath): void {
     login();
-    $persona = Persona::factory()->create(['avatar_path' => $avatarPath]);
+    $persona = Persona::factory()->when($avatarPath !== null, fn (PersonaFactory $factory): PersonaFactory => $factory->conAvatar($avatarPath))->create();
 
     $this->get(route('nomadelfia.person.avatar', $persona->id))
         ->assertNotFound();
@@ -39,7 +40,7 @@ it('returns 404 when the persona has no avatar or its file is missing', function
 it('forbids the avatar to a user without the permission to see the popolazione', function (): void {
     $user = User::query()->firstOrCreate(['username' => 'senza-permessi-avatar'], ['email' => 'senza-permessi-avatar@email.it', 'password' => 'secret', 'persona_id' => 0]);
     login($user);
-    $persona = Persona::factory()->create(['avatar_path' => 'persone/avatar.jpg']);
+    $persona = Persona::factory()->conAvatar('persone/avatar.jpg')->create();
     Storage::disk('media_previews')->put('persone/avatar.jpg', 'jpeg dell\'avatar');
 
     $this->get(route('nomadelfia.person.avatar', $persona->id))
@@ -47,13 +48,13 @@ it('forbids the avatar to a user without the permission to see the popolazione',
 });
 
 it('redirects a guest to the login', function (): void {
-    $persona = Persona::factory()->create(['avatar_path' => 'persone/avatar.jpg']);
+    $persona = Persona::factory()->conAvatar('persone/avatar.jpg')->create();
 
     $this->get(route('nomadelfia.person.avatar', $persona->id))
         ->assertRedirect(route('login'));
 });
 
-it('saves the uploaded photo as the avatar of a persona without one, cut in a square', function (): void {
+it('saves the uploaded photo as the avatar of a persona without one, cut in a square, with no photo of the archive', function (): void {
     login();
     $persona = Persona::factory()->create();
 
@@ -62,7 +63,8 @@ it('saves the uploaded photo as the avatar of a persona without one, cut in a sq
         ->assertRedirect(route('nomadelfia.person.profile', $persona->id))
         ->assertSessionHas('success', "Foto di {$persona->nome} {$persona->cognome} salvata.");
 
-    $this->assertDatabaseHas('persone', ['id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg"], 'db_nomadelfia');
+    // a photo without EXIF: the date when it was taken is unknown
+    $this->assertDatabaseHas('persone_avatar', ['persona_id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg", 'photo_id' => null, 'riquadro' => null, 'scattata_il' => null], 'db_nomadelfia');
     expect(getimagesizefromstring(Storage::disk('media_previews')->get("persone/{$persona->id}.jpg")))->toMatchArray([0 => 256, 1 => 256, 'mime' => 'image/jpeg']);
 });
 
@@ -81,7 +83,7 @@ it('goes back to the same persona of the queue after the upload, to check the ph
 it('replaces the avatar of a persona with the uploaded photo, changing its address', function (): void {
     login();
     $this->travelTo(now()->subDay());
-    $persona = Persona::factory()->create(['avatar_path' => 'persone/vecchio.jpg']);
+    $persona = Persona::factory()->conAvatar('persone/vecchio.jpg')->create();
     $indirizzoVecchio = $persona->avatarUrl();
     $this->travelBack();
 
@@ -89,7 +91,7 @@ it('replaces the avatar of a persona with the uploaded photo, changing its addre
         ->assertRedirect();
 
     $persona->refresh();
-    expect($persona->avatar_path)->toBe("persone/{$persona->id}.jpg")
+    expect($persona->avatar->avatar_path)->toBe("persone/{$persona->id}.jpg")
         ->and($persona->avatarUrl())->not->toBe($indirizzoVecchio);
     Storage::disk('media_previews')->assertExists("persone/{$persona->id}.jpg");
 });
@@ -101,7 +103,7 @@ it('refuses an upload that is not a photo, saving nothing', function (array $dat
     $this->post(route('nomadelfia.person.avatar.store', $persona->id), $dati)
         ->assertSessionHasErrors(['avatar' => $messaggio]);
 
-    $this->assertDatabaseHas('persone', ['id' => $persona->id, 'avatar_path' => null], 'db_nomadelfia');
+    $this->assertDatabaseMissing('persone_avatar', ['persona_id' => $persona->id], 'db_nomadelfia');
     Storage::disk('media_previews')->assertDirectoryEmpty('/');
 })->with([
     'no file' => [[], 'Scegli una foto.'],
@@ -118,5 +120,5 @@ it('forbids the upload of the avatar to a user without the permission to modify 
     $this->post(route('nomadelfia.person.avatar.store', $persona->id), ['avatar' => UploadedFile::fake()->image('foto.jpg')])
         ->assertForbidden();
 
-    $this->assertDatabaseHas('persone', ['id' => $persona->id, 'avatar_path' => null], 'db_nomadelfia');
+    $this->assertDatabaseMissing('persone_avatar', ['persona_id' => $persona->id], 'db_nomadelfia');
 });
