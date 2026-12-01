@@ -19,8 +19,8 @@ it('updates only the vehicles whose hours are filled in', function (): void {
     $response->assertRedirect(route('agraria.index'))
         ->assertSessionHasNoErrors();
     expect($aggiornato->refresh()->tot_ore)->toBe(150);
-    expect(StoricoOre::where('mezzo_agricolo', $aggiornato->id)->get(['data', 'ore'])->toArray())
-        ->toBe([['data' => '2026-12-01', 'ore' => 50]]);
+    expect(StoricoOre::where('mezzo_agricolo', $aggiornato->id)->get(['data', 'ore', 'tot_ore'])->toArray())
+        ->toBe([['data' => '2026-12-01', 'ore' => 50, 'tot_ore' => 150]]);
     expect($invariato->refresh()->tot_ore)->toBe(200);
     expect(StoricoOre::where('mezzo_agricolo', $invariato->id)->exists())->toBeFalse();
 });

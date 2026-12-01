@@ -9,6 +9,7 @@ use App\Agraria\Models\Manutenzione;
 use App\Agraria\Models\MezzoAgricolo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -65,7 +66,7 @@ final class MezziController
         $mezzo = new MezzoAgricolo;
         $mezzo->nome = mb_strtoupper((string) $request->input('nome'));
         $mezzo->numero_telaio = mb_strtoupper((string) $request->input('telaio'));
-        $mezzo->tot_ore = mb_strtoupper((string) $request->input('ore'));
+        $mezzo->tot_ore = $request->integer('ore');
         if ($request->filled('olio')) {
             $mezzo->filtro_olio = mb_strtoupper((string) $request->input('olio'));
         }
@@ -87,7 +88,10 @@ final class MezziController
         if (isset($gomme_post)) {
             $mezzo->gomme_post = $gomme_post->id;
         }
-        $mezzo->save();
+        DB::connection('db_agraria')->transaction(function () use ($mezzo): void {
+            $mezzo->save();
+            $mezzo->registraLetturaOre($mezzo->tot_ore, Date::today());
+        });
 
         return to_route('agraria.vehicle.show', ['id' => $mezzo->id])->withSuccess('Mezzo aggiunto con successo');
     }
@@ -146,7 +150,6 @@ final class MezziController
 
         $mezzo_old->nome = mb_strtoupper((string) $request->input('nome'));
         $mezzo_old->numero_telaio = mb_strtoupper((string) $request->input('telaio'));
-        $mezzo_old->tot_ore = $request->integer('ore');
         if ($request->filled('olio')) {
             $mezzo_old->filtro_olio = mb_strtoupper((string) $request->input('olio'));
         }
@@ -177,7 +180,13 @@ final class MezziController
         } else {
             $mezzo_old->gomme_post = null;
         }
-        $mezzo_old->save();
+
+        $totOre = $request->integer('ore');
+        if ($totOre === $mezzo_old->tot_ore) {
+            $mezzo_old->save();
+        } else {
+            $mezzo_old->registraLetturaOre($totOre, Date::today());
+        }
 
         return to_route('agraria.vehicle.show', ['id' => $mezzo_old->id])->withSuccess('Mezzo modificato con successo');
     }
