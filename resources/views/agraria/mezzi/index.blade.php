@@ -3,7 +3,7 @@
 @section("title", "Mezzo")
 
 @section("content")
-  @include("partials.header", ["title" => "Mezzi Agricoli", "subtitle" => $vehicles->count()])
+  @include("partials.header", ["title" => "Mezzi Agricoli", "subtitle" => $vehicles->total()])
   <div class="mb-3 text-end">
     <a href="{{ route("agraria.vehicle.create") }}" class="btn btn-success">
       + Nuovo Mezzo Agricolo
@@ -69,4 +69,5 @@
       @endforelse
     </tbody>
   </table>
+  {{ $vehicles->links("vendor.pagination.bootstrap-5") }}
 @endsection

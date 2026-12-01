@@ -137,6 +137,12 @@
               >
                 Modifica
               </a>
+              <a
+                href="{{ route("agraria.maintenanace.create", ["mezzo" => $mezzo->id]) }}"
+                class="btn btn-success"
+              >
+                + Nuova Manutenzione
+              </a>
             </div>
           </div>
         </div>

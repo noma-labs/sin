@@ -16,7 +16,7 @@
               @foreach ($mezzi as $m)
                 <option
                   value="{{ $m->id }}"
-                  @if ($m->id == old("mezzo")) selected @endif
+                  @selected((string) $m->id === (string) old("mezzo", request("mezzo")))
                 >
                   {{ $m->nome }}
                 </option>
@@ -27,6 +27,7 @@
             <label class="form-label" for="data">Data</label>
             <input
               name="data"
+              id="data"
               type="date"
               class="form-control"
               placeholder="Seleziona la data"
@@ -37,6 +38,7 @@
             <label class="form-label" for="ore">Ore</label>
             <input
               name="ore"
+              id="ore"
               type="number"
               class="form-control"
               placeholder="Ore totali del mezzo"
@@ -50,9 +52,13 @@
             <div class="input-group">
               <input
                 name="spesa"
+                id="spesa"
                 class="form-control"
                 type="number"
+                step="0.01"
+                min="0"
                 placeholder="Spesa totale"
+                value="{{ old("spesa") }}"
               />
               <span class="input-group-text">€</span>
             </div>
@@ -61,6 +67,7 @@
             <label class="form-label" for="persona">Persona</label>
             <input
               name="persona"
+              id="persona"
               class="form-control"
               type="text"
               placeholder="Persona che ha fatto i lavori"
@@ -70,15 +77,17 @@
         </div>
         <div class="row">
           <div class="col">
-            <label class="form-label" for="extra">
+            <label class="form-label" for="straordinarie">
               Manutenzioni Straordinarie
             </label>
             <textarea
               name="straordinarie"
+              id="straordinarie"
               class="form-control"
               rows="3"
               placeholder="Inserire lavori straordinari eseguiti sul mezzo"
-            ></textarea>
+              >{{ old("straordinarie") }}</textarea
+            >
           </div>
         </div>
       </div>
@@ -90,16 +99,20 @@
           <div class="card-body">
             <ul class="list-group list-group-flush">
               @foreach ($programmate as $p)
-                <li class="list-group">
+                <li class="list-group-item px-0">
                   <div class="form-check">
                     <input
                       type="checkbox"
                       class="form-check-input"
                       name="programmate[]"
-                      id="{{ $p->id }}"
+                      id="programmata_{{ $p->id }}"
                       value="{{ $p->id }}"
+                      @checked(in_array((string) $p->id, array_map("strval", (array) old("programmate", [])), true))
                     />
-                    <label class="form-check" for="{{ $p->id }}">
+                    <label
+                      class="form-check-label"
+                      for="programmata_{{ $p->id }}"
+                    >
                       {{ $p->nome }}
                     </label>
                   </div>
@@ -110,10 +123,16 @@
         </div>
       </div>
     </div>
-    <div class="row">
-      <div class="col">
-        <button type="submit" class="btn btn-success">Salva</button>
-      </div>
+    <div
+      class="sticky-bottom bg-body-tertiary border-top py-2 d-flex justify-content-end gap-2"
+    >
+      <a
+        href="{{ request()->filled("mezzo") ? route("agraria.vehicle.show", ["id" => request("mezzo")]) : route("agraria.maintenanace.search.show") }}"
+        class="btn btn-secondary"
+      >
+        Annulla
+      </a>
+      <button type="submit" class="btn btn-success">Salva</button>
     </div>
   </form>
 @endsection

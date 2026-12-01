@@ -125,8 +125,8 @@
                 <th>Nome Mezzo</th>
                 <th>Data</th>
                 <th>Lavori Extra</th>
-                <th>Manut.</th>
                 <th>Persona</th>
+                <th>Manut.</th>
                 <th>Oper.</th>
               </tr>
             </thead>

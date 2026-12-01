@@ -59,6 +59,12 @@
           </dd>
         </dl>
         <a
+          href="{{ route("agraria.maintenanace.search.show") }}"
+          class="btn btn-outline-secondary mt-3"
+        >
+          Torna alle manutenzioni
+        </a>
+        <a
           href="{{ route("agraria.maintenanace.edit", $manutenzione->id) }}"
           class="btn btn-secondary mt-3"
         >

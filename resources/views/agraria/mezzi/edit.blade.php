@@ -8,23 +8,25 @@
     @csrf
     @method("PUT")
     <input type="hidden" value="{{ $mezzo->id }}" name="id" />
-    <div class="row">
+    <div class="row mb-3">
       <div class="col-md-4">
         <label class="form-label" for="nome">Nome:</label>
         <input
           type="text"
           class="form-control"
-          value="{{ $mezzo->nome }}"
+          value="{{ old("nome", $mezzo->nome) }}"
           name="nome"
+          id="nome"
         />
       </div>
       <div class="col-md-4">
-        <label class="form-label" for="nome">Numero di Telaio:</label>
+        <label class="form-label" for="telaio">Numero di Telaio:</label>
         <input
           type="text"
           class="form-control"
-          value="{{ $mezzo->numero_telaio }}"
+          value="{{ old("telaio", $mezzo->numero_telaio) }}"
           name="telaio"
+          id="telaio"
         />
       </div>
       <div class="col-md-4">
@@ -51,78 +53,87 @@
         @endif
       </div>
     </div>
-    <div class="row">
+    <div class="row mb-3">
       <div class="col-md-3">
-        <label class="form-label" for="nome">Gomme Anteriori:</label>
+        <label class="form-label" for="gomme_ant">Gomme Anteriori:</label>
         <input
           name="gomme_ant"
+          id="gomme_ant"
           type="text"
           class="form-control"
-          @if ($mezzo->gomme_ant)
-            value="{{ $mezzo->gommeAnt->nome }}"
-          @endif
+          value="{{ old("gomme_ant", $mezzo->gommeAnt?->nome) }}"
         />
       </div>
       <div class="col-md-3">
-        <label class="form-label" for="nome">Gomme Posteriori:</label>
+        <label class="form-label" for="gomme_post">Gomme Posteriori:</label>
         <input
           name="gomme_post"
+          id="gomme_post"
           type="text"
           class="form-control"
-          @if ($mezzo->gomme_post)
-            value="{{ $mezzo->gommePos->nome }}"
-          @endif
+          value="{{ old("gomme_post", $mezzo->gommePos?->nome) }}"
         />
       </div>
       <div class="col-md-3">
-        <label class="form-label" for="nome"> Filtro Aria Interno: </label>
+        <label class="form-label" for="aria_int">Filtro Aria Interno:</label>
         <input
           name="aria_int"
+          id="aria_int"
           type="text"
           class="form-control"
-          value="{{ $mezzo->filtro_aria_int }}"
+          value="{{ old("aria_int", $mezzo->filtro_aria_int) }}"
         />
       </div>
       <div class="col-md-3">
-        <label class="form-label" for="nome"> Filtro Aria Esterno: </label>
+        <label class="form-label" for="aria_ext">Filtro Aria Esterno:</label>
         <input
           name="aria_ext"
+          id="aria_ext"
           type="text"
           class="form-control"
-          value="{{ $mezzo->filtro_aria_ext }}"
+          value="{{ old("aria_ext", $mezzo->filtro_aria_ext) }}"
         />
       </div>
     </div>
-    <div class="row">
+    <div class="row mb-3">
       <div class="col-md-4">
-        <label class="form-label" for="nome">Filtro Olio:</label>
+        <label class="form-label" for="olio">Filtro Olio:</label>
         <input
           name="olio"
+          id="olio"
           type="text"
           class="form-control"
-          value="{{ $mezzo->filtro_olio }}"
+          value="{{ old("olio", $mezzo->filtro_olio) }}"
         />
       </div>
       <div class="col-md-4">
-        <label class="form-label" for="nome">Filtro Gasolio:</label>
+        <label class="form-label" for="gasolio">Filtro Gasolio:</label>
         <input
           name="gasolio"
+          id="gasolio"
           type="text"
           class="form-control"
-          value="{{ $mezzo->filtro_gasolio }}"
+          value="{{ old("gasolio", $mezzo->filtro_gasolio) }}"
         />
       </div>
       <div class="col-md-4">
-        <label class="form-label" for="nome">Filtro Serviz:</label>
+        <label class="form-label" for="servizi">Filtro Servizi:</label>
         <input
           name="servizi"
+          id="servizi"
           type="text"
           class="form-control"
-          value="{{ $mezzo->filtro_servizi }}"
+          value="{{ old("servizi", $mezzo->filtro_servizi) }}"
         />
       </div>
     </div>
-    <div class="justify-content-end">
+    <div class="d-flex justify-content-end gap-2">
+      <a
+        href="{{ route("agraria.vehicle.show", ["id" => $mezzo->id]) }}"
+        class="btn btn-secondary"
+      >
+        Annulla
+      </a>
       <button class="btn btn-success" type="submit">Salva</button>
     </div>
   </form>

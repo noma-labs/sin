@@ -152,21 +152,11 @@ final class MezziController
 
         $mezzo_old->nome = mb_strtoupper((string) $request->input('nome'));
         $mezzo_old->numero_telaio = mb_strtoupper((string) $request->input('telaio'));
-        if ($request->filled('olio')) {
-            $mezzo_old->filtro_olio = mb_strtoupper((string) $request->input('olio'));
-        }
-        if ($request->filled('gasolio')) {
-            $mezzo_old->filtro_gasolio = mb_strtoupper((string) $request->input('gasolio'));
-        }
-        if ($request->filled('servizi')) {
-            $mezzo_old->filtro_servizi = mb_strtoupper((string) $request->input('servizi'));
-        }
-        if ($request->filled('aria_int')) {
-            $mezzo_old->filtro_aria_int = mb_strtoupper((string) $request->input('aria_int'));
-        }
-        if ($request->filled('aria_ext')) {
-            $mezzo_old->filtro_aria_ext = mb_strtoupper((string) $request->input('aria_ext'));
-        }
+        $mezzo_old->filtro_olio = $request->filled('olio') ? mb_strtoupper((string) $request->input('olio')) : null;
+        $mezzo_old->filtro_gasolio = $request->filled('gasolio') ? mb_strtoupper((string) $request->input('gasolio')) : null;
+        $mezzo_old->filtro_servizi = $request->filled('servizi') ? mb_strtoupper((string) $request->input('servizi')) : null;
+        $mezzo_old->filtro_aria_int = $request->filled('aria_int') ? mb_strtoupper((string) $request->input('aria_int')) : null;
+        $mezzo_old->filtro_aria_ext = $request->filled('aria_ext') ? mb_strtoupper((string) $request->input('aria_ext')) : null;
         if ($request->filled('gomme_ant')) {
             $gomme_ant = Gomma::where('nome', mb_strtoupper((string) $request->input('gomme_ant')))->first();
             $gomme_ant ??= Gomma::create(['nome' => mb_strtoupper((string) $request->input('gomme_ant'))]);
