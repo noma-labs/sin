@@ -66,7 +66,9 @@ it('lists the faces of the persona from the most recent photo, with the suggeste
     $this->get(route('nomadelfia.person.avatar.volti', $persona->id))
         ->assertOk()
         ->assertSeeInOrder([
-            'Scegli la foto di Anna Rota',
+            'Scegli la foto di',
+            route('nomadelfia.person.profile', $persona->id),
+            'Anna Rota',
             route('nomadelfia.person.avatar.volto', ['id' => $persona->id, 'photo' => $recente->id, 'indice' => 0]), '10/09/2014', 'Consigliata',
             route('nomadelfia.person.avatar.volto', ['id' => $persona->id, 'photo' => $vecchia->id, 'indice' => 0]), '03/02/1999',
         ], false);
@@ -279,7 +281,7 @@ it('stays on the persona after the choice in the queue, to check the avatar befo
 
     $this->get(route('nomadelfia.person.avatar.volti', ['id' => $persona->id, 'coda' => 1]))
         ->assertOk()
-        ->assertSeeInOrder(['Prossima persona', 'Foto attuale'])
+        ->assertSeeInOrder([$persona->refresh()->avatarUrl(), 'Prossima persona'], false)
         ->assertSee(route('nomadelfia.person.avatar.volti', ['id' => $seconda->id, 'coda' => 1]));
 });
 
@@ -293,7 +295,7 @@ it('goes back to the queue after the box of the last persona', function (): void
 
     $this->get(route('nomadelfia.person.avatar.volti', ['id' => $ultima->id, 'coda' => 1]))
         ->assertOk()
-        ->assertSeeInOrder(['Fine della coda', 'Foto attuale'])
+        ->assertSeeInOrder([$ultima->refresh()->avatarUrl(), 'Fine della coda'], false)
         ->assertDontSee('Prossima persona');
 });
 
