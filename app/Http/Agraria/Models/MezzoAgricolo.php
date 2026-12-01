@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 
 /**
@@ -100,6 +101,29 @@ final class MezzoAgricolo extends Model
             ]);
             $this->tot_ore = $totOre;
             $this->save();
+        });
+    }
+
+    /**
+     * The readings of the hour meter, newest first, each with the hours worked since the previous reading:
+     * empty when one of the two readings is missing, negative when the reading was corrected downwards.
+     *
+     * @return Collection<int, array{data: CarbonInterface, tot_ore: int|null, ore_lavorate: int|null}>
+     */
+    public function storicoLetture(): Collection
+    {
+        $righe = $this->storicoOre()->get()->sortByDesc(fn (StoricoOre $riga): string => $riga->data.sprintf('%010d', $riga->id))->values();
+
+        return $righe->map(function (StoricoOre $riga, int $indice) use ($righe): array {
+            $precedente = $righe->get($indice + 1);
+
+            return [
+                'data' => Date::parse($riga->data),
+                'tot_ore' => $riga->tot_ore,
+                'ore_lavorate' => $riga->tot_ore !== null && $precedente?->tot_ore !== null
+                    ? $riga->tot_ore - $precedente->tot_ore
+                    : null,
+            ];
         });
     }
 

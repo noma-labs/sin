@@ -214,6 +214,20 @@
                 Storico Manutenzioni
               </button>
             </li>
+            <li class="nav-item" role="presentation">
+              <button
+                class="nav-link"
+                id="storico-ore-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#storico-ore"
+                type="button"
+                role="tab"
+                aria-controls="storico-ore"
+                aria-selected="false"
+              >
+                Storico Ore
+              </button>
+            </li>
           </ul>
         </div>
         <div class="card-body">
@@ -305,6 +319,54 @@
                     <tr>
                       <td colspan="7" class="text-center">
                         Nessuna manutenzione storica trovata.
+                      </td>
+                    </tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+            <div
+              class="tab-pane fade"
+              id="storico-ore"
+              role="tabpanel"
+              aria-labelledby="storico-ore-tab"
+            >
+              <table class="table table-hover table-bordered">
+                <thead class="table table-sm">
+                  <tr>
+                    <th scope="col">Data</th>
+                    <th scope="col">Contaore</th>
+                    <th scope="col">Ore lavorate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse ($letture as $lettura)
+                    <tr>
+                      <td>{{ $lettura["data"]->format("d/m/Y") }}</td>
+                      @if ($lettura["tot_ore"] === null)
+                        <td colspan="2" class="text-muted">
+                          lettura non disponibile
+                        </td>
+                      @else
+                        <td>
+                          {{ number_format($lettura["tot_ore"], 0, ",", ".") }} ore
+                        </td>
+                        <td>
+                          @if ($lettura["ore_lavorate"] === null)
+                            <span class="text-muted">-</span>
+                          @elseif ($lettura["ore_lavorate"] < 0)
+                            {{ number_format($lettura["ore_lavorate"], 0, ",", ".") }}
+                            <span class="text-muted">(correzione)</span>
+                          @else
+                            {{ number_format($lettura["ore_lavorate"], 0, ",", ".") }}
+                          @endif
+                        </td>
+                      @endif
+                    </tr>
+                  @empty
+                    <tr>
+                      <td colspan="3" class="text-center">
+                        Nessuna lettura del contaore registrata.
                       </td>
                     </tr>
                   @endforelse
