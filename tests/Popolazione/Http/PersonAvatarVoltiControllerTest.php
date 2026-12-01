@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Http\Nomadelfia;
 
 use App\Admin\Models\User;
+use App\Anagrafe\Persona\Models\Avatar;
 use App\Anagrafe\Persona\Models\Persona;
 use App\Photo\Models\Photo;
 use Illuminate\Support\Facades\DB;
@@ -126,7 +127,8 @@ it('saves the chosen face as the avatar, cut on the face, with its photo and whe
 
     $this->assertDatabaseHas('persone_avatar', ['persona_id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg", 'photo_id' => $foto->id, 'scattata_il' => '2012-05-06 00:00:00'], 'db_nomadelfia');
     $avatar = Storage::disk('media_previews')->get("persone/{$persona->id}.jpg");
-    expect(getimagesizefromstring($avatar))->toMatchArray([0 => 256, 1 => 256]);
+    expect(getimagesizefromstring($avatar))->toMatchArray([0 => 256, 1 => 256])
+        ->and($persona->avatar()->firstOrFail()->riquadro)->toBe(['x' => 0.115, 'y' => 0.15, 'w' => 0.27, 'h' => 0.27]);
     // the square of 270 px around the face starts at (115, 150): the face is in its middle, its corners are white
     [, $verdeCentro] = pixelDelVolto($avatar, 128, 141);
     [, $verdeAngolo] = pixelDelVolto($avatar, 5, 5);
@@ -233,6 +235,25 @@ it('starts the box around the face to adjust', function (): void {
         ->assertSee('{"x":0.115,"y":0.15,"w":0.27,"h":0.27}');
 });
 
+it('starts the box from the square of the avatar on its photo, linked from the faces of the persona', function (): void {
+    login();
+    $persona = Persona::factory()->create();
+    $foto = fotoDelVolto($persona, 'ANNA RO');
+    $altraFoto = fotoDelVolto($persona, 'ANNA RO');
+    Avatar::factory()->create(['persona_id' => $persona->id, 'photo_id' => $foto->id, 'riquadro' => ['x' => 0.2, 'y' => 0.3, 'w' => 0.25, 'h' => 0.25]]);
+    $indirizzo = route('nomadelfia.person.avatar.riquadro', ['id' => $persona->id, 'photo' => $foto->id]);
+
+    $this->get(route('nomadelfia.person.avatar.volti', $persona->id))
+        ->assertOk()
+        ->assertSee($indirizzo, false);
+    $this->get($indirizzo)
+        ->assertOk()
+        ->assertSee('{"x":0.2,"y":0.3,"w":0.25,"h":0.25}');
+    $this->get(route('nomadelfia.person.avatar.riquadro', ['id' => $persona->id, 'photo' => $altraFoto->id]))
+        ->assertOk()
+        ->assertDontSee('{"x":0.2,"y":0.3,"w":0.25,"h":0.25}');
+});
+
 it('saves the box drawn on the photo as the avatar, cut as it is, with its photo and the time it was saved', function (): void {
     login();
     $persona = Persona::factory()->create(['nome' => 'Anna', 'cognome' => 'Rota']);
@@ -246,7 +267,8 @@ it('saves the box drawn on the photo as the avatar, cut as it is, with its photo
 
     $this->assertDatabaseHas('persone_avatar', ['persona_id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg", 'photo_id' => $foto->id, 'scattata_il' => '2012-05-06 00:00:00', 'updated_at' => '2026-11-26 10:30:00'], 'db_nomadelfia');
     $avatar = Storage::disk('media_previews')->get("persone/{$persona->id}.jpg");
-    expect(getimagesizefromstring($avatar))->toMatchArray([0 => 150, 1 => 150]);
+    expect(getimagesizefromstring($avatar))->toMatchArray([0 => 150, 1 => 150])
+        ->and($persona->avatar()->firstOrFail()->riquadro)->toBe(['x' => 0.175, 'y' => 0.225, 'w' => 0.15, 'h' => 0.15]);
     foreach ([[5, 5], [75, 75], [144, 144]] as [$x, $y]) {
         expect(pixelDelVolto($avatar, $x, $y)[1])->toBeLessThan(60);
     }

@@ -64,7 +64,7 @@ it('saves the uploaded photo as the avatar of a persona without one, cut in a sq
         ->assertSessionHas('success', "Foto di {$persona->nome} {$persona->cognome} salvata.");
 
     // a photo without EXIF: the date when it was taken is unknown
-    $this->assertDatabaseHas('persone_avatar', ['persona_id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg", 'photo_id' => null, 'scattata_il' => null], 'db_nomadelfia');
+    $this->assertDatabaseHas('persone_avatar', ['persona_id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg", 'photo_id' => null, 'riquadro' => null, 'scattata_il' => null], 'db_nomadelfia');
     expect(getimagesizefromstring(Storage::disk('media_previews')->get("persone/{$persona->id}.jpg")))->toMatchArray([0 => 256, 1 => 256, 'mime' => 'image/jpeg']);
 });
 

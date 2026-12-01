@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Date;
  * @property int $persona_id
  * @property string $avatar_path the path of the photo on the media_previews disk
  * @property int|null $photo_id the photo of the archive (db_foto.photos) the face was cut from, null for an uploaded photo
+ * @property array{x: float, y: float, w: float, h: float}|null $riquadro the square cut from the photo, normalized to the photo rotated by its EXIF orientation; null when the largest square was cut
  * @property CarbonInterface|null $scattata_il when the photo was taken, null when unknown
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at when the avatar was saved the last time, null when saved before this was recorded
@@ -70,6 +71,8 @@ final class Avatar extends Model
     protected function casts(): array
     {
         return [
+            'photo_id' => 'integer',
+            'riquadro' => 'array',
             'scattata_il' => 'datetime',
         ];
     }

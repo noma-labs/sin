@@ -33,6 +33,14 @@
           </a>
         </h1>
         <p class="text-body-secondary mb-0">Clicca un volto per usarlo come foto, disegna il riquadro intorno a {{ $persona->nome }} su una delle sue foto, oppure carica una foto dal computer.</p>
+        @if ($persona->avatar?->photo_id)
+          <a
+            class="small"
+            href="{{ route("nomadelfia.person.avatar.riquadro", ["id" => $persona->id, "photo" => $persona->avatar->photo_id] + $parametriCoda) }}"
+          >
+            Cambia il ritaglio della foto attuale
+          </a>
+        @endif
       </div>
       @if ($inCoda)
         @if ($prossima !== null)

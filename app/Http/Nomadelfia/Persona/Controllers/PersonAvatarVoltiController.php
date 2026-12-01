@@ -150,7 +150,8 @@ final class PersonAvatarVoltiController
     }
 
     /**
-     * The photo of the persona where to draw the box around them: around the face $indice of the photo when given.
+     * The photo of the persona where to draw the box around them: around the face $indice of the photo when given,
+     * otherwise, on the photo of their avatar, the square cut for it.
      */
     public function riquadro(Request $request, string $id, string $photo, VoltiPersonaAction $voltiPersona): View
     {
@@ -166,6 +167,8 @@ final class PersonAvatarVoltiController
         $altezza = $foto->image_height ?? (int) ($foto->region_info->AppliedToDimensions['H'] ?? 0);
         if ($volto !== null && $larghezza > 0 && $altezza > 0) {
             $iniziale = $volto->riquadro()->normalizzato($larghezza, $altezza);
+        } elseif ($volto === null && $persona->avatar?->photo_id === $foto->id) {
+            $iniziale = $persona->avatar->riquadro;
         }
 
         return view('nomadelfia.persone.avatar-riquadro', [

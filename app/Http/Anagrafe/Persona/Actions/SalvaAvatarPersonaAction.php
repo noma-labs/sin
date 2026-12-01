@@ -15,7 +15,8 @@ use RuntimeException;
 
 /**
  * Saves a photo as the avatar of a persona: a square JPEG of the face on the media_previews disk, at persone/{id}.jpg,
- * with the photo of the archive it was cut from and when the photo was taken (Avatar, one per persona).
+ * with the photo of the archive it was cut from, the square cut from it and when the photo was taken (Avatar, one per
+ * persona).
  */
 final class SalvaAvatarPersonaAction
 {
@@ -38,7 +39,7 @@ final class SalvaAvatarPersonaAction
     public function execute(Persona $persona, string $percorsoFoto, ?RiquadroVolto $riquadro = null, ?int $photoId = null, ?CarbonInterface $scattataIl = null): string
     {
         $exif = $this->exif($percorsoFoto);
-        $jpeg = $this->ritagliaJpeg($percorsoFoto, $exif, self::LATO, $riquadro);
+        [$jpeg, $quadrato] = $this->ritagliaJpeg($percorsoFoto, $exif, self::LATO, $riquadro);
 
         $percorsoAvatar = "persone/{$persona->id}.jpg";
         Storage::disk('media_previews')->put($percorsoAvatar, $jpeg);
@@ -47,6 +48,8 @@ final class SalvaAvatarPersonaAction
         $avatar->fill([
             'avatar_path' => $percorsoAvatar,
             'photo_id' => $photoId,
+            // the square as it was cut, to cut it again from the photo or to start from it when it is changed
+            'riquadro' => $riquadro instanceof RiquadroVolto ? $quadrato : null,
             'scattata_il' => $scattataIl ?? $this->scattataIl($exif),
         ]);
         // saved again with the same photo nothing changes, but the time of the save must: it orders the avatars done
@@ -65,15 +68,16 @@ final class SalvaAvatarPersonaAction
      */
     public function jpeg(string $percorsoFoto, int $latoMassimo, ?RiquadroVolto $riquadro = null): string
     {
-        return $this->ritagliaJpeg($percorsoFoto, $this->exif($percorsoFoto), $latoMassimo, $riquadro);
+        return $this->ritagliaJpeg($percorsoFoto, $this->exif($percorsoFoto), $latoMassimo, $riquadro)[0];
     }
 
     /**
      * @param  array<string, mixed>  $exif  the EXIF of the photo
+     * @return array{0: string, 1: array{x: float, y: float, w: float, h: float}} the JPEG and the square cut, normalized to the rotated photo
      *
      * @throws RuntimeException when the photo can not be read as an image
      */
-    private function ritagliaJpeg(string $percorsoFoto, array $exif, int $latoMassimo, ?RiquadroVolto $riquadro): string
+    private function ritagliaJpeg(string $percorsoFoto, array $exif, int $latoMassimo, ?RiquadroVolto $riquadro): array
     {
         // a photo of a camera or a phone (12 MP and more) takes more than 100 MB once decoded, twice when rotated
         ini_set('memory_limit', '1024M');
@@ -84,12 +88,12 @@ final class SalvaAvatarPersonaAction
             throw new RuntimeException("La foto {$percorsoFoto} non è un'immagine valida");
         }
 
-        $avatar = $this->ritaglia($this->raddrizza($foto, $exif), $latoMassimo, $riquadro);
+        [$avatar, $quadrato] = $this->ritaglia($this->raddrizza($foto, $exif), $latoMassimo, $riquadro);
 
         ob_start();
         imagejpeg($avatar, null, self::QUALITA_JPEG);
 
-        return (string) ob_get_clean();
+        return [(string) ob_get_clean(), $quadrato];
     }
 
     /**
@@ -160,8 +164,10 @@ final class SalvaAvatarPersonaAction
      * Crops a square and scales it to $latoMassimo: the square of $riquadro, otherwise the largest square. On a portrait
      * the largest square sits at a quarter of the extra height from the top instead of the centre, so the head is not
      * cut; on a landscape it is centred.
+     *
+     * @return array{0: GdImage, 1: array{x: float, y: float, w: float, h: float}} the square scaled, and where it was in the photo normalized to its size
      */
-    private function ritaglia(GdImage $foto, int $latoMassimo, ?RiquadroVolto $riquadro): GdImage
+    private function ritaglia(GdImage $foto, int $latoMassimo, ?RiquadroVolto $riquadro): array
     {
         $larghezza = imagesx($foto);
         $altezza = imagesy($foto);
@@ -177,6 +183,6 @@ final class SalvaAvatarPersonaAction
         $avatar = imagecreatetruecolor($latoAvatar, $latoAvatar);
         imagecopyresampled($avatar, $foto, 0, 0, $x, $y, $latoAvatar, $latoAvatar, $lato, $lato);
 
-        return $avatar;
+        return [$avatar, ['x' => $x / $larghezza, 'y' => $y / $altezza, 'w' => $lato / $larghezza, 'h' => $lato / $altezza]];
     }
 }
