@@ -12,9 +12,18 @@
     >
       @csrf
       @method("PUT")
+      @php($ultimoAggiornamento = $mezzo->ultimoAggiornamentoOre())
       <p class="mb-2">
         Ore attuali:
         <strong>{{ number_format($mezzo->tot_ore, 0, ",", ".") }} ore</strong>
+        <br />
+        <small class="text-muted">
+          @if ($ultimoAggiornamento)
+            Ultimo aggiornamento: {{ $ultimoAggiornamento->format("d/m/Y") }}
+          @else
+            Ore mai aggiornate
+          @endif
+        </small>
       </p>
       <label class="form-label" for="ore">Nuove ore</label>
       <input

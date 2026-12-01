@@ -51,8 +51,9 @@ it('shows the details card in edit mode with the same fields, without the hours'
         ->assertDontSee('name="ore"', false);
 });
 
-it('shows the vehicle details as text with the hours window', function (): void {
+it('shows the vehicle details as text with the hours window and the last update', function (): void {
     $mezzo = MezzoAgricolo::factory()->create(['filtro_olio' => 'OLIO X1']);
+    StoricoOre::create(['mezzo_agricolo' => $mezzo->id, 'data' => '2026-11-20', 'tot_ore' => $mezzo->tot_ore]);
     login();
 
     $response = $this->get(route('agraria.vehicle.show', ['id' => $mezzo->id]));
@@ -60,7 +61,8 @@ it('shows the vehicle details as text with the hours window', function (): void 
     $response->assertOk()
         ->assertSee('OLIO X1')
         ->assertDontSee('name="olio"', false)
-        ->assertSee(route('agraria.vehicle.hour.update', ['id' => $mezzo->id]), false);
+        ->assertSee(route('agraria.vehicle.hour.update', ['id' => $mezzo->id]), false)
+        ->assertSee('Ultimo aggiornamento: 20/11/2026');
 });
 
 it('records the first reading when a vehicle is created', function (): void {
