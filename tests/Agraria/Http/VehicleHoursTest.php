@@ -19,8 +19,8 @@ it('updates only the vehicles whose hours are filled in', function (): void {
     $response->assertRedirect(route('agraria.index'))
         ->assertSessionHasNoErrors();
     expect($aggiornato->refresh()->tot_ore)->toBe(150);
-    expect(StoricoOre::where('mezzo_agricolo', $aggiornato->id)->get(['data', 'ore', 'tot_ore'])->toArray())
-        ->toBe([['data' => '2026-12-01', 'ore' => null, 'tot_ore' => 150]]);
+    expect(StoricoOre::where('mezzo_agricolo', $aggiornato->id)->get(['data', 'tot_ore'])->toArray())
+        ->toBe([['data' => '2026-12-01', 'tot_ore' => 150]]);
     expect($invariato->refresh()->tot_ore)->toBe(200);
     expect(StoricoOre::where('mezzo_agricolo', $invariato->id)->exists())->toBeFalse();
 });
@@ -96,4 +96,23 @@ it('links the hours page from the agraria menu', function (): void {
 
     $response->assertOk()
         ->assertSee(route('agraria.vehicle.hour.create'), false);
+});
+
+it('shows the readings with the hours worked on the vehicle page', function (): void {
+    $mezzo = MezzoAgricolo::factory()->create(['tot_ore' => 1300]);
+    foreach ([['2026-08-15', null], ['2026-09-30', 1130], ['2026-10-31', 1250], ['2026-11-15', 1200], ['2026-12-01', 1300]] as [$data, $totOre]) {
+        StoricoOre::create(['mezzo_agricolo' => $mezzo->id, 'data' => $data, 'tot_ore' => $totOre]);
+    }
+    login();
+
+    $response = $this->get(route('agraria.vehicle.show', ['id' => $mezzo->id]));
+
+    $response->assertOk()->assertSeeInOrder([
+        'Storico Ore',
+        '01/12/2026', '1.300', '100',
+        '15/11/2026', '1.200', '-50', '(correzione)',
+        '31/10/2026', '1.250', '120',
+        '30/09/2026', '1.130', '-',
+        '15/08/2026', 'lettura non disponibile',
+    ]);
 });
