@@ -214,6 +214,20 @@
                 Storico Manutenzioni
               </button>
             </li>
+            <li class="nav-item" role="presentation">
+              <button
+                class="nav-link"
+                id="storico-ore-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#storico-ore"
+                type="button"
+                role="tab"
+                aria-controls="storico-ore"
+                aria-selected="false"
+              >
+                Storico Ore
+              </button>
+            </li>
           </ul>
         </div>
         <div class="card-body">
@@ -305,6 +319,37 @@
                     <tr>
                       <td colspan="7" class="text-center">
                         Nessuna manutenzione storica trovata.
+                      </td>
+                    </tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+            <div
+              class="tab-pane fade"
+              id="storico-ore"
+              role="tabpanel"
+              aria-labelledby="storico-ore-tab"
+            >
+              <table class="table table-hover table-bordered">
+                <thead class="table table-sm">
+                  <tr>
+                    <th scope="col">Data</th>
+                    <th scope="col">Ore Aggiunte</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse ($storicoOre as $aggiornamento)
+                    <tr>
+                      <td>
+                        {{ \Illuminate\Support\Facades\Date::parse($aggiornamento->data)->format("d/m/Y") }}
+                      </td>
+                      <td>+{{ $aggiornamento->ore }}</td>
+                    </tr>
+                  @empty
+                    <tr>
+                      <td colspan="2" class="text-center">
+                        Nessun aggiornamento delle ore registrato.
                       </td>
                     </tr>
                   @endforelse

@@ -373,24 +373,6 @@ parameters:
 			path: app/Http/Agraria/Controllers/AgrariaController.php
 
 		-
-			message: '#^Call to an undefined static method App\\Agraria\\Models\\MezzoAgricolo\:\:orderBy\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/AgrariaController.php
-
-		-
-			message: '#^Call to an undefined static method App\\Agraria\\Models\\StoricoOre\:\:where\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/AgrariaController.php
-
-		-
-			message: '#^Method App\\Agraria\\Controllers\\AgrariaController\:\:controllaOre\(\) has parameter \$m with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Agraria/Controllers/AgrariaController.php
-
-		-
 			message: '#^Method App\\Agraria\\Controllers\\AgrariaController\:\:getProssimeManutenzioni\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -607,82 +589,10 @@ parameters:
 			path: app/Http/Agraria/Controllers/SearchableMaintenanceController.php
 
 		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$data\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$mezzo_agricolo\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$ore\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Binary operation "\-" between mixed and int results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Http\\RedirectResponse\:\:withSuccess\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Call to an undefined static method App\\Agraria\\Models\\MezzoAgricolo\:\:orderBy\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Method App\\Agraria\\Controllers\\VehicleHourController\:\:create\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Method App\\Agraria\\Controllers\\VehicleHourController\:\:store\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Parameter \#1 \$provider of method Illuminate\\Http\\RedirectResponse\:\:withErrors\(\) expects array\|Illuminate\\Contracts\\Support\\MessageProvider\|string, Illuminate\\Support\\Collection\<int, string\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Property App\\Agraria\\Models\\MezzoAgricolo\:\:\$tot_ore \(int\) does not accept mixed\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$data\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Models/Manutenzione.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$mezzo_agricolo\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Models/Manutenzione.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$ore\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Models/Manutenzione.php
 
 		-
 			message: '#^Call to an undefined static method App\\Agraria\\Models\\MezzoAgricolo\:\:find\(\)\.$#'

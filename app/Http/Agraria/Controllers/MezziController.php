@@ -102,7 +102,9 @@ final class MezziController
             ->orderBy('data', 'desc')
             ->get();
 
-        return view('agraria.mezzi.show', compact('mezzo', 'prossime', 'historic'));
+        $storicoOre = $mezzo->storicoOre()->orderByDesc('data')->orderByDesc('id')->get();
+
+        return view('agraria.mezzi.show', compact('mezzo', 'prossime', 'historic', 'storicoOre'));
     }
 
     public function edit(int $id)
