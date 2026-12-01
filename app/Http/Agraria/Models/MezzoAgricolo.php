@@ -18,10 +18,10 @@ use Illuminate\Support\Facades\Date;
  * @property string $nome
  * @property int $tot_ore
  * @property string $numero_telaio
- * @property string $filtro_olio
- * @property string $filtro_gasolio
- * @property string $filtro_servizi
- * @property string $filtro_aria_int
+ * @property string|null $filtro_olio
+ * @property string|null $filtro_gasolio
+ * @property string|null $filtro_servizi
+ * @property string|null $filtro_aria_int
  * @property string|null $filtro_aria_ext
  * @property int|null $gomme_ant
  * @property int|null $gomme_post

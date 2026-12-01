@@ -108,3 +108,35 @@ it('rejects a chassis number used by another vehicle', function (): void {
     $response->assertSessionHasErrors(['telaio' => 'Il numero di telaio inserito è già presente su un altro mezzo']);
     expect($mezzo->refresh()->numero_telaio)->toBe($telaio);
 });
+
+it('clears a filter emptied in the edit form', function (): void {
+    $mezzo = MezzoAgricolo::factory()->create(['filtro_olio' => 'OLIO VECCHIO']);
+    login();
+
+    $response = $this->put(route('agraria.vehicle.update'), [
+        'id' => $mezzo->id,
+        'nome' => $mezzo->nome,
+        'telaio' => $mezzo->numero_telaio,
+        'ore' => $mezzo->tot_ore,
+        'olio' => '',
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    expect($mezzo->refresh()->filtro_olio)->toBeNull();
+});
+
+it('keeps what was typed when the new vehicle is not valid', function (): void {
+    login();
+
+    $response = $this->followingRedirects()
+        ->from(route('agraria.vehicle.create'))
+        ->post(route('agraria.vehicle.store'), [
+            'nome' => 'TRATTORE BOZZA',
+            'ore' => 300,
+        ]);
+
+    $response->assertOk()
+        ->assertSee('Il numero di telaio è richiesto')
+        ->assertSee('value="TRATTORE BOZZA"', false)
+        ->assertSee('value="300"', false);
+});
