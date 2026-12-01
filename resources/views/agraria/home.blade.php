@@ -133,7 +133,13 @@
             <tbody>
               @foreach ($done as $d)
                 <tr>
-                  <td>{{ $d->mezzo->nome }}</td>
+                  <td>
+                    <a
+                      href="{{ route("agraria.vehicle.show", $d->mezzo_agricolo) }}"
+                    >
+                      {{ $d->mezzo->nome }}
+                    </a>
+                  </td>
                   <td>{{ $d->data }}</td>
                   <td>{{ $d->lavori_extra }}</td>
                   <td>{{ $d->persona }}</td>
