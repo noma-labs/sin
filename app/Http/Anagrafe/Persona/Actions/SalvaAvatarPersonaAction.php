@@ -6,6 +6,8 @@ namespace App\Anagrafe\Persona\Actions;
 
 use App\Anagrafe\Persona\Models\Persona;
 use App\Photo\DataTransferObjects\RiquadroVolto;
+use Carbon\CarbonInterface;
+use Carbon\Exceptions\InvalidFormatException;
 use GdImage;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Storage;
@@ -13,7 +15,7 @@ use RuntimeException;
 
 /**
  * Saves a photo as the avatar of a persona: a square JPEG of the face on the media_previews disk, at persone/{id}.jpg,
- * with the time it was saved (avatar_aggiornato_il).
+ * with the photo of the archive it was cut from and when the photo was taken (Avatar, one per persona).
  */
 final class SalvaAvatarPersonaAction
 {
@@ -27,20 +29,30 @@ final class SalvaAvatarPersonaAction
     /**
      * @param  string  $percorsoFoto  the local path of the original photo
      * @param  RiquadroVolto|null  $riquadro  the square to cut (around a face or drawn on the photo), null to cut the largest square
+     * @param  int|null  $photoId  the photo of the archive the avatar is cut from, null for a photo out of the archive
+     * @param  CarbonInterface|null  $scattataIl  when the photo was taken; null to read it from the EXIF of the photo
      * @return string the path of the avatar on the media_previews disk
      *
      * @throws RuntimeException when the photo can not be read as an image
      */
-    public function execute(Persona $persona, string $percorsoFoto, ?RiquadroVolto $riquadro = null): string
+    public function execute(Persona $persona, string $percorsoFoto, ?RiquadroVolto $riquadro = null, ?int $photoId = null, ?CarbonInterface $scattataIl = null): string
     {
-        $jpeg = $this->jpeg($percorsoFoto, self::LATO, $riquadro);
+        $exif = $this->exif($percorsoFoto);
+        $jpeg = $this->ritagliaJpeg($percorsoFoto, $exif, self::LATO, $riquadro);
 
         $percorsoAvatar = "persone/{$persona->id}.jpg";
         Storage::disk('media_previews')->put($percorsoAvatar, $jpeg);
 
-        $persona->avatar_path = $percorsoAvatar;
-        $persona->avatar_aggiornato_il = Date::now();
-        $persona->save();
+        $avatar = $persona->avatar()->firstOrNew();
+        $avatar->fill([
+            'avatar_path' => $percorsoAvatar,
+            'photo_id' => $photoId,
+            'scattata_il' => $scattataIl ?? $this->scattataIl($exif),
+        ]);
+        // saved again with the same photo nothing changes, but the time of the save must: it orders the avatars done
+        $avatar->updated_at = Date::now();
+        $avatar->save();
+        $persona->setRelation('avatar', $avatar);
 
         return $percorsoAvatar;
     }
@@ -53,6 +65,16 @@ final class SalvaAvatarPersonaAction
      */
     public function jpeg(string $percorsoFoto, int $latoMassimo, ?RiquadroVolto $riquadro = null): string
     {
+        return $this->ritagliaJpeg($percorsoFoto, $this->exif($percorsoFoto), $latoMassimo, $riquadro);
+    }
+
+    /**
+     * @param  array<string, mixed>  $exif  the EXIF of the photo
+     *
+     * @throws RuntimeException when the photo can not be read as an image
+     */
+    private function ritagliaJpeg(string $percorsoFoto, array $exif, int $latoMassimo, ?RiquadroVolto $riquadro): string
+    {
         // a photo of a camera or a phone (12 MP and more) takes more than 100 MB once decoded, twice when rotated
         ini_set('memory_limit', '1024M');
 
@@ -62,7 +84,7 @@ final class SalvaAvatarPersonaAction
             throw new RuntimeException("La foto {$percorsoFoto} non è un'immagine valida");
         }
 
-        $avatar = $this->ritaglia($this->raddrizza($foto, $percorsoFoto), $latoMassimo, $riquadro);
+        $avatar = $this->ritaglia($this->raddrizza($foto, $exif), $latoMassimo, $riquadro);
 
         ob_start();
         imagejpeg($avatar, null, self::QUALITA_JPEG);
@@ -71,16 +93,55 @@ final class SalvaAvatarPersonaAction
     }
 
     /**
-     * Rotates the photo as the camera recorded it in the EXIF Orientation; left as it is without the exif extension.
+     * The EXIF of the photo, empty without the exif extension or when the photo has none.
+     *
+     * @return array<string, mixed>
      */
-    private function raddrizza(GdImage $foto, string $percorsoFoto): GdImage
+    private function exif(string $percorsoFoto): array
     {
         if (! function_exists('exif_read_data')) {
-            return $foto;
+            return [];
         }
 
         $exif = @exif_read_data($percorsoFoto);
-        $angolo = match (is_array($exif) ? ($exif['Orientation'] ?? 1) : 1) {
+
+        return is_array($exif) ? $exif : [];
+    }
+
+    /**
+     * When the photo was taken, as the camera recorded it (DateTimeOriginal, or DateTimeDigitized for a scan): null
+     * when missing or not a date, as the "0000:00:00 00:00:00" of some cameras.
+     *
+     * @param  array<string, mixed>  $exif
+     */
+    private function scattataIl(array $exif): ?CarbonInterface
+    {
+        foreach (['DateTimeOriginal', 'DateTimeDigitized'] as $campo) {
+            $valore = $exif[$campo] ?? null;
+            if (! is_string($valore)) {
+                continue;
+            }
+            try {
+                $data = Date::createFromFormat('Y:m:d H:i:s', mb_trim($valore));
+            } catch (InvalidFormatException) {
+                continue;
+            }
+            if ($data instanceof CarbonInterface && $data->year > 1800) {
+                return $data;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Rotates the photo as the camera recorded it in the EXIF Orientation.
+     *
+     * @param  array<string, mixed>  $exif
+     */
+    private function raddrizza(GdImage $foto, array $exif): GdImage
+    {
+        $angolo = match ($exif['Orientation'] ?? 1) {
             3 => 180,
             6 => -90,
             8 => 90,

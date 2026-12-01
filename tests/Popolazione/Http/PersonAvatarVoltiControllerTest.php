@@ -115,7 +115,7 @@ it('serves the face cut from the photo, kept for the next times', function (): v
     $this->get($indirizzo)->assertOk();
 });
 
-it('saves the chosen face as the avatar, cut on the face', function (): void {
+it('saves the chosen face as the avatar, cut on the face, with its photo and when it was taken', function (): void {
     login();
     $persona = Persona::factory()->create(['nome' => 'Anna', 'cognome' => 'Rota']);
     $foto = fotoDelVolto($persona, 'ANNA RO');
@@ -124,13 +124,25 @@ it('saves the chosen face as the avatar, cut on the face', function (): void {
         ->assertRedirect(route('nomadelfia.person.profile', $persona->id))
         ->assertSessionHas('success', 'Foto di Anna Rota salvata.');
 
-    $this->assertDatabaseHas('persone', ['id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg"], 'db_nomadelfia');
+    $this->assertDatabaseHas('persone_avatar', ['persona_id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg", 'photo_id' => $foto->id, 'scattata_il' => '2012-05-06 00:00:00'], 'db_nomadelfia');
     $avatar = Storage::disk('media_previews')->get("persone/{$persona->id}.jpg");
     expect(getimagesizefromstring($avatar))->toMatchArray([0 => 256, 1 => 256]);
     // the square of 270 px around the face starts at (115, 150): the face is in its middle, its corners are white
     [, $verdeCentro] = pixelDelVolto($avatar, 128, 141);
     [, $verdeAngolo] = pixelDelVolto($avatar, 5, 5);
     expect($verdeCentro)->toBeLessThan(60)->and($verdeAngolo)->toBeGreaterThan(200);
+});
+
+it('empties the date of the avatar chosen from a photo without a date, replacing the one of the previous avatar', function (): void {
+    login();
+    $persona = Persona::factory()->conAvatar('persone/vecchio.jpg', ['photo_id' => 1, 'scattata_il' => '1990-01-01 00:00:00'])->create(['nome' => 'Anna', 'cognome' => 'Rota']);
+    $foto = fotoDelVolto($persona, 'ANNA RO', null);
+
+    $this->post(route('nomadelfia.person.avatar.volti.store', $persona->id), ['photo_id' => $foto->id, 'indice' => 0])
+        ->assertRedirect(route('nomadelfia.person.profile', $persona->id));
+
+    $this->assertDatabaseHas('persone_avatar', ['persona_id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg", 'photo_id' => $foto->id, 'scattata_il' => null], 'db_nomadelfia');
+    expect($persona->avatar()->count())->toBe(1);
 });
 
 it('refuses the face of another persona', function (): void {
@@ -143,7 +155,7 @@ it('refuses the face of another persona', function (): void {
     $this->get(route('nomadelfia.person.avatar.volto', ['id' => $persona->id, 'photo' => $fotoDiUnAltro->id, 'indice' => 0]))
         ->assertNotFound();
 
-    $this->assertDatabaseHas('persone', ['id' => $persona->id, 'avatar_path' => null], 'db_nomadelfia');
+    $this->assertDatabaseMissing('persone_avatar', ['persona_id' => $persona->id], 'db_nomadelfia');
 });
 
 it('forbids the faces to a user who cannot modify the persone or see the photos', function (string $permesso): void {
@@ -221,7 +233,7 @@ it('starts the box around the face to adjust', function (): void {
         ->assertSee('{"x":0.115,"y":0.15,"w":0.27,"h":0.27}');
 });
 
-it('saves the box drawn on the photo as the avatar, cut as it is, with the time it was saved', function (): void {
+it('saves the box drawn on the photo as the avatar, cut as it is, with its photo and the time it was saved', function (): void {
     login();
     $persona = Persona::factory()->create(['nome' => 'Anna', 'cognome' => 'Rota']);
     $foto = fotoDelVolto($persona, 'ANNA RO');
@@ -232,7 +244,7 @@ it('saves the box drawn on the photo as the avatar, cut as it is, with the time 
         ->assertRedirect(route('nomadelfia.person.profile', $persona->id))
         ->assertSessionHas('success', 'Foto di Anna Rota salvata.');
 
-    $this->assertDatabaseHas('persone', ['id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg", 'avatar_aggiornato_il' => '2026-11-26 10:30:00'], 'db_nomadelfia');
+    $this->assertDatabaseHas('persone_avatar', ['persona_id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg", 'photo_id' => $foto->id, 'scattata_il' => '2012-05-06 00:00:00', 'updated_at' => '2026-11-26 10:30:00'], 'db_nomadelfia');
     $avatar = Storage::disk('media_previews')->get("persone/{$persona->id}.jpg");
     expect(getimagesizefromstring($avatar))->toMatchArray([0 => 150, 1 => 150]);
     foreach ([[5, 5], [75, 75], [144, 144]] as [$x, $y]) {
@@ -248,7 +260,7 @@ it('refuses a box that is missing or leaves the photo', function (array $box, st
     $this->post(route('nomadelfia.person.avatar.riquadro.store', ['id' => $persona->id, 'photo' => $foto->id]), $box)
         ->assertSessionHasErrors([$errore => $messaggio]);
 
-    $this->assertDatabaseHas('persone', ['id' => $persona->id, 'avatar_path' => null], 'db_nomadelfia');
+    $this->assertDatabaseMissing('persone_avatar', ['persona_id' => $persona->id], 'db_nomadelfia');
 })->with([
     'without the box' => [[], 'x', 'Disegna il riquadro intorno alla persona.'],
     'an empty box' => [['x' => 0.1, 'y' => 0.1, 'w' => 0, 'h' => 0], 'w', 'Disegna il riquadro intorno alla persona.'],
@@ -265,7 +277,7 @@ it('does not let the box be drawn on a photo of another persona', function (): v
     $this->post(route('nomadelfia.person.avatar.riquadro.store', ['id' => $persona->id, 'photo' => $fotoDiUnAltro->id]), ['x' => 0.1, 'y' => 0.1, 'w' => 0.2, 'h' => 0.2])
         ->assertNotFound();
 
-    $this->assertDatabaseHas('persone', ['id' => $persona->id, 'avatar_path' => null], 'db_nomadelfia');
+    $this->assertDatabaseMissing('persone_avatar', ['persona_id' => $persona->id], 'db_nomadelfia');
 });
 
 it('stays on the persona after the choice in the queue, to check the avatar before the next one', function (): void {

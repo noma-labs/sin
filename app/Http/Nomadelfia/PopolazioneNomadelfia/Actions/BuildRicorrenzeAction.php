@@ -40,7 +40,7 @@ final class BuildRicorrenzeAction
             }
         }
 
-        $persone = Persona::query()->findMany(array_merge(...array_column($candidati, 'persone')))->keyBy('id');
+        $persone = Persona::query()->with('avatar')->findMany(array_merge(...array_column($candidati, 'persone')))->keyBy('id');
         $ordineTipi = array_flip(array_map(fn (TipoRicorrenza $tipo): string => $tipo->value, TipoRicorrenza::cases()));
 
         $ricorrenze = [];

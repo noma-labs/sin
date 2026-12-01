@@ -12,9 +12,9 @@ use InvalidArgumentException;
 /**
  * Shows the avatar of a persona: their photo when they have one, otherwise the initials on the color of the sesso.
  *
- * The persona can be any object exposing `id`, `nome`, `cognome`, `sesso` and `avatar_path` (Persona model, DTO or
- * a raw query row); without `avatar_path` the initials are shown. The avatar is decorative: the name is always
- * written next to it.
+ * The persona can be a Persona model (its avatar relation) or any object exposing `id`, `nome`, `cognome`, `sesso`,
+ * `avatar_path` and optionally `avatar_aggiornato_il` (a DTO or a raw query row joined with persone_avatar); without
+ * an avatar the initials are shown. The avatar is decorative: the name is always written next to it.
  */
 final class PersonaAvatar extends Component
 {
@@ -74,7 +74,7 @@ final class PersonaAvatar extends Component
         if (empty($persona->avatar_path) || empty($persona->id)) {
             return null;
         }
-        $aggiornato = empty($persona->updated_at) ? false : strtotime((string) $persona->updated_at);
+        $aggiornato = empty($persona->avatar_aggiornato_il) ? false : strtotime((string) $persona->avatar_aggiornato_il);
 
         return route('nomadelfia.person.avatar', $aggiornato === false ? ['id' => $persona->id] : ['id' => $persona->id, 'v' => $aggiornato]);
     }

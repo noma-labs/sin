@@ -15,7 +15,7 @@
     <header class="profile-band profile-band-solo rounded-3 mb-4">
       <div class="d-flex flex-wrap gap-3 align-items-start">
         <div class="d-flex flex-column align-items-center gap-1">
-          @if ($persona->avatar_path)
+          @if ($persona->avatar)
             <div
               class="profile-avatar profile-avatar-persona profile-avatar-foto"
               aria-hidden="true"
@@ -27,6 +27,17 @@
                 height="256"
               />
             </div>
+            @if ($persona->avatar->scattata_il)
+              @php
+                $etaInFoto = $persona->avatar->etaInFoto();
+              @endphp
+              <span class="small text-body-secondary">
+                Foto del {{ $persona->avatar->scattata_il->year }}
+                @if ($etaInFoto !== null)
+                  &middot; {{ $etaInFoto }} {{ $etaInFoto === 1 ? "anno" : "anni" }}
+                @endif
+              </span>
+            @endif
           @else
             <div
               class="profile-avatar profile-avatar-persona"
@@ -41,13 +52,13 @@
               class="btn btn-link btn-sm p-0"
               href="{{ route("nomadelfia.person.avatar.volti", $persona->id) }}"
             >
-              {{ $persona->avatar_path ? "Cambia foto" : "Aggiungi foto" }}
+              {{ $persona->avatar ? "Cambia foto" : "Aggiungi foto" }}
             </a>
           @elseif ($puoModificare)
             <x-modal
               modal-id="modal-avatar"
               button-style="btn-link btn-sm p-0"
-              button-title="{{ $persona->avatar_path ? 'Cambia foto' : 'Aggiungi foto' }}"
+              button-title="{{ $persona->avatar ? 'Cambia foto' : 'Aggiungi foto' }}"
               modal-title="Foto di {{ $persona->nome }} {{ $persona->cognome }}"
             >
               <x-slot:body>
@@ -59,7 +70,7 @@
                 >
                   @csrf
                   <label class="form-label" for="avatar">
-                    {{ $persona->avatar_path ? "Sostituisci con una nuova foto" : "Scegli una foto" }}
+                    {{ $persona->avatar ? "Sostituisci con una nuova foto" : "Scegli una foto" }}
                   </label>
                   <input
                     id="avatar"

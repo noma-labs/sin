@@ -23,6 +23,7 @@ use App\Nomadelfia\PopolazioneNomadelfia\Models\Posizione;
 use App\Nomadelfia\PopolazioneNomadelfia\Models\Stato;
 use App\Photo\Models\Photo;
 use Carbon\Carbon;
+use Database\Factories\PersonaFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -50,7 +51,7 @@ it('shows the nome and cognome of a person in the header with the nominativo the
 
 it('shows the avatar of the person in the header at the size of its file', function (): void {
     login();
-    $persona = Persona::factory()->create(['nome' => 'Ottavio', 'cognome' => 'Ruggeri', 'avatar_path' => 'persone/avatar.jpg']);
+    $persona = Persona::factory()->conAvatar('persone/avatar.jpg')->create(['nome' => 'Ottavio', 'cognome' => 'Ruggeri']);
 
     $this->get(route('nomadelfia.person.profile', $persona->id))
         ->assertSuccessful()
@@ -61,9 +62,31 @@ it('shows the avatar of the person in the header at the size of its file', funct
         ], false);
 });
 
+it('shows under the avatar the year of the photo and how old the person was', function (string $scattataIl, string $anno, string $eta): void {
+    login();
+    $persona = Persona::factory()->nato(Carbon::parse('1938-03-10'))->conAvatar('persone/avatar.jpg', ['scattata_il' => $scattataIl])->create();
+
+    $this->get(route('nomadelfia.person.profile', $persona->id))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['profile-avatar-foto', "Foto del {$anno}", '&middot;', $eta, 'Cambia foto'], false);
+})->with([
+    'many years' => ['1972-06-14 10:00:00', '1972', '34 anni'],
+    'one year' => ['1939-12-25 10:00:00', '1939', '1 anno'],
+]);
+
+it('shows no year under an avatar whose photo has no date', function (): void {
+    login();
+    $persona = Persona::factory()->conAvatar('persone/avatar.jpg')->create();
+
+    $this->get(route('nomadelfia.person.profile', $persona->id))
+        ->assertSuccessful()
+        ->assertSee('profile-avatar-foto', false)
+        ->assertDontSee('Foto del');
+});
+
 it('opens the choice of the photo of a person to add or change it', function (?string $avatarPath, string $pulsante): void {
     login();
-    $persona = Persona::factory()->create(['avatar_path' => $avatarPath]);
+    $persona = Persona::factory()->when($avatarPath !== null, fn (PersonaFactory $factory): PersonaFactory => $factory->conAvatar($avatarPath))->create();
 
     $this->get(route('nomadelfia.person.profile', $persona->id))
         ->assertSuccessful()

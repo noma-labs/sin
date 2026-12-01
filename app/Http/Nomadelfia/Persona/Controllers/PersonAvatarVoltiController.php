@@ -9,11 +9,13 @@ use App\Anagrafe\Persona\Models\Persona;
 use App\Photo\Actions\CodaAvatarAction;
 use App\Photo\Actions\VoltiPersonaAction;
 use App\Photo\DataTransferObjects\RiquadroVolto;
+use DateTimeInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Attributes\Controllers\Middleware;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -144,7 +146,7 @@ final class PersonAvatarVoltiController
             return back()->withErrors(['volto' => "Questo volto non è di {$persona->nome} {$persona->cognome}."]);
         }
 
-        return $this->salva($request, $persona, $volto->sourceFile, $volto->riquadro(), $salvaAvatar, 'volto');
+        return $this->salva($request, $persona, $volto->sourceFile, $volto->riquadro(), $volto->photoId, $volto->data, $salvaAvatar, 'volto');
     }
 
     /**
@@ -205,23 +207,24 @@ final class PersonAvatarVoltiController
             return back()->withErrors(['riquadro' => 'Il riquadro esce dalla foto.']);
         }
 
-        return $this->salva($request, $persona, $foto->source_file, RiquadroVolto::disegnato($x, $y, $larghezza, $altezza), $salvaAvatar, 'riquadro');
+        return $this->salva($request, $persona, $foto->source_file, RiquadroVolto::disegnato($x, $y, $larghezza, $altezza), $foto->id, $foto->taken_at, $salvaAvatar, 'riquadro');
     }
 
     /**
      * Cuts the avatar from the original photo, then goes back to the profile or, in the queue, to the faces of the same
-     * persona, to check the avatar before going on to the next one.
+     * persona, to check the avatar before going on to the next one. The avatar keeps the photo it was cut from and when
+     * that photo was taken, as the archive has it.
      *
      * @param  string  $campo  the field of the error when the photo can not be read
      */
-    private function salva(Request $request, Persona $persona, string $sourceFile, RiquadroVolto $riquadro, SalvaAvatarPersonaAction $salvaAvatar, string $campo): RedirectResponse
+    private function salva(Request $request, Persona $persona, string $sourceFile, RiquadroVolto $riquadro, int $photoId, ?DateTimeInterface $takenAt, SalvaAvatarPersonaAction $salvaAvatar, string $campo): RedirectResponse
     {
         $originali = Storage::disk('photos');
         try {
             if (! $originali->exists($sourceFile)) {
                 throw new RuntimeException("Missing photo {$sourceFile}");
             }
-            $salvaAvatar->execute($persona, $originali->path($sourceFile), $riquadro);
+            $salvaAvatar->execute($persona, $originali->path($sourceFile), $riquadro, $photoId, $takenAt === null ? null : Date::instance($takenAt));
         } catch (RuntimeException) {
             return back()->withErrors([$campo => 'La foto originale non si trova o non si può leggere.']);
         }

@@ -71,7 +71,7 @@
               {{ $persona->nome }} {{ $persona->cognome }}
             </span>
             <span class="small text-body-secondary">
-              {{ $persona->avatar_aggiornato_il?->format("d/m/Y H:i") ?? "data sconosciuta" }}
+              {{ $persona->avatar?->updated_at?->format("d/m/Y H:i") ?? "data sconosciuta" }}
             </span>
           </a>
         @endforeach

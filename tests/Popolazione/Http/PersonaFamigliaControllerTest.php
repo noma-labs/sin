@@ -40,7 +40,7 @@ it('shows the albero familiare from the genitori to the figli of the famiglia fo
 it('shows the avatar of the people in the albero, or their initials without one', function (): void {
     login();
     $origine = Famiglia::factory()->coniugi()->create();
-    $padre = Persona::factory()->diEta(80)->maschio()->create(['nome' => 'Arnaldo', 'cognome' => 'Zeni', 'avatar_path' => 'persone/padre.jpg']);
+    $padre = Persona::factory()->diEta(80)->maschio()->conAvatar('persone/padre.jpg')->create(['nome' => 'Arnaldo', 'cognome' => 'Zeni']);
     $origine->assegnaCapoFamiglia($padre);
     $persona = Persona::factory()->cinquantenne()->femmina()->create(['nome' => 'Bice', 'cognome' => 'Zeni']);
     $origine->assegnaFiglioNato($persona);

@@ -110,11 +110,10 @@ it('searches the elaborati by the nome and cognome of their studenti', function 
 ]);
 
 it('shows the avatar of the studenti of an elaborato, or their initials without one', function (): void {
-    $conFoto = Studente::factory()->maschio()->create([
+    $conFoto = Studente::factory()->maschio()->conAvatar('persone/elio.jpg')->create([
         'nome' => 'Elio',
         'cognome' => 'Fumagalli',
         'nominativo' => 'Elio Fumagalli',
-        'avatar_path' => 'persone/elio.jpg',
         'data_nascita' => fake()->unique()->dateTimeBetween('-17 years', '-6 years')->format('Y-m-d'),
     ]);
     $senzaFoto = Studente::factory()->femmina()->create([
@@ -135,7 +134,7 @@ it('shows the avatar of the studenti of an elaborato, or their initials without 
         ->assertOk()
         ->assertSeeInOrder([
             'Studenti (2)',
-            'src="'.e(route('nomadelfia.person.avatar', ['id' => $conFoto->id, 'v' => $conFoto->updated_at->getTimestamp()])).'"', 'Elio Fumagalli',
+            'src="'.e(route('nomadelfia.person.avatar', ['id' => $conFoto->id, 'v' => $conFoto->avatar->updated_at->getTimestamp()])).'"', 'Elio Fumagalli',
             'persona-avatar persona-avatar-sm persona-avatar-f', 'GF', 'Gaia Fumagalli',
         ], false);
 });

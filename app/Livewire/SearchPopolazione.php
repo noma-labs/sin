@@ -13,8 +13,11 @@ final class SearchPopolazione extends Autocomplete
     public function searchBy(string $term): array
     {
 
-        // persone.updated_at again after popolazione.*, which has its own updated_at: the URL of the avatar changes with the persona
-        $persone = PopolazioneNomadelfia::presenteByNomeCognomeNominativo($term)->addSelect('persone.updated_at')->orderBy('nominativo')->get();
+        $persone = PopolazioneNomadelfia::presenteByNomeCognomeNominativo($term)
+            ->leftJoin('persone_avatar', 'persone_avatar.persona_id', '=', 'persone.id')
+            ->addSelect('persone_avatar.avatar_path', 'persone_avatar.updated_at as avatar_aggiornato_il')
+            ->orderBy('nominativo')
+            ->get();
 
         $options = [];
         foreach ($persone as $persona) {
@@ -28,6 +31,7 @@ final class SearchPopolazione extends Autocomplete
     public function selected(array|int $ids): array
     {
         $persone = Persona::query()
+            ->with('avatar')
             ->whereIn('id', $ids)
             ->orderBy('nominativo')
             ->get();

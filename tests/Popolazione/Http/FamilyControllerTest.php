@@ -174,7 +174,7 @@ it('shows the componenti of a famiglia by nome and cognome with the nominativo o
 it('shows the avatar of the componenti of a famiglia, or their initials without one', function (): void {
     login();
     $famiglia = Famiglia::factory()->create(['tipo' => TipoFamiglia::Coniugi]);
-    $marito = Persona::factory()->maggiorenne()->maschio()->create(['nome' => 'Ettore', 'cognome' => 'Valli', 'avatar_path' => 'persone/marito.jpg']);
+    $marito = Persona::factory()->maggiorenne()->maschio()->conAvatar('persone/marito.jpg')->create(['nome' => 'Ettore', 'cognome' => 'Valli']);
     $famiglia->assegnaCapoFamiglia($marito);
     $famiglia->assegnaMoglie(Persona::factory()->maggiorenne()->femmina()->create(['nome' => 'Rita', 'cognome' => 'Sala']));
 

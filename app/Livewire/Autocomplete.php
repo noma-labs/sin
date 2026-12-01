@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
+use App\Anagrafe\Persona\Models\Persona;
 use DateTimeInterface;
 use Livewire\Component;
 use Livewire\Wireable;
 
 /**
- * @phpstan-type DatiPersona array{id: int, nome: string|null, cognome: string|null, nominativo: string|null, sesso: string|null, avatar_path: string|null, updated_at: string|null}
+ * @phpstan-type DatiPersona array{id: int, nome: string|null, cognome: string|null, nominativo: string|null, sesso: string|null, avatar_path: string|null, avatar_aggiornato_il: string|null}
  */
 final class Option implements Wireable
 {
@@ -19,13 +20,20 @@ final class Option implements Wireable
     public function __construct(public int|string $id, public string $value, public ?array $persona = null) {}
 
     /**
-     * The option of a persona, shown with their avatar: a Persona, or any row with the columns of persone it needs.
+     * The option of a persona, shown with their avatar: a Persona (with its avatar loaded), or any row with the columns
+     * of persone it needs and `avatar_path` and `avatar_aggiornato_il` of persone_avatar.
      */
     public static function perPersona(object $persona, string $value): self
     {
         $testo = static fn (mixed $valore): ?string => is_string($valore) && $valore !== '' ? $valore : null;
         $id = is_numeric($persona->id ?? null) ? (int) $persona->id : 0;
-        $aggiornato = $persona->updated_at ?? null;
+        if ($persona instanceof Persona) {
+            $avatarPath = $persona->avatar?->avatar_path;
+            $aggiornato = $persona->avatar?->updated_at;
+        } else {
+            $avatarPath = $persona->avatar_path ?? null;
+            $aggiornato = $persona->avatar_aggiornato_il ?? null;
+        }
 
         return new self($id, $value, [
             'id' => $id,
@@ -33,8 +41,8 @@ final class Option implements Wireable
             'cognome' => $testo($persona->cognome ?? null),
             'nominativo' => $testo($persona->nominativo ?? null),
             'sesso' => $testo($persona->sesso ?? null),
-            'avatar_path' => $testo($persona->avatar_path ?? null),
-            'updated_at' => $aggiornato instanceof DateTimeInterface ? $aggiornato->format('Y-m-d H:i:s') : $testo($aggiornato),
+            'avatar_path' => $testo($avatarPath),
+            'avatar_aggiornato_il' => $aggiornato instanceof DateTimeInterface ? $aggiornato->format('Y-m-d H:i:s') : $testo($aggiornato),
         ]);
     }
 

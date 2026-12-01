@@ -58,7 +58,7 @@ final class CodaAvatarAction
         $numeroFoto = $this->numeroFotoPerPersona();
         $ids = Persona::query()
             ->whereKey(array_keys($numeroFoto))
-            ->whereNull('avatar_path')
+            ->whereDoesntHave('avatar')
             ->pluck('id')
             ->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)
             ->all();
@@ -79,7 +79,7 @@ final class CodaAvatarAction
         $idsPagina = array_slice($ids, ($pagina - 1) * $perPagina, $perPagina);
 
         $numeroFoto = $this->numeroFotoPerPersona();
-        $persone = Persona::query()->findMany($idsPagina)->keyBy('id');
+        $persone = Persona::query()->with('avatar')->findMany($idsPagina)->keyBy('id');
         $inPagina = [];
         foreach ($idsPagina as $id) {
             $persona = $persone->get($id);
@@ -93,7 +93,7 @@ final class CodaAvatarAction
     }
 
     /**
-     * The persone of the photos with an avatar, the last saved first; the avatars saved before avatar_aggiornato_il was
+     * The persone of the photos with an avatar, the last saved first; the avatars saved before the time of the save was
      * recorded come last, by cognome and nome.
      *
      * @return Builder<Persona>
@@ -101,10 +101,12 @@ final class CodaAvatarAction
     public function fatte(): Builder
     {
         $fatte = Persona::query();
-        $fatte->whereKey(array_keys($this->numeroFotoPerPersona()))
-            ->whereNotNull('avatar_path')
-            ->orderByRaw('avatar_aggiornato_il IS NULL')
-            ->orderBy('avatar_aggiornato_il', 'desc')
+        $fatte->with('avatar')
+            ->whereKey(array_keys($this->numeroFotoPerPersona()))
+            ->select('persone.*')
+            ->join('persone_avatar', 'persone_avatar.persona_id', '=', 'persone.id')
+            ->orderByRaw('persone_avatar.updated_at IS NULL')
+            ->latest('persone_avatar.updated_at')
             ->orderBy('cognome')
             ->orderBy('nome');
 

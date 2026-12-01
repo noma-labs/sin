@@ -26,7 +26,7 @@ it('queues the persone without an avatar who are in the photos, the ones with mo
     taggaInFoto($poche, 1);
     $molte = Persona::factory()->create();
     taggaInFoto($molte, 3);
-    $conAvatar = Persona::factory()->create(['avatar_path' => 'persone/avatar.jpg']);
+    $conAvatar = Persona::factory()->conAvatar('persone/avatar.jpg')->create();
     taggaInFoto($conAvatar, 2);
     $senzaFoto = Persona::factory()->create();
 
@@ -61,14 +61,14 @@ it('counts the photos where the persona is tagged only by their FOTO name', func
 });
 
 it('lists the persone of the photos with an avatar, the last saved first, the ones without a date last', function (): void {
-    $vecchia = Persona::factory()->create(['avatar_path' => 'persone/a.jpg', 'avatar_aggiornato_il' => '2026-11-20 09:00:00']);
-    $recente = Persona::factory()->create(['avatar_path' => 'persone/b.jpg', 'avatar_aggiornato_il' => '2026-11-26 09:00:00']);
-    $senzaData = Persona::factory()->create(['avatar_path' => 'persone/c.jpg', 'avatar_aggiornato_il' => null]);
+    $vecchia = Persona::factory()->conAvatar('persone/a.jpg', ['updated_at' => '2026-11-20 09:00:00'])->create();
+    $recente = Persona::factory()->conAvatar('persone/b.jpg', ['updated_at' => '2026-11-26 09:00:00'])->create();
+    $senzaData = Persona::factory()->conAvatar('persone/c.jpg', ['updated_at' => null])->create();
     $senzaAvatar = Persona::factory()->create();
     foreach ([$vecchia, $recente, $senzaData, $senzaAvatar] as $persona) {
         taggaInFoto($persona, 1);
     }
-    $fuoriDalleFoto = Persona::factory()->create(['avatar_path' => 'persone/d.jpg', 'avatar_aggiornato_il' => '2026-11-26 10:00:00']);
+    $fuoriDalleFoto = Persona::factory()->conAvatar('persone/d.jpg', ['updated_at' => '2026-11-26 10:00:00'])->create();
 
     $fatte = resolve(CodaAvatarAction::class)->fatte()
         ->whereIn('persone.id', [$vecchia->id, $recente->id, $senzaData->id, $senzaAvatar->id, $fuoriDalleFoto->id])
@@ -88,7 +88,7 @@ it('gives the next persona of the queue, also for the one that just got an avata
     $coda = resolve(CodaAvatarAction::class);
 
     expect($coda->prossima($prima))->toBe($ultima->id);
-    $prima->update(['avatar_path' => 'persone/prima.jpg']);
+    $prima->avatar()->create(['avatar_path' => 'persone/prima.jpg']);
     expect($coda->prossima($prima))->toBe($ultima->id)
         ->and($coda->prossima($ultima))->toBeNull()
         ->and($coda->prossima($fuoriDalleFoto))->toBeNull();

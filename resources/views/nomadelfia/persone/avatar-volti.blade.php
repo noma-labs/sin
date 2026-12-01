@@ -37,10 +37,10 @@
       @if ($inCoda)
         @if ($prossima !== null)
           <a
-            @class(["btn", "btn-primary" => $persona->avatar_path, "btn-outline-secondary" => ! $persona->avatar_path])
+            @class(["btn", "btn-primary" => $persona->avatar, "btn-outline-secondary" => ! $persona->avatar])
             href="{{ route("nomadelfia.person.avatar.volti", ["id" => $prossima, "coda" => 1]) }}"
           >
-            {{ $persona->avatar_path ? "Prossima persona" : "Salta" }} &rarr;
+            {{ $persona->avatar ? "Prossima persona" : "Salta" }} &rarr;
           </a>
         @else
           <a

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Anagrafe\Persona\Models\Avatar;
 use App\Anagrafe\Persona\Models\Persona;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -137,5 +138,15 @@ final class PersonaFactory extends Factory
                 'id_alfa_enrico' => $id,
             ];
         });
+    }
+
+    /**
+     * A persona with an avatar at $avatarPath on the media_previews disk.
+     *
+     * @param  array<string, mixed>  $attributiAvatar  more attributes of the avatar, as photo_id or scattata_il
+     */
+    public function conAvatar(string $avatarPath = 'persone/avatar.jpg', array $attributiAvatar = []): self
+    {
+        return $this->has(Avatar::factory()->state(['avatar_path' => $avatarPath] + $attributiAvatar), 'avatar');
     }
 }
