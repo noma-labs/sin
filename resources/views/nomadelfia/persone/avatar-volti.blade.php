@@ -24,7 +24,13 @@
           </a>
         @endif
         <h1 class="profile-name mb-1">
-          Scegli la foto di {{ $persona->nome }} {{ $persona->cognome }}
+          Scegli la foto di
+          <a
+            class="link-underline link-underline-opacity-0 link-underline-opacity-75-hover"
+            href="{{ route("nomadelfia.person.profile", $persona->id) }}"
+          >
+            {{ $persona->nome }} {{ $persona->cognome }}
+          </a>
         </h1>
         <p class="text-body-secondary mb-0">Clicca un volto per usarlo come foto, disegna il riquadro intorno a {{ $persona->nome }} su una delle sue foto, oppure carica una foto dal computer.</p>
       </div>
@@ -46,30 +52,6 @@
         @endif
       @endif
     </div>
-
-    @if ($persona->avatar_path)
-      <div class="avatar-attuale mb-4">
-        <img
-          src="{{ $persona->avatarUrl() }}"
-          alt="La foto attuale di {{ $persona->nome }} {{ $persona->cognome }}"
-          width="256"
-          height="256"
-        />
-        <div>
-          <h2 class="h5 mb-1">Foto attuale</h2>
-          <p class="text-body-secondary mb-0">
-            @if ($persona->avatar_aggiornato_il)
-              Salvata il
-              {{ $persona->avatar_aggiornato_il->format("d/m/Y") }} alle
-              {{ $persona->avatar_aggiornato_il->format("H:i") }}.
-            @endif
-
-            Se non va bene, carica una foto, scegli un altro volto o disegna il
-            riquadro qui sotto: la nuova foto prende il suo posto.
-          </p>
-        </div>
-      </div>
-    @endif
 
     <form
       class="avatar-carica mb-4"
