@@ -59,7 +59,14 @@
         @foreach ($maintenances as $maintenance)
           <tr class="table-primary">
             <td>{{ $maintenance->id }}</td>
-            <td>{{ $maintenance->mezzo->nome }}</td>
+            <td>
+              <a
+                href="{{ route("agraria.vehicle.show", $maintenance->mezzo_agricolo) }}"
+                class="fw-semibold link-body-emphasis"
+              >
+                {{ $maintenance->mezzo->nome }}
+              </a>
+            </td>
             <td>{{ $maintenance->data }}</td>
             <td>{{ $maintenance->spesa }}</td>
             <td>{{ $maintenance->ore }}</td>
