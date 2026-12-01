@@ -7,12 +7,12 @@ namespace App\Agraria\Controllers;
 use App\Agraria\Models\Gomma;
 use App\Agraria\Models\Manutenzione;
 use App\Agraria\Models\MezzoAgricolo;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 final class MezziController
 {
@@ -96,27 +96,17 @@ final class MezziController
         return to_route('agraria.vehicle.show', ['id' => $mezzo->id])->withSuccess('Mezzo aggiunto con successo');
     }
 
-    public function show($id)
+    public function show(int $id): View
     {
-        $mezzo = MezzoAgricolo::find($id);
-        $prossime = $mezzo->scadenzaManutenzioni()->sort();
-
-        $historic = Manutenzione::with('programmate')
-            ->where('mezzo_agricolo', $id)
-            ->orderBy('data', 'desc')
-            ->get();
-
-        $letture = $mezzo->storicoLetture();
-
-        return view('agraria.mezzi.show', compact('mezzo', 'prossime', 'historic', 'letture'));
+        return $this->paginaMezzo(MezzoAgricolo::query()->findOrFail($id), modifica: false);
     }
 
-    public function edit(int $id)
+    /**
+     * The vehicle page with the details card in edit mode: the fields keep their order and position.
+     */
+    public function edit(int $id): View
     {
-        $mezzo = MezzoAgricolo::query()->findOrFail($id);
-        $manutenzioneOreMax = $mezzo->manutenzioni()->orderByDesc('ore')->first();
-
-        return view('agraria.mezzi.edit', compact('mezzo', 'manutenzioneOreMax'));
+        return $this->paginaMezzo(MezzoAgricolo::query()->findOrFail($id), modifica: true);
     }
 
     public function update(Request $request)
@@ -126,7 +116,6 @@ final class MezziController
         $rules = [
             'nome' => 'required',
             'telaio' => ['required', Rule::unique('db_agraria.mezzo_agricolo', 'numero_telaio')->ignore($mezzo_old->id)],
-            'ore' => ['required', 'integer', 'min:0'],
         ];
         if ($request->input('gomme_ant')) {
             $rules['gomme_ant'] = 'regex:/(\d+)\/(\d+)\s(\S+)/';
@@ -137,9 +126,6 @@ final class MezziController
 
         $msg = [
             'nome.required' => 'Il nome del mezzo è richiesto',
-            'ore.required' => 'Le ore lavorative del mezzo sono richieste',
-            'ore.integer' => 'Le ore lavorative del mezzo devono essere un numero intero',
-            'ore.min' => 'Le ore lavorative del mezzo non possono essere minori di 0',
             'gomme_ant.regex' => 'La sigla delle gomme deve essere della forma: "larghezza/altezza diametro"',
             'gomme_post.regex' => 'La sigla delle gomme deve essere della forma: "larghezza/altezza diametro"',
             'telaio.required' => 'Il numero di telaio è richiesto',
@@ -147,8 +133,6 @@ final class MezziController
         ];
 
         Validator::make($request->all(), $rules, $msg)->validate();
-
-        $this->ensureHoursCoverMaintenanceHistory($mezzo_old, $request->integer('ore'));
 
         $mezzo_old->nome = mb_strtoupper((string) $request->input('nome'));
         $mezzo_old->numero_telaio = mb_strtoupper((string) $request->input('telaio'));
@@ -172,40 +156,21 @@ final class MezziController
         } else {
             $mezzo_old->gomme_post = null;
         }
-
-        $totOre = $request->integer('ore');
-        if ($totOre === $mezzo_old->tot_ore) {
-            $mezzo_old->save();
-        } else {
-            $mezzo_old->registraLetturaOre($totOre, Date::today());
-        }
+        $mezzo_old->save();
 
         return to_route('agraria.vehicle.show', ['id' => $mezzo_old->id])->withSuccess('Mezzo modificato con successo');
     }
 
-    /**
-     * The total hours of a vehicle cannot go below the hours of a maintenance already recorded for it.
-     *
-     * @throws ValidationException
-     */
-    private function ensureHoursCoverMaintenanceHistory(MezzoAgricolo $mezzo, int $totOre): void
+    private function paginaMezzo(MezzoAgricolo $mezzo, bool $modifica): View
     {
-        $manutenzioniOltre = Manutenzione::query()
+        $prossime = $mezzo->scadenzaManutenzioni()->sort();
+        $historic = Manutenzione::with('programmate')
             ->where('mezzo_agricolo', $mezzo->id)
-            ->where('ore', '>', $totOre)
-            ->get()
-            ->sortByDesc('ore');
+            ->orderBy('data', 'desc')
+            ->get();
+        $letture = $mezzo->storicoLetture();
+        $manutenzioneOreMax = $mezzo->manutenzioni()->orderByDesc('ore')->first();
 
-        if ($manutenzioniOltre->isEmpty()) {
-            return;
-        }
-
-        $elenco = $manutenzioniOltre
-            ->map(fn (Manutenzione $manutenzione): string => Date::parse($manutenzione->data)->format('d/m/Y').' ('.$manutenzione->ore.' ore)')
-            ->implode(', ');
-
-        throw ValidationException::withMessages([
-            'ore' => 'Le ore totali non possono essere minori di quelle delle manutenzioni già registrate: '.$elenco.'. Correggi prima le manutenzioni.',
-        ]);
+        return view('agraria.mezzi.show', compact('mezzo', 'prossime', 'historic', 'letture', 'manutenzioneOreMax', 'modifica'));
     }
 }

@@ -383,6 +383,7 @@ Route::prefix('agraria')->middleware('auth')->group(function () {
     Route::put('/vechicle/edit/confirm', [MezziController::class, 'update'])->middleware('can:agraria.*')->name('agraria.vehicle.update');
     Route::get('/hour', [VehicleHourController::class, 'create'])->middleware('can:agraria.visualizza')->name('agraria.vehicle.hour.create');
     Route::post('/hour', [VehicleHourController::class, 'store'])->middleware('can:agraria.*')->name('agraria.vehicle.hour.store');
+    Route::put('/vechicle/{id}/hour', [VehicleHourController::class, 'update'])->middleware('can:agraria.*')->name('agraria.vehicle.hour.update');
 
     Route::get('/maintenance/search', [SearchableMaintenanceController::class, 'show'])->middleware('can:agraria.*')->name('agraria.maintenanace.search.show');
     Route::get('/maintenance', [MaintenanceController::class, 'create'])->middleware('can:agraria.*')->name('agraria.maintenanace.create');
