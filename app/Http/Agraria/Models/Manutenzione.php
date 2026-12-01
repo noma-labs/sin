@@ -42,20 +42,11 @@ final class Manutenzione extends Model
 
     protected static function booted(): void
     {
-        // if a new maintenance is created for a vehicle and the hour inserted are greater than the total hours of the vehicle:
-        //    1) update the total hours of the vehicle
-        //    2) insert a new record in the historical table
+        // a new maintenance with more hours than the vehicle is a reading of the hour meter at the date of the maintenance
         self::created(function (Manutenzione $manutenzione): void {
-            $mezzo = MezzoAgricolo::find($manutenzione->mezzo_agricolo);
+            $mezzo = MezzoAgricolo::query()->findOrFail($manutenzione->mezzo_agricolo);
             if ($manutenzione->ore > $mezzo->tot_ore) {
-                $so = new StoricoOre;
-                $so->data = now()->toDateString();
-                $so->ore = $manutenzione->ore - $mezzo->tot_ore;
-                $so->mezzo_agricolo = $mezzo->id;
-                $so->save();
-
-                $mezzo->tot_ore = $manutenzione->ore;
-                $mezzo->save();
+                $mezzo->registraLetturaOre($manutenzione->ore, $manutenzione->data);
             }
         });
     }

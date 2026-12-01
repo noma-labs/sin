@@ -44,15 +44,9 @@ final class VehicleHourController
         }
 
         DB::connection('db_agraria')->transaction(function () use ($mezziDaAggiornare, $request): void {
-            $oggi = Date::today()->toDateString();
+            $oggi = Date::today();
             foreach ($mezziDaAggiornare as $m) {
-                $nuoveOre = $request->integer('id'.$m->id);
-                $m->storicoOre()->create([
-                    'data' => $oggi,
-                    'ore' => $nuoveOre - $m->tot_ore,
-                ]);
-                $m->tot_ore = $nuoveOre;
-                $m->save();
+                $m->registraLetturaOre($request->integer('id'.$m->id), $oggi);
             }
         });
 

@@ -15,7 +15,7 @@ it('open the maintenance page', function (): void {
         ->assertSee('Manutenzione');
 });
 
-it('saves historic hours when a new maintenance is added to a vehicle', function (): void {
+it('records the reading at the date of a new maintenance with more hours than the vehicle', function (): void {
     $m = new MezzoAgricolo();
     $m->nome = 'test';
     $m->numero_telaio = 'test';
@@ -33,7 +33,8 @@ it('saves historic hours when a new maintenance is added to a vehicle', function
     ])->assertSessionHasNoErrors();
 
     expect(MezzoAgricolo::findOrFail($m->id)->tot_ore)->toBe(20);
-    expect(StoricoOre::where('mezzo_agricolo', $m->id)->orderBy('data', 'DESC')->first()->ore)->toBe(10);
+    expect(StoricoOre::where('mezzo_agricolo', $m->id)->get(['data', 'ore', 'tot_ore'])->toArray())
+        ->toBe([['data' => '2021-01-01', 'ore' => null, 'tot_ore' => 20]]);
 });
 
 it('updates a manutenzione', function () {

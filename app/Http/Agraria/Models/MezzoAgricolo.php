@@ -88,6 +88,21 @@ final class MezzoAgricolo extends Model
             || $ultimoAggiornamento->diffInDays(Date::today(), true) > self::GIORNI_AGGIORNAMENTO_ORE;
     }
 
+    /**
+     * Records a reading of the hour meter in the history and makes it the total hours of the vehicle.
+     */
+    public function registraLetturaOre(int $totOre, CarbonInterface|string $data): void
+    {
+        $this->getConnection()->transaction(function () use ($totOre, $data): void {
+            $this->storicoOre()->create([
+                'data' => Date::parse($data)->toDateString(),
+                'tot_ore' => $totOre,
+            ]);
+            $this->tot_ore = $totOre;
+            $this->save();
+        });
+    }
+
     public function scadenzaManutenzioni()
     {
         $prog = ManutenzioneProgrammata::where('ore', '>', 10)->get();

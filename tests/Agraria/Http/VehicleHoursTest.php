@@ -19,8 +19,8 @@ it('updates only the vehicles whose hours are filled in', function (): void {
     $response->assertRedirect(route('agraria.index'))
         ->assertSessionHasNoErrors();
     expect($aggiornato->refresh()->tot_ore)->toBe(150);
-    expect(StoricoOre::where('mezzo_agricolo', $aggiornato->id)->get(['data', 'ore'])->toArray())
-        ->toBe([['data' => '2026-12-01', 'ore' => 50]]);
+    expect(StoricoOre::where('mezzo_agricolo', $aggiornato->id)->get(['data', 'ore', 'tot_ore'])->toArray())
+        ->toBe([['data' => '2026-12-01', 'ore' => null, 'tot_ore' => 150]]);
     expect($invariato->refresh()->tot_ore)->toBe(200);
     expect(StoricoOre::where('mezzo_agricolo', $invariato->id)->exists())->toBeFalse();
 });
@@ -53,7 +53,7 @@ it('reports a vehicle as late when its hours were not updated in the last 30 day
     $this->travelTo('2026-12-01 10:00:00');
     $mezzo = MezzoAgricolo::factory()->create();
     if ($ultimoAggiornamento !== null) {
-        StoricoOre::create(['data' => $ultimoAggiornamento, 'ore' => 10, 'mezzo_agricolo' => $mezzo->id]);
+        StoricoOre::create(['data' => $ultimoAggiornamento, 'tot_ore' => 10, 'mezzo_agricolo' => $mezzo->id]);
     }
 
     $risultato = $mezzo->oreDaAggiornare();
@@ -80,7 +80,7 @@ it('names the late vehicles in the agraria home warning, escaping their names', 
 it('shows the last hours update of each vehicle on the hours page', function (): void {
     $this->travelTo('2026-12-01 10:00:00');
     $mezzo = MezzoAgricolo::factory()->create();
-    StoricoOre::create(['data' => '2026-11-20', 'ore' => 10, 'mezzo_agricolo' => $mezzo->id]);
+    StoricoOre::create(['data' => '2026-11-20', 'tot_ore' => 10, 'mezzo_agricolo' => $mezzo->id]);
     login();
 
     $response = $this->get(route('agraria.vehicle.hour.create'));

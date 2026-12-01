@@ -6,7 +6,8 @@ use App\Agraria\Models\Manutenzione;
 use App\Agraria\Models\MezzoAgricolo;
 use App\Agraria\Models\StoricoOre;
 
-it('lowers the total hours of a vehicle keeping its chassis number', function (): void {
+it('lowers the total hours of a vehicle keeping its chassis number and records the reading', function (): void {
+    $this->travelTo('2026-12-01 10:00:00');
     $mezzo = MezzoAgricolo::factory()->create(['tot_ore' => 1500]);
     login();
 
@@ -20,7 +21,41 @@ it('lowers the total hours of a vehicle keeping its chassis number', function ()
     $response->assertRedirect(route('agraria.vehicle.show', ['id' => $mezzo->id]))
         ->assertSessionHasNoErrors();
     expect($mezzo->refresh()->tot_ore)->toBe(1200);
+    expect(StoricoOre::where('mezzo_agricolo', $mezzo->id)->get(['data', 'ore', 'tot_ore'])->toArray())
+        ->toBe([['data' => '2026-12-01', 'ore' => null, 'tot_ore' => 1200]]);
+});
+
+it('records no reading when the edit keeps the total hours', function (): void {
+    $mezzo = MezzoAgricolo::factory()->create(['tot_ore' => 1500]);
+    login();
+
+    $response = $this->put(route('agraria.vehicle.update'), [
+        'id' => $mezzo->id,
+        'nome' => 'NUOVO NOME',
+        'telaio' => $mezzo->numero_telaio,
+        'ore' => 1500,
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    expect($mezzo->refresh()->nome)->toBe('NUOVO NOME');
     expect(StoricoOre::where('mezzo_agricolo', $mezzo->id)->exists())->toBeFalse();
+});
+
+it('records the first reading when a vehicle is created', function (): void {
+    $this->travelTo('2026-12-01 10:00:00');
+    login();
+
+    $response = $this->post(route('agraria.vehicle.store'), [
+        'nome' => 'trattore nuovo',
+        'telaio' => 'NUOVO'.fake()->unique()->numerify('######'),
+        'ore' => 800,
+    ]);
+
+    $mezzo = MezzoAgricolo::where('nome', 'TRATTORE NUOVO')->latest('id')->firstOrFail();
+    $response->assertRedirect(route('agraria.vehicle.show', ['id' => $mezzo->id]));
+    expect($mezzo->tot_ore)->toBe(800);
+    expect(StoricoOre::where('mezzo_agricolo', $mezzo->id)->get(['data', 'ore', 'tot_ore'])->toArray())
+        ->toBe([['data' => '2026-12-01', 'ore' => null, 'tot_ore' => 800]]);
 });
 
 it('rejects total hours lower than a recorded maintenance', function (): void {
