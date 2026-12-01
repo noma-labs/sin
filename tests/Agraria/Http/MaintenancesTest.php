@@ -73,3 +73,15 @@ it('updates a manutenzione', function () {
     expect($manutenzione->lavori_extra)->toBe('Filtro aria');
     expect($manutenzione->programmate->contains($programmata->id))->toBeTrue();
 });
+
+it('links the maintenance detail to its vehicle', function (): void {
+    $mezzo = MezzoAgricolo::factory()->create();
+    $manutenzione = Manutenzione::factory()->create(['mezzo_agricolo' => $mezzo->id]);
+    login();
+
+    $response = $this->get(route('agraria.maintenanace.show', $manutenzione->id));
+
+    $response->assertOk()
+        ->assertSee(route('agraria.vehicle.show', ['id' => $mezzo->id]), false)
+        ->assertSee($mezzo->nome);
+});

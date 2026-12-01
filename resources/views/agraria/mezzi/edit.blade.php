@@ -28,13 +28,27 @@
         />
       </div>
       <div class="col-md-4">
-        <label class="form-label" for="nome">Ore Totali:</label>
+        <label class="form-label" for="ore">Ore Totali:</label>
         <input
           type="number"
-          class="form-control"
-          value="{{ $mezzo->tot_ore }}"
+          id="ore"
+          class="form-control @error("ore") is-invalid @enderror"
+          value="{{ old("ore", $mezzo->tot_ore) }}"
+          min="{{ $manutenzioneOreMax?->ore ?? 0 }}"
           name="ore"
         />
+        @if ($manutenzioneOreMax)
+          <div class="form-text">
+            Ultima manutenzione registrata a {{ $manutenzioneOreMax->ore }} ore
+            il {{ \Illuminate\Support\Facades\Date::parse($manutenzioneOreMax->data)->format("d/m/Y") }}:
+            le ore totali non possono essere minori.
+            <a
+              href="{{ route("agraria.maintenanace.edit", $manutenzioneOreMax->id) }}"
+            >
+              Correggi la manutenzione
+            </a>
+          </div>
+        @endif
       </div>
     </div>
     <div class="row">
