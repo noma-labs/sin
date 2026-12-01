@@ -22,7 +22,7 @@ it('lowers the total hours of a vehicle keeping its chassis number and records t
         ->assertSessionHasNoErrors();
     expect($mezzo->refresh()->tot_ore)->toBe(1200);
     expect(StoricoOre::where('mezzo_agricolo', $mezzo->id)->get(['data', 'ore', 'tot_ore'])->toArray())
-        ->toBe([['data' => '2026-12-01', 'ore' => -300, 'tot_ore' => 1200]]);
+        ->toBe([['data' => '2026-12-01', 'ore' => null, 'tot_ore' => 1200]]);
 });
 
 it('records no reading when the edit keeps the total hours', function (): void {
@@ -55,7 +55,7 @@ it('records the first reading when a vehicle is created', function (): void {
     $response->assertRedirect(route('agraria.vehicle.show', ['id' => $mezzo->id]));
     expect($mezzo->tot_ore)->toBe(800);
     expect(StoricoOre::where('mezzo_agricolo', $mezzo->id)->get(['data', 'ore', 'tot_ore'])->toArray())
-        ->toBe([['data' => '2026-12-01', 'ore' => 0, 'tot_ore' => 800]]);
+        ->toBe([['data' => '2026-12-01', 'ore' => null, 'tot_ore' => 800]]);
 });
 
 it('rejects total hours lower than a recorded maintenance', function (): void {

@@ -16,6 +16,8 @@ final class AddTotOreToStoricoOreTable extends Migration
     {
         Schema::connection($this->connection)->table('storico_ore', function (Blueprint $table): void {
             $table->unsignedInteger('tot_ore')->nullable()->after('ore');
+            // the new rows save only the reading: the increment is going to be dropped
+            $table->integer('ore')->nullable()->change();
         });
 
         $this->ricostruisciLetture();
@@ -23,8 +25,11 @@ final class AddTotOreToStoricoOreTable extends Migration
 
     public function down(): void
     {
+        DB::connection($this->connection)->table('storico_ore')->whereNull('ore')->update(['ore' => 0]);
+
         Schema::connection($this->connection)->table('storico_ore', function (Blueprint $table): void {
             $table->dropColumn('tot_ore');
+            $table->integer('ore')->nullable(false)->change();
         });
     }
 

@@ -34,7 +34,7 @@ it('records the reading at the date of a new maintenance with more hours than th
 
     expect(MezzoAgricolo::findOrFail($m->id)->tot_ore)->toBe(20);
     expect(StoricoOre::where('mezzo_agricolo', $m->id)->get(['data', 'ore', 'tot_ore'])->toArray())
-        ->toBe([['data' => '2021-01-01', 'ore' => 10, 'tot_ore' => 20]]);
+        ->toBe([['data' => '2021-01-01', 'ore' => null, 'tot_ore' => 20]]);
 });
 
 it('updates a manutenzione', function () {

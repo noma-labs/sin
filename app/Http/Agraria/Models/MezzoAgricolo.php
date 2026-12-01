@@ -90,14 +90,12 @@ final class MezzoAgricolo extends Model
 
     /**
      * Records a reading of the hour meter in the history and makes it the total hours of the vehicle.
-     * The row keeps also the increment from the previous total hours (negative for a correction).
      */
     public function registraLetturaOre(int $totOre, CarbonInterface|string $data): void
     {
         $this->getConnection()->transaction(function () use ($totOre, $data): void {
             $this->storicoOre()->create([
                 'data' => Date::parse($data)->toDateString(),
-                'ore' => $totOre - $this->tot_ore,
                 'tot_ore' => $totOre,
             ]);
             $this->tot_ore = $totOre;
