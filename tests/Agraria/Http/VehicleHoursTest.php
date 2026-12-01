@@ -97,15 +97,3 @@ it('links the hours page from the agraria menu', function (): void {
     $response->assertOk()
         ->assertSee(route('agraria.vehicle.hour.create'), false);
 });
-
-it('shows the hours history on the vehicle page', function (): void {
-    $mezzo = MezzoAgricolo::factory()->create();
-    StoricoOre::create(['data' => '2025-03-12', 'ore' => 40, 'mezzo_agricolo' => $mezzo->id]);
-    login();
-
-    $response = $this->get(route('agraria.vehicle.show', ['id' => $mezzo->id]));
-
-    $response->assertOk()
-        ->assertSee('Storico Ore')
-        ->assertSeeInOrder(['12/03/2025', '+40']);
-});

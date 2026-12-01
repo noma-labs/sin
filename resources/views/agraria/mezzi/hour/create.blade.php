@@ -21,7 +21,11 @@
           @foreach ($mezzi as $m)
             @php($ultimoAggiornamento = $m->ultimoAggiornamentoOre())
             <tr>
-              <td>{{ $m->nome }}</td>
+              <td>
+                <a href="{{ route("agraria.vehicle.show", $m->id) }}">
+                  {{ $m->nome }}
+                </a>
+              </td>
               <td>{{ $m->tot_ore }}</td>
               <td>
                 @if ($ultimoAggiornamento === null)
