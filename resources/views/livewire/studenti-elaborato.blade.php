@@ -13,15 +13,21 @@
         </select>
 
         @forelse ($classi as $classe)
-          <div class="form-check" wire:key="classe-{{ $classe["id"] }}">
+          <div
+            class="form-check"
+            wire:key="studenti-classe-{{ $classe["id"] }}"
+          >
             <input
               class="form-check-input"
               type="checkbox"
-              id="classe-{{ $classe["id"] }}"
+              id="studenti-classe-{{ $classe["id"] }}"
               value="{{ $classe["id"] }}"
               wire:model.live="classiScelte"
             />
-            <label class="form-check-label" for="classe-{{ $classe["id"] }}">
+            <label
+              class="form-check-label"
+              for="studenti-classe-{{ $classe["id"] }}"
+            >
               {{ $classe["nome"] }}
               <span class="text-body-secondary small">
                 ({{ $classe["studenti"] }})
@@ -69,6 +75,11 @@
                 wire:click="aggiungi({{ $persona->id }})"
               >
                 <span>
+                  <x-persona-avatar
+                    :persona="$persona"
+                    size="xs"
+                    class="me-1"
+                  />
                   <x-persona-nome :persona="$persona" />
                   @if ($persona->data_nascita)
                     <span class="text-body-secondary small">
@@ -98,23 +109,34 @@
         class="card-header fw-semibold d-flex justify-content-between align-items-center"
       >
         Studenti ({{ $righe->count() }})
-        @if ($nuovi !== [] || $rimossi->isNotEmpty())
-          <span class="small fw-normal text-body-secondary">
-            @if ($nuovi !== [])
-              +{{ count($nuovi) }}
-              {{ count($nuovi) === 1 ? "nuovo" : "nuovi" }}
-            @endif
+        <div class="d-flex align-items-center gap-2">
+          @if ($nuovi !== [] || $rimossi->isNotEmpty())
+            <span class="small fw-normal text-body-secondary">
+              @if ($nuovi !== [])
+                +{{ count($nuovi) }}
+                {{ count($nuovi) === 1 ? "nuovo" : "nuovi" }}
+              @endif
 
-            @if ($nuovi !== [] && $rimossi->isNotEmpty())
-              ·
-            @endif
+              @if ($nuovi !== [] && $rimossi->isNotEmpty())
+                ·
+              @endif
 
-            @if ($rimossi->isNotEmpty())
-              {{ $rimossi->count() }}
-              {{ $rimossi->count() === 1 ? "rimosso" : "rimossi" }}
-            @endif
-          </span>
-        @endif
+              @if ($rimossi->isNotEmpty())
+                {{ $rimossi->count() }}
+                {{ $rimossi->count() === 1 ? "rimosso" : "rimossi" }}
+              @endif
+            </span>
+          @endif
+          {{-- the studenti stay in the list as removed, with Rimetti, until Salva --}}
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-danger py-0"
+            wire:click="rimuoviTutti"
+            @disabled($righe->isEmpty())
+          >
+            Togli tutti
+          </button>
+        </div>
       </div>
 
       @if ($righe->isEmpty() && $rimossi->isEmpty())
@@ -133,6 +155,7 @@
                 name="students[]"
                 value="{{ $persona->id }}"
               />
+              <x-persona-avatar :persona="$persona" size="sm" />
               <span class="flex-grow-1">
                 <x-persona-nome :persona="$persona" />
                 @if ($classeDi->has($persona->id))
@@ -162,6 +185,7 @@
               wire:key="rimosso-{{ $persona->id }}"
             >
               <span class="flex-grow-1 text-decoration-line-through">
+                <x-persona-avatar :persona="$persona" size="xs" class="me-1" />
                 <x-persona-nome :persona="$persona" />
               </span>
               <span class="badge text-bg-secondary">rimosso</span>

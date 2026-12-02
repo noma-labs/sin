@@ -76,3 +76,42 @@ it('manages the studenti in a window of the elaborato page', function (): void {
         ->assertSeeHtml('id="modal-studenti"')
         ->assertSeeLivewire(StudentiElaborato::class);
 });
+
+it('shows the studenti of the list with their face, or their initials without one', function (): void {
+    $conFoto = Studente::factory()->minorenne()->maschio()->conAvatar('persone/aldo.jpg')->create(['nome' => 'Aldo', 'cognome' => 'Fotografato']);
+    $senzaFoto = Studente::factory()->minorenne()->femmina()->create(['nome' => 'Bice', 'cognome' => 'Senzafoto']);
+    $elaborato = Elaborato::factory()->create();
+    $elaborato->studenti()->attach([$conFoto->id, $senzaFoto->id]);
+
+    Livewire::test(StudentiElaborato::class, ['elaborato' => $elaborato])
+        ->assertSeeHtml('src="'.e(route('nomadelfia.person.avatar', ['id' => $conFoto->id])))
+        ->assertSeeHtml('persona-avatar persona-avatar-sm persona-avatar-f')
+        ->assertSee('BS');
+});
+
+it('takes all the studenti out of the list, to be saved as an empty list', function (): void {
+    $elaborato = Elaborato::factory()->create();
+    $elaborato->studenti()->attach([
+        Studente::factory()->minorenne()->maschio()->create()->id,
+        Studente::factory()->minorenne()->femmina()->create()->id,
+    ]);
+
+    $component = Livewire::test(StudentiElaborato::class, ['elaborato' => $elaborato])
+        ->call('rimuoviTutti');
+
+    expect($component->get('studenti'))->toBe([]);
+    expect(mb_substr_count($component->html(), '<span class="badge text-bg-secondary">rimosso</span>'))->toBe(2);
+    expect($component->html())->not->toContain('name="students[]"');
+});
+
+it('gives the class checkboxes of the studenti ids that no other element of the elaborato page uses', function (): void {
+    $anno = Anno::createAnno(2097);
+    $anno->aggiungiClasse(ClasseTipo::query()->firstOrFail());
+    $elaborato = Elaborato::factory()->create(['anno_scolastico' => '2097/2098']);
+    login();
+
+    $html = $this->get(route('scuola.elaborati.show', $elaborato->id))->assertOk()->getContent();
+
+    preg_match_all('/\sid="([^"]+)"/', (string) $html, $ids);
+    expect(array_keys(array_filter(array_count_values($ids[1]), fn (int $volte): bool => $volte > 1)))->toBe([]);
+});

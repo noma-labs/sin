@@ -95,6 +95,14 @@ final class StudentiElaborato extends Component
         $this->cerca = '';
     }
 
+    /**
+     * Empties the list: the saved studenti stay shown as removed until the list is saved.
+     */
+    public function rimuoviTutti(): void
+    {
+        $this->studenti = [];
+    }
+
     public function rimuovi(int $id): void
     {
         $this->studenti = array_values(array_filter($this->studenti, fn (int $studente): bool => $studente !== $id));
@@ -196,7 +204,9 @@ final class StudentiElaborato extends Component
     private function personeQuery(): Builder
     {
         $query = Persona::query();
-        $query->select('id', 'nome', 'cognome', 'nominativo', 'data_nascita');
+        // with the avatar: the persone are shown with their face, or their initials on the color of the sesso
+        $query->select('id', 'nome', 'cognome', 'nominativo', 'data_nascita', 'sesso');
+        $query->with('avatar');
 
         return $query;
     }

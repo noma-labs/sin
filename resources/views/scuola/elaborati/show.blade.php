@@ -208,13 +208,13 @@
                               class="form-check-input"
                               type="checkbox"
                               name="classi[]"
-                              id="classe-{{ $loop->index }}"
+                              id="modifica-classe-{{ $loop->index }}"
                               value="{{ $classe }}"
                               @checked(in_array($classe, $classiScelte, true))
                             />
                             <label
                               class="form-check-label"
-                              for="classe-{{ $loop->index }}"
+                              for="modifica-classe-{{ $loop->index }}"
                             >
                               {{ $classe }}
                             </label>
