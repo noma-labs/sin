@@ -240,13 +240,7 @@
                         {{ Illuminate\Support\Str::title($person->nome) }} {{ Illuminate\Support\Str::title($person->cognome) }}
                       </span>
                     @endif
-                    {{-- the years of the persona, to tell if they can be in the photo without opening their profile --}}
-                    @if ($person->anni?->vita())
-                      <span class="profile-person-dettagli">
-                        {{ $person->anni->vita() }}
-                      </span>
-                    @endif
-
+                    {{-- the age and the years in Nomadelfia of the persona, to tell if they can be in the photo without opening their profile --}}
                     @if ($etaNellaFoto)
                       <span class="profile-person-dettagli">
                         {{ $etaNellaFoto }}

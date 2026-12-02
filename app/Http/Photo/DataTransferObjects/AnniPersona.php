@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Photo\DataTransferObjects;
 
+use Carbon\CarbonInterface;
+use DateTimeInterface;
 use Illuminate\Support\Facades\Date;
 
 /**
@@ -14,11 +16,13 @@ final readonly class AnniPersona
 {
     /**
      * @param  array<int, array{entrata: int, uscita: int|null}>|null  $periodi  the years in Nomadelfia from the first, null when not shown to who looks
+     * @param  CarbonInterface|null  $dataNascita  the day of the birth, for the age in a photo
      */
     public function __construct(
         public ?int $nascita,
         public ?int $decesso,
         public ?array $periodi,
+        public ?CarbonInterface $dataNascita = null,
     ) {}
 
     /**
@@ -37,18 +41,26 @@ final readonly class AnniPersona
                 ])
                 ->values()
                 ->all(),
+            $nascita ? Date::parse($nascita) : null,
         );
     }
 
     /**
-     * The years of the life: 1958–2010, or n. 1958 while alive.
+     * How old the person was in a photo taken that day: in months in their first year, null when a date is missing or
+     * the photo is before the birth.
      */
-    public function vita(): ?string
+    public function eta(?DateTimeInterface $scattata): ?string
     {
+        if (! $this->dataNascita instanceof CarbonInterface || ! $scattata instanceof DateTimeInterface || $scattata < $this->dataNascita) {
+            return null;
+        }
+
+        $mesi = (int) $this->dataNascita->diffInMonths($scattata);
+
         return match (true) {
-            $this->nascita === null => $this->decesso === null ? null : '† '.$this->decesso,
-            $this->decesso === null => 'n. '.$this->nascita,
-            default => $this->nascita.'–'.$this->decesso,
+            $mesi < 12 => $mesi === 1 ? '1 mese' : $mesi.' mesi',
+            intdiv($mesi, 12) === 1 => '1 anno',
+            default => intdiv($mesi, 12).' anni',
         };
     }
 

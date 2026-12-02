@@ -32,6 +32,13 @@
             {{ $persona->nome }} {{ $persona->cognome }}
           </a>
         </h1>
+        {{-- the years of the persona in Nomadelfia, to tell if a photo is of them without opening their profile --}}
+        @if ($anni->inNomadelfia() !== [])
+          <p class="small text-body-secondary mb-1">
+            In Nomadelfia: {{ implode(", ", $anni->inNomadelfia()) }}
+          </p>
+        @endif
+
         <p class="text-body-secondary mb-0">Clicca un volto per usarlo come foto, disegna il riquadro intorno a {{ $persona->nome }} su una delle sue foto, oppure carica una foto dal computer.</p>
         @if ($persona->avatar?->photo_id)
           <a
@@ -107,6 +114,8 @@
         @foreach ($volti as $volto)
           @php
             $dataVolto = $volto->data?->format("d/m/Y");
+            $etaVolto = $anni->eta($volto->data);
+            $avvisoVolto = $anni->avviso($volto->data ? (int) $volto->data->format("Y") : null);
           @endphp
 
           <div class="avatar-volto-scheda">
@@ -127,7 +136,7 @@
 
               <button
                 type="submit"
-                class="avatar-volto @if ($volto->consigliato) avatar-volto-consigliato @endif"
+                @class(["avatar-volto", "avatar-volto-consigliato" => $volto->consigliato, "avatar-volto-incongruente" => $avvisoVolto])
               >
                 <img
                   src="{{ route("nomadelfia.person.avatar.volto", ["id" => $persona->id, "photo" => $volto->photoId, "indice" => $volto->indice]) }}"
@@ -137,7 +146,18 @@
                   loading="lazy"
                 />
                 <span class="avatar-volto-info">
-                  <span>{{ $dataVolto ?? "senza data" }}</span>
+                  <span>
+                    {{ $dataVolto ?? "senza data" }}
+                    @if ($etaVolto)
+                      &middot; {{ $etaVolto }}
+                    @endif
+                  </span>
+                  @if ($avvisoVolto)
+                    <span class="badge text-bg-danger text-wrap">
+                      {{ $avvisoVolto }}
+                    </span>
+                  @endif
+
                   @if ($volto->consigliato)
                     <span class="badge text-bg-primary">Consigliata</span>
                   @endif
@@ -171,8 +191,9 @@
       <p class="text-body-secondary small mb-3">Foto di {{ $persona->nome }} senza il volto taggato: clicca una foto per disegnare il riquadro.</p>
       <div class="avatar-volti">
         @foreach ($fotoSenzaVolto as $foto)
+          @php($avvisoFoto = $anni->avviso($foto->taken_at?->year))
           <a
-            class="avatar-volto"
+            @class(["avatar-volto", "avatar-volto-incongruente" => $avvisoFoto])
             href="{{ route("nomadelfia.person.avatar.riquadro", ["id" => $persona->id, "photo" => $foto->id] + $parametriCoda) }}"
           >
             <img
@@ -183,7 +204,17 @@
               loading="lazy"
             />
             <span class="avatar-volto-info">
-              {{ $foto->taken_at?->format("d/m/Y") ?? "senza data" }}
+              <span>
+                {{ $foto->taken_at?->format("d/m/Y") ?? "senza data" }}
+                @if ($etaFoto = $anni->eta($foto->taken_at))
+                  &middot; {{ $etaFoto }}
+                @endif
+              </span>
+              @if ($avvisoFoto)
+                <span class="badge text-bg-danger text-wrap">
+                  {{ $avvisoFoto }}
+                </span>
+              @endif
             </span>
           </a>
         @endforeach

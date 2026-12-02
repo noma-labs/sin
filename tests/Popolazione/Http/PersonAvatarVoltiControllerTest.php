@@ -7,6 +7,7 @@ namespace Tests\Http\Nomadelfia;
 use App\Admin\Models\User;
 use App\Anagrafe\Persona\Models\Avatar;
 use App\Anagrafe\Persona\Models\Persona;
+use App\Nomadelfia\PopolazioneNomadelfia\Models\PopolazioneNomadelfia;
 use App\Photo\Models\Photo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -73,6 +74,40 @@ it('lists the faces of the persona from the most recent photo, with the suggeste
             route('nomadelfia.person.avatar.volto', ['id' => $persona->id, 'photo' => $recente->id, 'indice' => 0]), '10/09/2014', 'Consigliata',
             route('nomadelfia.person.avatar.volto', ['id' => $persona->id, 'photo' => $vecchia->id, 'indice' => 0]), '03/02/1999',
         ], false);
+});
+
+it('shows the years in Nomadelfia of the persona and their age in each face, in red the faces of the years they cannot be in', function (): void {
+    login();
+    $persona = Persona::factory()->create(['nome' => 'Anna', 'cognome' => fake()->unique()->lastName(), 'data_nascita' => '1990-03-10', 'data_decesso' => null]);
+    PopolazioneNomadelfia::query()->insert(['persona_id' => $persona->id, 'data_entrata' => '1995-01-15', 'data_uscita' => '2005-06-01']);
+    $fuori = fotoDelVolto($persona, 'ANNA RO', '2012-05-06');
+    $dentro = fotoDelVolto($persona, 'ANNA RO', '2001-09-10');
+
+    $response = $this->get(route('nomadelfia.person.avatar.volti', $persona->id))->assertOk()->assertSeeInOrder([
+        'In Nomadelfia: 1995–2005',
+        route('nomadelfia.person.avatar.volto', ['id' => $persona->id, 'photo' => $fuori->id, 'indice' => 0]), '06/05/2012', '22 anni', 'Non in Nomadelfia nel 2012',
+        route('nomadelfia.person.avatar.volto', ['id' => $persona->id, 'photo' => $dentro->id, 'indice' => 0]), '10/09/2001', '11 anni',
+    ], false);
+
+    $response->assertSeeInOrder(['avatar-volto-incongruente', route('nomadelfia.person.avatar.volto', ['id' => $persona->id, 'photo' => $fuori->id, 'indice' => 0])], false);
+    expect(mb_substr_count((string) $response->getContent(), 'badge text-bg-danger'))->toBe(1)
+        ->and(mb_substr_count((string) $response->getContent(), 'avatar-volto-incongruente'))->toBe(1);
+});
+
+it('shows the age of the persona in their other photos, in red a photo before their birth', function (): void {
+    login();
+    $persona = Persona::factory()->create(['nome' => 'Anna', 'cognome' => fake()->unique()->lastName(), 'data_nascita' => '1990-03-10', 'data_decesso' => null]);
+    $prima = fotoDelVolto($persona, 'ANNA RO', '1985-07-01');
+    $neonata = fotoDelVolto($persona, 'ANNA RO', '1990-06-20');
+    DB::connection('db_foto')->table('photos_people')->whereIn('photo_id', [$prima->id, $neonata->id])->update(['persona_nome' => 'NOME DIVERSO']);
+
+    $response = $this->get(route('nomadelfia.person.avatar.volti', $persona->id))->assertOk()->assertSeeInOrder([
+        'Altre foto (2)',
+        route('nomadelfia.person.avatar.riquadro', ['id' => $persona->id, 'photo' => $neonata->id]), '20/06/1990', '3 mesi',
+        'avatar-volto-incongruente', route('nomadelfia.person.avatar.riquadro', ['id' => $persona->id, 'photo' => $prima->id]), '01/07/1985', 'Foto prima della nascita',
+    ], false);
+
+    expect(mb_substr_count((string) $response->getContent(), 'avatar-volto-incongruente'))->toBe(1);
 });
 
 it('tells when the persona has no tagged face', function (): void {
