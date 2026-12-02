@@ -23,10 +23,10 @@ final class FaceController
 
         if (! $search->isEmpty()) {
             $query->where(function ($q) use ($search) {
-                $s = $search->toString();
-                $q->where('photos_people.persona_nome', 'like', "$s%")
-                    ->orWhere('p.nome', 'like', "$s%")
-                    ->orWhere('p.cognome', 'like', "$s%");
+                $pattern = '%'.addcslashes($search->trim()->toString(), '%_\\').'%';
+                $q->where('photos_people.persona_nome', 'like', $pattern)
+                    ->orWhere('p.nome', 'like', $pattern)
+                    ->orWhere('p.cognome', 'like', $pattern);
             });
         }
         $faces = $query->paginate(200);
