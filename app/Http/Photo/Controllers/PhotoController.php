@@ -9,6 +9,7 @@ use App\Photo\Models\Photo;
 use App\Photo\Models\RegionInfoRegion;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,30 +37,20 @@ final class PhotoController
         $filterPersonName = $request->string('name');
         $persona = $request->filled('persona') ? Persona::query()->findOrFail($request->integer('persona')) : null;
 
-        $q = Photo::query()->orderByRaw('ISNULL(taken_at), YEAR(taken_at), taken_at ASC');
+        $q = $this->fotoDelSoggetto($persona, $filterPersonName->toString())
+            ->orderByRaw('ISNULL(taken_at), taken_at')
+            ->orderBy('id');
 
         if (! $filterYear->isEmpty()) {
             $q->whereRaw('YEAR(taken_at)= ?', [$filterYear]);
         }
-        if (! $filterPersonName->isEmpty()) {
-            $q->where('subjects', 'like', '%'.$filterPersonName->toString().'%');
-        }
-        if ($persona instanceof Persona) {
-            $q->whereIn('id', Photo::idsOfPersona($persona->id, $persona->nomeNelleFoto()));
-        }
 
-        $qYears = Photo::query()
+        $years = $this->fotoDelSoggetto($persona, $filterPersonName->toString())
             ->toBase()
             ->selectRaw('YEAR(taken_at) as year, count(*) as `count` ')
             ->groupByRaw('YEAR(taken_at)')
-            ->orderByRaw('YEAR(taken_at)');
-        if (! $filterPersonName->isEmpty()) {
-            $qYears->where('subjects', 'like', '%'.$filterPersonName->toString().'%');
-        }
-        if ($persona instanceof Persona) {
-            $qYears->whereIn('id', Photo::idsOfPersona($persona->id, $persona->nomeNelleFoto()));
-        }
-        $years = $qYears->get();
+            ->orderByRaw('YEAR(taken_at)')
+            ->get();
 
         if ($persona instanceof Persona || ! $filterPersonName->isEmpty()) {
             // filtered by a year, the timeline has only that year: its pages start from it
@@ -104,9 +95,11 @@ final class PhotoController
         return back()->with('success', 'Foto aggiornata correttamente');
     }
 
-    public function show(int $id): View
+    public function show(Request $request, int $id): View
     {
         $photo = Photo::query()->with('strip')->findOrFail($id);
+        $persona = $request->filled('persona') ? Persona::query()->findOrFail($request->integer('persona')) : null;
+        $nome = $request->string('name')->toString();
 
         if (! Storage::disk('photos')->exists($photo->source_file)) {
             abort(404, 'File not found.');
@@ -146,6 +139,7 @@ final class PhotoController
             'stripe' => $photo->strip,
             'people' => $people,
             'volti' => $volti,
+            'navigazione' => $persona instanceof Persona || $nome !== '' ? $this->navigazione($photo, $persona, $nome) : null,
         ]);
     }
 
@@ -240,6 +234,80 @@ final class PhotoController
     }
 
     /**
+     * The photos of a persona (the people recognised as them and their name in the file ALFA), or with the name in the
+     * subjects, or all the photos when neither is given.
+     *
+     * @return EloquentBuilder<Photo>
+     */
+    private function fotoDelSoggetto(?Persona $persona, string $nome): EloquentBuilder
+    {
+        $query = Photo::query();
+        if ($nome !== '') {
+            $query->where('subjects', 'like', '%'.$nome.'%');
+        }
+        if ($persona instanceof Persona) {
+            $query->whereIn('id', Photo::idsOfPersona($persona->id, $persona->nomeNelleFoto()));
+        }
+
+        return $query;
+    }
+
+    /**
+     * The photo before and the one after among the photos of the person, in the order of their timeline (from the
+     * oldest, the undated last, by id when taken at the same time), and where the photo is among them; null when the
+     * photo is not one of them.
+     *
+     * @return array{nome: string, precedente: int|null, successiva: int|null, posizione: int, totale: int, contesto: array<string, int|string>, timeline: string}|null
+     */
+    private function navigazione(Photo $photo, ?Persona $persona, string $nome): ?array
+    {
+        $foto = $this->fotoDelSoggetto($persona, $nome);
+        if (! $foto->clone()->whereKey($photo->id)->exists()) {
+            return null;
+        }
+
+        $scattata = $photo->getRawOriginal('taken_at');
+        $prima = $foto->clone()->where(function (EloquentBuilder $query) use ($scattata, $photo): void {
+            if ($scattata === null) {
+                $query->whereNotNull('taken_at')->orWhere('id', '<', $photo->id);
+
+                return;
+            }
+            $query->where('taken_at', '<', $scattata)
+                ->orWhere(fn (EloquentBuilder $query) => $query->where('taken_at', $scattata)->where('id', '<', $photo->id));
+        });
+        $dopo = $foto->clone()->where(function (EloquentBuilder $query) use ($scattata, $photo): void {
+            if ($scattata === null) {
+                $query->whereNull('taken_at')->where('id', '>', $photo->id);
+
+                return;
+            }
+            $query->where('taken_at', '>', $scattata)
+                ->orWhere(fn (EloquentBuilder $query) => $query->where('taken_at', $scattata)->where('id', '>', $photo->id))
+                ->orWhereNull('taken_at');
+        });
+
+        $posizione = $prima->clone()->count() + 1;
+        $contesto = $persona instanceof Persona ? ['persona' => $persona->id] : ['name' => $nome];
+        $pagina = intdiv($posizione - 1, self::FOTO_PER_PAGINA_TIMELINE) + 1;
+
+        return [
+            'nome' => $persona instanceof Persona ? Str::title($persona->nome).' '.Str::title($persona->cognome) : $nome,
+            'precedente' => $this->idOppureNull($prima->orderByRaw('ISNULL(taken_at) DESC, taken_at DESC')->orderByDesc('id')->value('id')),
+            'successiva' => $this->idOppureNull($dopo->orderByRaw('ISNULL(taken_at), taken_at')->orderBy('id')->value('id')),
+            'posizione' => $posizione,
+            'totale' => $foto->clone()->count(),
+            'contesto' => $contesto,
+            'timeline' => route('photos.index', $pagina > 1 ? [...$contesto, 'page' => $pagina] : $contesto).'#foto-'.$photo->id,
+        ];
+    }
+
+    private function idOppureNull(mixed $id): ?int
+    {
+        return is_numeric($id) ? (int) $id : null;
+    }
+
+    /**
      * The photos of a person as a timeline: grouped by the day they were taken, from the oldest, with the years on the
      * side to jump to. Each year knows the page of its first photo, so it can be reached also when it is on another page.
      *
@@ -301,6 +369,7 @@ final class PhotoController
             'persona' => $persona,
             'soggetto' => $soggetto,
             'nome' => $persona instanceof Persona ? Str::title($persona->nome).' '.Str::title($persona->cognome) : $nome,
+            'contesto' => $persona instanceof Persona ? ['persona' => $persona->id] : ['name' => $nome],
         ]);
     }
 }

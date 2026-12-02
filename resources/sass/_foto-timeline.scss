@@ -74,6 +74,7 @@
 
   .foto-timeline-foto {
     position: relative;
+    scroll-margin-top: calc(var(--sopra) + 2rem);
     flex: var(--rapporto) 1 calc(var(--rapporto) * var(--foto-altezza));
     aspect-ratio: var(--rapporto);
     max-height: calc(var(--foto-altezza) * 1.6);
@@ -112,7 +113,9 @@
       }
     }
 
-    &:focus-visible {
+    // the photo just seen, when coming back from it
+    &:focus-visible,
+    &:target {
       outline: 3px solid $nomadelfia-azzurro;
       outline-offset: 2px;
     }

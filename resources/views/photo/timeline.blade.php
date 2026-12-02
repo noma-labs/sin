@@ -67,7 +67,8 @@
               @php($rapporto = $photo->image_width && $photo->image_height ? round($photo->image_width / $photo->image_height, 3) : 1.5)
               <a
                 class="foto-timeline-foto"
-                href="{{ route("photos.show", $photo->id) }}"
+                id="foto-{{ $photo->id }}"
+                href="{{ route("photos.show", ["id" => $photo->id, ...$contesto]) }}"
                 style="--rapporto: {{ $rapporto }}"
                 title="{{ $photo->description ?: $photo->file_name }}"
               >
