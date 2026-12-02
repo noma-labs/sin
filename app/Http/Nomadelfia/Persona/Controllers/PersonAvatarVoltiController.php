@@ -6,8 +6,10 @@ namespace App\Nomadelfia\Persona\Controllers;
 
 use App\Anagrafe\Persona\Actions\SalvaAvatarPersonaAction;
 use App\Anagrafe\Persona\Models\Persona;
+use App\Nomadelfia\PopolazioneNomadelfia\Models\PopolazioneNomadelfia;
 use App\Photo\Actions\CodaAvatarAction;
 use App\Photo\Actions\VoltiPersonaAction;
+use App\Photo\DataTransferObjects\AnniPersona;
 use App\Photo\DataTransferObjects\RiquadroVolto;
 use DateTimeInterface;
 use Illuminate\Contracts\View\View;
@@ -64,8 +66,17 @@ final class PersonAvatarVoltiController
             ['path' => $request->url(), 'pageName' => 'volti'],
         );
 
+        // the years of the persona, to tell if a photo is of them without opening their profile
+        $periodi = PopolazioneNomadelfia::query()
+            ->where('persona_id', $persona->id)
+            ->get(['data_entrata', 'data_uscita'])
+            ->map(fn (PopolazioneNomadelfia $periodo): array => ['data_entrata' => $periodo->data_entrata, 'data_uscita' => $periodo->data_uscita])
+            ->values()
+            ->all();
+
         return view('nomadelfia.persone.avatar-volti', [
             'persona' => $persona,
+            'anni' => AnniPersona::daDate($persona->data_nascita, $persona->data_decesso, $periodi),
             'volti' => $voltiInPagina->withQueryString(),
             'fotoSenzaVolto' => $voltiPersona->fotoSenzaVolto($persona, $volti)->paginate(self::PER_PAGINA, pageName: 'altre')->withQueryString(),
             'inCoda' => $inCoda,

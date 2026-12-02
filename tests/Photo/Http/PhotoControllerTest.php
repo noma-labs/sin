@@ -206,7 +206,7 @@ it('shows the age of the people when the photo was taken, in months in their fir
         ->assertSeeInOrder(['A ADULTO', '12 anni', 'B NEONATO', '3 mesi']);
 });
 
-it('shows the years of the people of a photo and their periods in Nomadelfia, warning when the photo is not of one of their years', function (): void {
+it('shows the age of the people of a photo and their periods in Nomadelfia, warning when the photo is not of one of their years', function (): void {
     $fuori = Persona::factory()->create(['data_nascita' => '1950-04-02', 'data_decesso' => '2010-08-30']);
     PopolazioneNomadelfia::query()->insert([
         ['persona_id' => $fuori->id, 'data_entrata' => '1960-01-15', 'data_uscita' => '1975-07-20'],
@@ -223,9 +223,9 @@ it('shows the years of the people of a photo and their periods in Nomadelfia, wa
     login();
 
     $response = get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeInOrder([
-        'A FUORI', '1950–2010', '27 anni', 'Nomadelfia:', '1960–1975, 1980–2010', 'Non in Nomadelfia nel 1978',
-        'B NON NATO', 'n. 1990', 'Foto prima della nascita',
-        'C PRESENTE', 'n. 1970', '8 anni', 'Nomadelfia:', '1970–oggi',
+        'A FUORI', '27 anni', 'Nomadelfia:', '1960–1975, 1980–2010', 'Non in Nomadelfia nel 1978',
+        'B NON NATO', 'Foto prima della nascita',
+        'C PRESENTE', '8 anni', 'Nomadelfia:', '1970–oggi',
     ]);
 
     expect(mb_substr_count((string) $response->getContent(), 'text-danger-emphasis'))->toBe(2);
@@ -243,12 +243,12 @@ it('does not show the periods in Nomadelfia of the people of a photo to who cann
 
     get(route('photos.show', $photo->id))
         ->assertSuccessful()
-        ->assertSee('n. 1950')
+        ->assertSee('ANNA V')
         ->assertDontSee('1960–1975')
         ->assertDontSee('Non in Nomadelfia');
 });
 
-it('shows the years of a persona over their photos, in red the years of the photos they cannot be in', function (): void {
+it('shows the years in Nomadelfia of a persona over their photos, in red the years of the photos they cannot be in', function (): void {
     $persona = Persona::factory()->create(['data_nascita' => '1950-04-02', 'data_decesso' => null]);
     PopolazioneNomadelfia::query()->insert(['persona_id' => $persona->id, 'data_entrata' => '1960-01-15', 'data_uscita' => '1975-07-20']);
     foreach (['1965-06-14 10:00:00', '1978-06-14 10:00:00'] as $scattata) {
@@ -258,7 +258,7 @@ it('shows the years of a persona over their photos, in red the years of the phot
 
     $response = get(route('photos.index', ['persona' => $persona->id]))
         ->assertSuccessful()
-        ->assertSeeInOrder(['n. 1950', 'In Nomadelfia:', '1960–1975'])
+        ->assertSeeInOrder(['In Nomadelfia:', '1960–1975'])
         ->assertSeeHtmlInOrder(['aria-label="Anni delle foto"', 'href="#anno-1965"', 'foto-timeline-anno-avviso', 'href="#anno-1978"', '1978 · 1 foto · Non in Nomadelfia nel 1978']);
 
     expect(mb_substr_count((string) $response->getContent(), 'foto-timeline-anno-avviso'))->toBe(1);

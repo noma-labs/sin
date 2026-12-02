@@ -152,6 +152,17 @@
     border: 2px solid $nomadelfia-blu;
   }
 
+  // A photo that cannot be of the persona (before their birth, after their death, out of Nomadelfia): in red, also when suggested
+  .avatar-volto.avatar-volto-incongruente {
+    border: 2px solid var(--bs-danger);
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--bs-danger);
+      box-shadow: 0 0 0 3px rgba(var(--bs-danger-rgb), 0.25);
+    }
+  }
+
   .avatar-volto-info {
     display: flex;
     flex-wrap: wrap;

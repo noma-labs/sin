@@ -35,17 +35,10 @@
               @if ($anniDatati->count() > 1) –{{ $anniDatati->last()["anno"] }}@endif
             @endif
           </p>
-          {{-- the years of the persona, to tell if the photos fit them without opening their profile --}}
-          @if ($anniPersona && ($anniPersona->vita() || $anniPersona->inNomadelfia() !== []))
+          {{-- the years of the persona in Nomadelfia, to tell if the photos fit them without opening their profile --}}
+          @if ($anniPersona && $anniPersona->inNomadelfia() !== [])
             <p class="foto-timeline-totale">
-              {{ $anniPersona->vita() }}
-              @if ($anniPersona->vita() && $anniPersona->inNomadelfia() !== [])
-                &middot;
-              @endif
-              @if ($anniPersona->inNomadelfia() !== [])
-                In Nomadelfia:
-                {{ implode(", ", $anniPersona->inNomadelfia()) }}
-              @endif
+              In Nomadelfia: {{ implode(", ", $anniPersona->inNomadelfia()) }}
             </p>
           @endif
         </div>
