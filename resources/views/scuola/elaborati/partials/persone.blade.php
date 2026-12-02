@@ -7,13 +7,14 @@
         $etaNellElaborato = ($annoInizio ?? null) && $persona->data_nascita ? $annoInizio - Illuminate\Support\Facades\Date::parse($persona->data_nascita)->year : null;
       @endphp
 
+      @php($nomeCognome = Illuminate\Support\Str::title($persona->nome) . " " . Illuminate\Support\Str::title($persona->cognome))
       <div class="profile-persona">
-        {{-- without the permission to see the profile the tile is a link without href: not clickable --}}
+        {{-- without the permission to see the profile the tile is a link without href: not clickable. The nome and cognome only on hover, to keep the tiles short --}}
         <a
           class="profile-person"
+          title="{{ $nomeCognome }}"
           @can("popolazione.persona.visualizza")
             href="{{ route("nomadelfia.person.profile", $persona->id) }}"
-            title="Profilo di {{ $persona->nominativo }}"
           @endcan
         >
           <x-persona-avatar
@@ -22,23 +23,24 @@
             class="profile-person-foto"
           />
           <span class="profile-person-nome"> {{ $persona->nominativo }} </span>
-          <span class="profile-person-dettagli">
-            {{ Illuminate\Support\Str::title($persona->nome) }} {{ Illuminate\Support\Str::title($persona->cognome) }}
-          </span>
+          <span class="visually-hidden">{{ $nomeCognome }}</span>
           @if ($etaNellElaborato > 0)
             <span class="profile-person-dettagli">
               {{ $etaNellElaborato === 1 ? "1 anno" : $etaNellElaborato . " anni" }}
             </span>
           @endif
         </a>
-        @can("photo.view")
-          <a
-            class="small"
-            href="{{ route("photos.index", ["persona" => $persona->id]) }}"
-          >
-            Foto
-          </a>
-        @endcan
+        {{-- the studenti have no link to their photos, to keep their tiles short --}}
+        @if ($conFoto ?? true)
+          @can("photo.view")
+            <a
+              class="small"
+              href="{{ route("photos.index", ["persona" => $persona->id]) }}"
+            >
+              Foto
+            </a>
+          @endcan
+        @endif
       </div>
     @endforeach
   </div>

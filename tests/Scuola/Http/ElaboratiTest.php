@@ -141,7 +141,7 @@ it('shows the studenti of an elaborato as tiles with their face, or their initia
         ], false);
 });
 
-it('shows the age of the studenti in the year the anno scolastico of the elaborato starts, not of the coordinatori', function (): void {
+it('shows the age of the studenti in the year the anno scolastico of the elaborato starts and no link to their photos, unlike the coordinatori', function (): void {
     $studente = Studente::factory()->create(['nome' => 'Elio', 'cognome' => fake()->unique()->lastName(), 'nominativo' => 'Elio Studente', 'data_nascita' => '2000-11-20']);
     $coordinatore = Persona::factory()->create(['nome' => 'Irene', 'cognome' => fake()->unique()->lastName(), 'nominativo' => 'Irene Coordinati', 'data_nascita' => '1970-05-04']);
     $elaborato = Elaborato::factory()->create(['anno_scolastico' => '2011/2012']);
@@ -153,7 +153,22 @@ it('shows the age of the studenti in the year the anno scolastico of the elabora
     $this->get(route('scuola.elaborati.show', $elaborato->id))
         ->assertOk()
         ->assertSeeInOrder(['Elio Studente', '11 anni', 'Irene Coordinati'])
+        ->assertDontSee(route('photos.index', ['persona' => $studente->id]))
+        ->assertSee(route('photos.index', ['persona' => $coordinatore->id]))
         ->assertDontSee('41 anni');
+});
+
+it('shows the nome and cognome of the studenti of an elaborato on hover of their tile, leaving the nominativo on it', function (): void {
+    $studente = Studente::factory()->create(['nome' => 'ELIO', 'cognome' => 'SPAZIANI', 'nominativo' => 'Elio S.', 'data_nascita' => fake()->unique()->date()]);
+    $elaborato = Elaborato::factory()->create();
+    DB::connection('db_scuola')->table('elaborati_studenti')->insert(['elaborato_id' => $elaborato->id, 'studente_id' => $studente->id]);
+
+    login();
+
+    $this->get(route('scuola.elaborati.show', $elaborato->id))
+        ->assertOk()
+        ->assertSeeHtml('title="Elio Spaziani"')
+        ->assertSeeHtmlInOrder(['<span class="profile-person-nome"> Elio S. </span>', '<span class="visually-hidden">Elio Spaziani</span>']);
 });
 
 it('does not show the age of the studenti when the anno scolastico of the elaborato is not in the form 2011/2012', function (): void {
