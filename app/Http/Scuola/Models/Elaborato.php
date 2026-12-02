@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string $file_path
  * @property string $cover_image_path
  * @property string $collocazione
+ * @property string|null $anno_scolastico
  */
 final class Elaborato extends Model
 {

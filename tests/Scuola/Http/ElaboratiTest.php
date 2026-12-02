@@ -141,6 +141,34 @@ it('shows the studenti of an elaborato as tiles with their face, or their initia
         ], false);
 });
 
+it('shows the age of the studenti in the year the anno scolastico of the elaborato starts, not of the coordinatori', function (): void {
+    $studente = Studente::factory()->create(['nome' => 'Elio', 'cognome' => fake()->unique()->lastName(), 'nominativo' => 'Elio Studente', 'data_nascita' => '2000-11-20']);
+    $coordinatore = Persona::factory()->create(['nome' => 'Irene', 'cognome' => fake()->unique()->lastName(), 'nominativo' => 'Irene Coordinati', 'data_nascita' => '1970-05-04']);
+    $elaborato = Elaborato::factory()->create(['anno_scolastico' => '2011/2012']);
+    DB::connection('db_scuola')->table('elaborati_studenti')->insert(['elaborato_id' => $elaborato->id, 'studente_id' => $studente->id]);
+    $elaborato->coordinatori()->attach($coordinatore->id);
+
+    login();
+
+    $this->get(route('scuola.elaborati.show', $elaborato->id))
+        ->assertOk()
+        ->assertSeeInOrder(['Elio Studente', '11 anni', 'Irene Coordinati'])
+        ->assertDontSee('41 anni');
+});
+
+it('does not show the age of the studenti when the anno scolastico of the elaborato is not in the form 2011/2012', function (): void {
+    $studente = Studente::factory()->create(['nome' => 'Elio', 'cognome' => fake()->unique()->lastName(), 'nominativo' => 'Elio Studente', 'data_nascita' => '2000-11-20']);
+    $elaborato = Elaborato::factory()->create(['anno_scolastico' => '2011']);
+    DB::connection('db_scuola')->table('elaborati_studenti')->insert(['elaborato_id' => $elaborato->id, 'studente_id' => $studente->id]);
+
+    login();
+
+    $this->get(route('scuola.elaborati.show', $elaborato->id))
+        ->assertOk()
+        ->assertSee('Elio Studente')
+        ->assertDontSee('11 anni');
+});
+
 it('shows the coordinatori of an elaborato as tiles with their face, as the studenti', function (): void {
     $coordinatore = Persona::factory()->maggiorenne()->femmina()->conAvatar('persone/irene.jpg')->create([
         'nome' => 'Irene',
