@@ -6,6 +6,7 @@ use App\Anagrafe\Persona\Actions\SalvaAvatarPersonaAction;
 use App\Anagrafe\Persona\Actions\TrovaFotoAvatarAction;
 use App\Anagrafe\Persona\Models\Avatar;
 use App\Anagrafe\Persona\Models\Persona;
+use App\Nomadelfia\Persona\Controllers\PersonAvatarVoltiController;
 use App\Photo\Actions\VoltiPersonaAction;
 use App\Photo\Models\Photo;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,18 @@ function fotoTaggata(Persona $persona, array $colore, ?string $scattataIl): Phot
 }
 
 /**
+ * Keeps the faces of $persona in the photos as the page of the faces does when it shows them.
+ */
+function voltiMostrati(Persona $persona, Photo ...$fotos): void
+{
+    foreach ($fotos as $foto) {
+        $volto = resolve(VoltiPersonaAction::class)->volto($persona, $foto->id, 0);
+        $jpeg = resolve(SalvaAvatarPersonaAction::class)->jpeg(Storage::disk('photos')->path($foto->source_file), PersonAvatarVoltiController::LATO_ANTEPRIMA, $volto?->riquadro());
+        Storage::disk('media_previews')->put((string) $volto?->anteprima(), $jpeg);
+    }
+}
+
+/**
  * The avatar of $persona cut from their face in $foto, as the app saved it before it recorded the photo.
  */
 function avatarSceltoDa(Persona $persona, Photo $foto): Avatar
@@ -72,8 +85,9 @@ function avatarSceltoDa(Persona $persona, Photo $foto): Avatar
 
 it('records the photo the avatar was cut from, with the square cut and when it was taken, without changing the avatar', function (): void {
     $persona = Persona::factory()->create();
-    fotoTaggata($persona, [200, 0, 0], '1972-05-06');
+    $altra = fotoTaggata($persona, [200, 0, 0], '1972-05-06');
     $scelta = fotoTaggata($persona, [0, 0, 120], '1990-03-04');
+    voltiMostrati($persona, $altra, $scelta);
     $avatar = avatarSceltoDa($persona, $scelta);
     $jpegAvatar = Storage::disk('media_previews')->get($avatar->avatar_path);
 
@@ -114,8 +128,9 @@ it('searches only the avatars chosen in the app whose photo is not recorded', fu
 it('does not record an uploaded photo, nor a photo that is twice in the archive', function (bool $doppia): void {
     $persona = Persona::factory()->create();
     $foto = fotoTaggata($persona, [0, 0, 120], '1990-03-04');
+    voltiMostrati($persona, $foto);
     if ($doppia) {
-        fotoTaggata($persona, [0, 0, 120], '1990-03-04');
+        voltiMostrati($persona, fotoTaggata($persona, [0, 0, 120], '1990-03-04'));
         avatarSceltoDa($persona, $foto);
     } else {
         $caricata = Storage::disk('photos')->path('caricata.jpg');
@@ -143,4 +158,19 @@ it('does not trust the face kept by the page of the faces when the original phot
 
     expect($esito['esito'])->toBe(TrovaFotoAvatarAction::INCERTA)
         ->and($esito['nota'])->toContain('non corrisponde più');
+});
+
+it('cuts from the original photos the faces never shown by the page of the faces only when asked', function (): void {
+    $persona = Persona::factory()->create();
+    $foto = fotoTaggata($persona, [0, 0, 120], '1990-03-04');
+    $avatar = avatarSceltoDa($persona, $foto);
+    $trova = resolve(TrovaFotoAvatarAction::class);
+
+    $soloCache = $trova->cerca($avatar);
+    $originali = $trova->cerca($avatar, originali: true);
+
+    expect($soloCache['esito'])->toBe(TrovaFotoAvatarAction::NON_TROVATA)
+        ->and($soloCache['nota'])->toContain('1 volti non in cache')
+        ->and($originali['esito'])->toBe(TrovaFotoAvatarAction::TROVATA)
+        ->and($originali['volto']?->photoId)->toBe($foto->id);
 });
