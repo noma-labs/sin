@@ -3,13 +3,46 @@
 @section("title", "Foto – " . $photo->file_name)
 
 @section("content")
-  <div class="row mt-1 g-4">
+  {{-- Hovering a person of the list (or their face) spotlights their face on the photo and rings the person in the list: the rules are written per number of the face (integers, so printed raw in the CSS) --}}
+  @php
+    $numeriVolti = $volti->pluck("numero")->filter(fn ($numero) => $numero !== null)->unique()->values();
+  @endphp
+
+  @if ($numeriVolti->isNotEmpty())
+    <style>
+      {!! $numeriVolti->map(fn ($numero) => ".foto-dettaglio:has([data-volto=\"{$numero}\"]:is(:hover, :focus-within)) .foto-volto[data-volto=\"{$numero}\"]")->join(", ") !!} {
+        display: block;
+        z-index: 2;
+        border-color: #fff;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+      }
+      {!! $numeriVolti->map(fn ($numero) => ".foto-dettaglio:has([data-volto=\"{$numero}\"]:is(:hover, :focus-within)) .foto-volto[data-volto=\"{$numero}\"]::after")->join(", ") !!} {
+        display: block;
+      }
+      {!! $numeriVolti->map(fn ($numero) => ".foto-dettaglio:has(.foto-volto[data-volto=\"{$numero}\"]:hover) .profile-persona[data-volto=\"{$numero}\"] .profile-person-foto")->join(", ") !!} {
+        box-shadow: 0 0 0 2px var(--bs-body-bg), 0 0 0 4px var(--bs-secondary);
+      }
+    </style>
+  @endif
+
+  <div class="row mt-1 g-4 foto-dettaglio">
     <div class="col-md-8">
-      <img
-        src="{{ route("photos.preview", ["id" => $photo->id, "draw_faces" => true]) }}"
-        alt="{{ $photo->file_name }}"
-        class="img-fluid rounded"
-      />
+      <div class="foto-immagine">
+        <img
+          src="{{ route("photos.preview", ["id" => $photo->id]) }}"
+          alt="{{ $photo->file_name }}"
+          class="rounded"
+        />
+        @foreach ($volti as $volto)
+          <span
+            class="foto-volto"
+            @if ($volto["numero"] !== null) data-volto="{{ $volto["numero"] }}" @endif
+            data-nome="{{ $volto["nome"] }}"
+            title="{{ $volto["nome"] }}"
+            style="left: {{ round($volto["riquadro"]["left"] * 100, 3) }}%; top: {{ round($volto["riquadro"]["top"] * 100, 3) }}%; width: {{ round($volto["riquadro"]["width"] * 100, 3) }}%; height: {{ round($volto["riquadro"]["height"] * 100, 3) }}%"
+          ></span>
+        @endforeach
+      </div>
     </div>
 
     <div class="col-md-4 d-flex flex-column gap-3">
@@ -100,7 +133,7 @@
                   };
                 @endphp
 
-                <div class="profile-persona">
+                <div class="profile-persona" data-volto="{{ $person->volto }}">
                   <a
                     class="profile-person"
                     href="{{ route("photos.index", $person->id !== null ? ["persona" => $person->id] : ["name" => $person->persona_nome]) }}"

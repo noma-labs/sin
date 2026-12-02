@@ -75,6 +75,24 @@ final class RegionInfoRegion
     }
 
     /**
+     * The box of the region from its top-left corner, normalized to the photo as it is shown (MWG keeps the centre).
+     *
+     * @return array{left: float, top: float, width: float, height: float}
+     */
+    public function riquadro(): array
+    {
+        $larghezza = (float) ($this->Area['W'] ?? 0);
+        $altezza = (float) ($this->Area['H'] ?? 0);
+
+        return [
+            'left' => (float) ($this->Area['X'] ?? 0) - $larghezza / 2,
+            'top' => (float) ($this->Area['Y'] ?? 0) - $altezza / 2,
+            'width' => $larghezza,
+            'height' => $altezza,
+        ];
+    }
+
+    /**
      * @return array{Area: array<string, float>, Name: string, Rotation: float|int, Type: string}
      */
     public function toArray(): array
