@@ -114,7 +114,7 @@ final class PersonAvatarVoltiController
         }
 
         $anteprime = Storage::disk('media_previews');
-        $anteprima = "volti/{$volto->photoId}-{$volto->indice}.jpg";
+        $anteprima = $volto->anteprima();
         if (! $anteprime->exists($anteprima)) {
             $originali = Storage::disk('photos');
             if (! $originali->exists($volto->sourceFile)) {
