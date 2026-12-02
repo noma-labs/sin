@@ -1,0 +1,206 @@
+// The photos of a person (photos.index with persona or name): a header with the face and the count, the photos grouped
+// by day in rows that fill the width keeping the shape of each photo, and the years on the side, each as tall as its photos
+.foto-timeline {
+  --foto-altezza: 13rem;
+  --foto-spazio: 4px;
+  --anni-larghezza: 3.5rem;
+  --sopra: 4.5rem; // the sticky navbar and some air
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--anni-larghezza);
+  gap: 1.5rem;
+  padding-top: 1.25rem;
+
+  @include media-breakpoint-down(md) {
+    --foto-altezza: 7rem;
+    --anni-larghezza: 2.75rem;
+    gap: 0.5rem;
+  }
+
+  .foto-timeline-intestazione {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .foto-timeline-avatar {
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  }
+
+  .foto-timeline-nome {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 500;
+
+    a {
+      color: $nomadelfia-azzurro;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .foto-timeline-totale {
+    margin: 0.2rem 0 0;
+    color: var(--bs-secondary-color);
+  }
+
+  .foto-timeline-giorno {
+    margin-bottom: 1.5rem;
+    scroll-margin-top: var(--sopra);
+  }
+
+  .foto-timeline-data {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  // each photo grows in proportion to its shape, so the photos of a row get the same height; the last row does not
+  // stretch, the empty ::after takes its free space
+  .foto-timeline-righe {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--foto-spazio);
+
+    &::after {
+      content: "";
+      flex-grow: 999999;
+    }
+  }
+
+  .foto-timeline-foto {
+    position: relative;
+    flex: var(--rapporto) 1 calc(var(--rapporto) * var(--foto-altezza));
+    aspect-ratio: var(--rapporto);
+    max-height: calc(var(--foto-altezza) * 1.6);
+    overflow: hidden;
+    background: var(--bs-secondary-bg);
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.25s ease;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.25),
+        transparent 35%
+      );
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    &:hover,
+    &:focus-visible {
+      img {
+        transform: scale(1.03);
+      }
+
+      &::after {
+        opacity: 1;
+      }
+    }
+
+    &:focus-visible {
+      outline: 3px solid $nomadelfia-azzurro;
+      outline-offset: 2px;
+    }
+  }
+
+  // the years: a column as tall as the screen, each year gets a part of it as big as its photos; a year too short for
+  // its number shows a dot in its place, and its number with the count when hovered
+  .foto-timeline-anni {
+    position: sticky;
+    top: var(--sopra);
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--sopra) - 1rem);
+  }
+
+  .foto-timeline-anno {
+    position: relative;
+    flex: var(--foto) 1 0.45rem;
+    min-height: 0.2rem;
+    container-type: size;
+    border-right: 2px solid var(--bs-border-color-translucent);
+    color: var(--bs-secondary-color);
+    font-family: var(--bs-font-monospace);
+    font-size: 0.75rem;
+    line-height: 1;
+    text-align: right;
+    text-decoration: none;
+
+    // the year and its count, when hovered
+    &::after {
+      content: attr(data-etichetta);
+      position: absolute;
+      top: -0.2rem;
+      right: calc(100% + 0.5rem);
+      z-index: 1;
+      display: none;
+      padding: 0.3rem 0.55rem;
+      background: var(--bs-emphasis-color);
+      border-radius: var(--bs-border-radius-sm);
+      color: var(--bs-body-bg);
+      font-family: var(--bs-body-font-family);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: $nomadelfia-azzurro;
+      border-right-color: rgba($nomadelfia-azzurro, 0.5);
+
+      &::after {
+        display: block;
+      }
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &[aria-current] {
+      color: $nomadelfia-azzurro;
+      border-right-color: $nomadelfia-azzurro;
+      font-weight: 700;
+    }
+  }
+
+  .foto-timeline-anno-testo {
+    position: relative;
+    display: block;
+    padding: 0.1rem 0.6rem 0 0;
+  }
+
+  // too short for the number: the dot of the year
+  @container (height < 0.95rem) {
+    .foto-timeline-anno-testo {
+      visibility: hidden;
+
+      &::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0.5rem;
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: currentColor;
+        visibility: visible;
+      }
+    }
+  }
+}
