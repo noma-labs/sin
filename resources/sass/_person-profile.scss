@@ -676,14 +676,6 @@
     color: var(--bs-secondary-color);
   }
 
-  .profile-person-fuori-nucleo {
-    opacity: 0.7;
-
-    .profile-person-foto {
-      filter: grayscale(0.6);
-    }
-  }
-
   // A missing parente to add (Aggiungi padre, Aggiungi parente), or one not registered: a dashed tile
   .profile-person-aggiungi {
     width: var(--profile-volto, 128px);
