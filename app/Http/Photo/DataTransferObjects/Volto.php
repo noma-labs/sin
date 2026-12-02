@@ -36,6 +36,14 @@ final readonly class Volto
         return RiquadroVolto::attornoAlVolto($this->area);
     }
 
+    /**
+     * Where the page of the faces keeps the face cut from the photo, on the media_previews disk.
+     */
+    public function anteprima(): string
+    {
+        return "volti/{$this->photoId}-{$this->indice}.jpg";
+    }
+
     public function conConsigliato(bool $consigliato): self
     {
         return new self($this->photoId, $this->indice, $this->sourceFile, $this->area, $this->latoPx, $this->data, $consigliato);

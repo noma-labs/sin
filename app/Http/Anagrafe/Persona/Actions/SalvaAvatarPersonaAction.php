@@ -68,7 +68,19 @@ final class SalvaAvatarPersonaAction
      */
     public function jpeg(string $percorsoFoto, int $latoMassimo, ?RiquadroVolto $riquadro = null): string
     {
-        return $this->ritagliaJpeg($percorsoFoto, $this->exif($percorsoFoto), $latoMassimo, $riquadro)[0];
+        return $this->ritaglio($percorsoFoto, $latoMassimo, $riquadro)[0];
+    }
+
+    /**
+     * As jpeg(), with the square cut normalized to the rotated photo, as execute() saves it in the avatar.
+     *
+     * @return array{0: string, 1: array{x: float, y: float, w: float, h: float}}
+     *
+     * @throws RuntimeException when the photo can not be read as an image
+     */
+    public function ritaglio(string $percorsoFoto, int $latoMassimo, ?RiquadroVolto $riquadro = null): array
+    {
+        return $this->ritagliaJpeg($percorsoFoto, $this->exif($percorsoFoto), $latoMassimo, $riquadro);
     }
 
     /**

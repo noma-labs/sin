@@ -11,6 +11,7 @@ use App\Console\Commands\ExifCheckHashCommand;
 use App\Console\Commands\ExifExtractCommand;
 use App\Console\Commands\ExifJsonImportCommand;
 use App\Console\Commands\FamiglieImportAlfaCommand;
+use App\Console\Commands\PersoneAvatarTrovaFotoCommand;
 use App\Console\Commands\PersoneImportAvatarDecessiCommand;
 use App\Console\Commands\SynchPeopleOnPhotosCommand;
 use App\Console\Commands\TranscriptsChunkCommand;
@@ -39,6 +40,7 @@ final class Kernel extends ConsoleKernel
         SynchPeopleOnPhotosCommand::class,
         FamiglieImportAlfaCommand::class,
         PersoneImportAvatarDecessiCommand::class,
+        PersoneAvatarTrovaFotoCommand::class,
         DetectPhotoIssuesCommand::class,
         TranscriptsImportDocxCommand::class,
         TranscriptsSyncCommand::class,
