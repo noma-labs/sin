@@ -136,7 +136,6 @@ final class FamilyController
             'componentiNelNucleo' => $famiglia->componentiAttuali()->with('avatar')->get(),
             'inNomadelfia' => $famiglia->componentiAttuali()->whereIn('persone.id', Persona::queryIdsInterni())->exists(),
             'gruppoAttuale' => $famiglia->gruppoFamiliareAttuale(),
-            'gruppiStorici' => $famiglia->gruppiFamiliariStorico(),
         ]);
     }
 

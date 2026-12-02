@@ -2,6 +2,7 @@
   modal-title="Aggiorna componente"
   button-title="Modifica"
   button-style="btn-sm profile-btn"
+  button-icon="modifica"
 >
   <x-slot:body>
     <form

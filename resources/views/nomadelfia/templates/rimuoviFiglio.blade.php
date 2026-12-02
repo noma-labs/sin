@@ -2,6 +2,7 @@
   modal-title="Rimuovi dalla famiglia"
   button-title="Rimuovi"
   button-style="btn-sm btn-outline-danger"
+  button-icon="elimina"
 >
   <x-slot:body>
     <form
