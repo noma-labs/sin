@@ -116,18 +116,47 @@
             Gestisci
           </a>
         </div>
-        <ul class="list-group list-group-flush">
-          @forelse ($elaborato->studenti as $studente)
-            <li class="list-group-item d-flex align-items-center gap-2">
-              <x-persona-avatar :persona="$studente" size="sm" />
-              @include("scuola.templates.student", ["persona" => $studente])
-            </li>
-          @empty
-            <li class="list-group-item text-body-secondary">
-              Nessuno studente.
-            </li>
-          @endforelse
-        </ul>
+        @if ($elaborato->studenti->isEmpty())
+          <div class="card-body text-body-secondary">Nessuno studente.</div>
+        @else
+          {{-- The studenti as tiles with their face, as the people on the page of a photo --}}
+          <div class="card-body person-profile foto-persone">
+            <div class="profile-persone mb-0">
+              @foreach ($elaborato->studenti as $studente)
+                <div class="profile-persona">
+                  {{-- without the permission to see the profile the tile is a link without href: not clickable --}}
+                  <a
+                    class="profile-person"
+                    @can("popolazione.persona.visualizza")
+                      href="{{ route("nomadelfia.person.profile", $studente->id) }}"
+                      title="Profilo di {{ $studente->nominativo }}"
+                    @endcan
+                  >
+                    <x-persona-avatar
+                      :persona="$studente"
+                      size="md"
+                      class="profile-person-foto"
+                    />
+                    <span class="profile-person-nome">
+                      {{ $studente->nominativo }}
+                    </span>
+                    <span class="profile-person-dettagli">
+                      {{ Illuminate\Support\Str::title($studente->nome) }} {{ Illuminate\Support\Str::title($studente->cognome) }}
+                    </span>
+                  </a>
+                  @can("photo.view")
+                    <a
+                      class="small"
+                      href="{{ route("photos.index", ["persona" => $studente->id]) }}"
+                    >
+                      Foto
+                    </a>
+                  @endcan
+                </div>
+              @endforeach
+            </div>
+          </div>
+        @endif
       </div>
 
       <div class="card">
