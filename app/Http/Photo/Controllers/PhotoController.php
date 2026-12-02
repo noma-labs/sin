@@ -6,6 +6,7 @@ namespace App\Photo\Controllers;
 
 use App\Anagrafe\Persona\Models\Persona;
 use App\Photo\Models\Photo;
+use App\Photo\Models\RegionInfoRegion;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -110,10 +111,25 @@ final class PhotoController
             ->orderby('photos_people.persona_nome')
             ->get();
 
+        // each name of the photo gets a number, to join the person of the list to their face on the photo
+        $numeriVolto = $people->map(fn (object $person): string => mb_strtolower((string) $person->persona_nome))->unique()->values()->flip();
+        $people->each(function (object $person) use ($numeriVolto): void {
+            $person->volto = $numeriVolto[mb_strtolower((string) $person->persona_nome)];
+        });
+        $volti = collect($photo->region_info->RegionList ?? [])
+            ->filter(fn (RegionInfoRegion $region): bool => $region->Name !== '' && $region->Area !== [])
+            ->map(fn (RegionInfoRegion $region): array => [
+                'nome' => $region->Name,
+                'numero' => $numeriVolto[mb_strtolower($region->Name)] ?? null,
+                'riquadro' => $region->riquadro(),
+            ])
+            ->values();
+
         return view('photo.show', [
             'photo' => $photo,
             'stripe' => $photo->strip,
             'people' => $people,
+            'volti' => $volti,
         ]);
     }
 

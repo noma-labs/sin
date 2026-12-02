@@ -1,0 +1,56 @@
+// The page of a photo (photos.show): the faces of the region info drawn over the photo, shown when the photo is hovered and
+// spotlit when their person is hovered in the list (the rules per face are written in the page)
+.foto-dettaglio {
+  .foto-immagine {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: var(--bs-border-radius);
+    vertical-align: top;
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    &:hover .foto-volto {
+      display: block;
+    }
+  }
+
+  .foto-volto {
+    position: absolute;
+    display: none;
+    box-sizing: border-box;
+    border: 2px solid rgba(255, 255, 255, 0.75);
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 0.15s;
+
+    // the name under the face, shown when the face is spotlit
+    &::after {
+      content: attr(data-nome);
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 50%;
+      display: none;
+      transform: translateX(-50%);
+      padding: 0.1rem 0.45rem;
+      background: rgba(0, 0, 0, 0.75);
+      border-radius: 999px;
+      color: #fff;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    &:hover {
+      border-color: #fff;
+
+      &::after {
+        display: block;
+      }
+    }
+  }
+}

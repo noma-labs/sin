@@ -127,6 +127,22 @@ it('shows the age of the people when the photo was taken, in months in their fir
         ->assertSeeInOrder(['A ADULTO', '12 anni', 'B NEONATO', '3 mesi']);
 });
 
+it('draws the faces of the photo over it, joined to their person of the list to spotlight them on hover', function (): void {
+    $persona = Persona::factory()->create();
+    $photo = Photo::factory()->withDetectedFaces('ANNA V', 'NON IN ELENCO')->create();
+    $photo->persone()->attach($persona->id, ['persona_nome' => 'Anna V']);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSee('src="'.route('photos.preview', ['id' => $photo->id]).'"', false)
+        ->assertSee('.foto-dettaglio:has([data-volto="0"]:is(:hover, :focus-within)) .foto-volto[data-volto="0"]', false)
+        ->assertSeeInOrder(['class="foto-volto"', 'data-volto="0"', 'data-nome="ANNA V"', 'left: 5%; top: 10%; width: 10%; height: 20%'], false)
+        ->assertSeeInOrder(['class="foto-volto"', 'data-nome="NON IN ELENCO"', 'left: 25%'], false)
+        ->assertSee('<div class="profile-persona" data-volto="0">', false);
+});
+
 it('shows the initials in place of the avatar to who cannot see the persone', function (): void {
     $persona = Persona::factory()->femmina()->conAvatar('persone/anna.jpg')->create(['nome' => 'Anna', 'cognome' => 'Verdi']);
     $photo = Photo::factory()->create();
