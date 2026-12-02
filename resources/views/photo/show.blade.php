@@ -25,6 +25,94 @@
     </style>
   @endif
 
+  {{-- Opened from the photos of a person: the photo before and after among them, also with the arrows of the keyboard --}}
+  @if ($navigazione)
+    <nav
+      class="foto-navigazione"
+      aria-label="Foto di {{ $navigazione["nome"] }}"
+    >
+      <a
+        class="foto-navigazione-indietro"
+        href="{{ $navigazione["timeline"] }}"
+      >
+        &larr; Foto di {{ $navigazione["nome"] }}
+      </a>
+      <div class="foto-navigazione-scorri">
+        <span class="foto-navigazione-tasti d-none d-md-inline">
+          <kbd>&larr;</kbd>
+          <kbd>&rarr;</kbd>
+        </span>
+        @if ($navigazione["precedente"])
+          <a
+            class="btn btn-sm btn-outline-secondary"
+            href="{{ route("photos.show", ["id" => $navigazione["precedente"], ...$navigazione["contesto"]]) }}"
+            rel="prev"
+            data-tasto="ArrowLeft"
+            aria-label="Foto precedente"
+          >
+            &lsaquo; Precedente
+          </a>
+        @else
+          <span
+            class="btn btn-sm btn-outline-secondary disabled"
+            aria-hidden="true"
+          >
+            &lsaquo; Precedente
+          </span>
+        @endif
+        <span class="foto-navigazione-posizione">
+          {{ $navigazione["posizione"] }} di {{ $navigazione["totale"] }}
+        </span>
+        @if ($navigazione["successiva"])
+          <a
+            class="btn btn-sm btn-outline-secondary"
+            href="{{ route("photos.show", ["id" => $navigazione["successiva"], ...$navigazione["contesto"]]) }}"
+            rel="next"
+            data-tasto="ArrowRight"
+            aria-label="Foto successiva"
+          >
+            Successiva &rsaquo;
+          </a>
+          {{-- the next photo is loaded while this one is looked at --}}
+          <link
+            rel="prefetch"
+            href="{{ route("photos.preview", $navigazione["successiva"]) }}"
+            as="image"
+          />
+        @else
+          <span
+            class="btn btn-sm btn-outline-secondary disabled"
+            aria-hidden="true"
+          >
+            Successiva &rsaquo;
+          </span>
+        @endif
+      </div>
+    </nav>
+
+    <script>
+      // the arrows of the keyboard go to the photo before and after, unless typing in a field or with a modifier (Alt+← is the back of the browser)
+      document.addEventListener("keydown", (evento) => {
+        if (
+          evento.altKey ||
+          evento.ctrlKey ||
+          evento.metaKey ||
+          evento.shiftKey ||
+          evento.target.closest("input, textarea, select, [contenteditable]")
+        ) {
+          return;
+        }
+        const link = document.querySelector(
+          `.foto-navigazione [data-tasto="${evento.key}"]`,
+        );
+        if (link) {
+          evento.preventDefault();
+          window.location.href = link.href;
+        }
+      });
+    </script>
+  @endif
+
   <div class="row mt-1 g-4 foto-dettaglio">
     <div class="col-md-8">
       <div class="foto-immagine">

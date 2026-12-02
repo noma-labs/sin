@@ -54,3 +54,48 @@
     }
   }
 }
+
+// the bar above the photo opened from the photos of a person: back to their timeline, and the photo before and after
+.foto-navigazione {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0.75rem 0 0.25rem;
+
+  .foto-navigazione-indietro {
+    color: $nomadelfia-azzurro;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .foto-navigazione-scorri {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .foto-navigazione-posizione {
+    min-width: 6rem;
+    color: var(--bs-secondary-color);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .foto-navigazione-tasti {
+    color: var(--bs-secondary-color);
+    font-size: 0.8125rem;
+
+    kbd {
+      padding: 0.05rem 0.35rem;
+      background: var(--bs-secondary-bg);
+      border: 1px solid var(--bs-border-color);
+      color: var(--bs-body-color);
+      font-size: 0.75rem;
+    }
+  }
+}

@@ -76,10 +76,8 @@ it('shows only the photos linked to the persona when filtered by persona', funct
 
     $response = get(route('photos.index', ['persona' => $persona->id]));
 
-    $response->assertSuccessful()
-        ->assertSee('Anna Verdi')
-        ->assertSee('href="'.route('photos.show', $conAnna->id).'"', false)
-        ->assertDontSee('href="'.route('photos.show', $conMarianna->id).'"', false)
+    $response->assertSuccessful()->assertSee('Anna Verdi')->assertSeeHtml('href="'.e(route('photos.show', ['id' => $conAnna->id, 'persona' => $persona->id])).'"')
+        ->assertDontSee(route('photos.show', $conMarianna->id))
         ->assertSee(route('nomadelfia.person.profile', $persona->id));
 });
 
@@ -93,13 +91,11 @@ it('shows the photos of a persona grouped by the day they were taken, the year a
     }
     login();
 
-    get(route('photos.index', ['persona' => $persona->id]))
-        ->assertSuccessful()
-        ->assertSeeInOrder([
-            'id="anno-1962"', '>1962</h2>', route('photos.show', $soloAnno->id),
-            'id="anno-1975"', 'Sab 14 giu 1975', route('photos.show', $giorno->id),
-            'id="anno-senza-data"', 'Senza data', route('photos.show', $senzaData->id),
-        ], false);
+    get(route('photos.index', ['persona' => $persona->id]))->assertSuccessful()->assertSeeHtmlInOrder([
+        'id="anno-1962"', '>1962</h2>', route('photos.show', $soloAnno->id),
+        'id="anno-1975"', 'Sab 14 giu 1975', route('photos.show', $giorno->id),
+        'id="anno-senza-data"', 'Senza data', route('photos.show', $senzaData->id),
+    ]);
 });
 
 it('links each year of the photos of a persona to the page of its first photo', function (): void {
@@ -113,10 +109,7 @@ it('links each year of the photos of a persona to the page of its first photo', 
     );
     login();
 
-    get(route('photos.index', ['persona' => $persona->id]))
-        ->assertSuccessful()
-        ->assertSee('href="#anno-1980"', false)
-        ->assertSee('href="'.e(route('photos.index', ['persona' => $persona->id, 'page' => 2])).'#anno-1990"', false)
+    get(route('photos.index', ['persona' => $persona->id]))->assertSuccessful()->assertSeeHtml('href="#anno-1980"')->assertSeeHtml('href="'.e(route('photos.index', ['persona' => $persona->id, 'page' => 2])).'#anno-1990"')
         ->assertDontSee(route('photos.show', $secondaPagina->id));
 });
 
@@ -129,10 +122,46 @@ it('shows the initials in place of the avatar on the photos of a persona to who 
     login($photoOpe);
 
     get(route('photos.index', ['persona' => $persona->id]))
-        ->assertSuccessful()
-        ->assertSee('AV')
-        ->assertDontSee(e($persona->avatarUrl()), false)
+        ->assertSuccessful()->assertSee('AV')->assertDontSeeHtml(e($persona->avatarUrl()))
         ->assertDontSee(route('nomadelfia.person.profile', $persona->id));
+});
+
+it('goes from a photo of a persona to the one before and after among their photos, the undated last', function (): void {
+    $persona = Persona::factory()->create(['nome' => 'Anna', 'cognome' => 'Verdi']);
+    $primo = Photo::factory()->create(['taken_at' => '1970-03-01 10:00:00']);
+    $altraPersona = Photo::factory()->create(['taken_at' => '1975-03-01 10:00:00']);
+    $stessoGiorno = Photo::factory()->count(2)->create(['taken_at' => '1980-03-01 10:00:00']);
+    $senzaData = Photo::factory()->create(['taken_at' => null]);
+    $foto = Storage::fake('photos');
+    foreach ([$primo, ...$stessoGiorno, $senzaData] as $photo) {
+        $photo->persone()->attach($persona->id, ['persona_nome' => 'ANNA V']);
+        $foto->put($photo->source_file, 'image');
+    }
+    $altraPersona->persone()->attach(Persona::factory()->create()->id, ['persona_nome' => 'ALTRA']);
+    login();
+
+    get(route('photos.show', ['id' => $stessoGiorno[0]->id, 'persona' => $persona->id]))->assertSuccessful()->assertSeeHtml('href="'.e(route('photos.index', ['persona' => $persona->id])).'#foto-'.$stessoGiorno[0]->id.'"')->assertSeeHtmlInOrder([
+        'href="'.e(route('photos.show', ['id' => $primo->id, 'persona' => $persona->id])).'"',
+        '2 di 4',
+        'href="'.e(route('photos.show', ['id' => $stessoGiorno[1]->id, 'persona' => $persona->id])).'"',
+    ]);
+
+    get(route('photos.show', ['id' => $senzaData->id, 'persona' => $persona->id]))->assertSuccessful()->assertSeeHtml('href="'.e(route('photos.show', ['id' => $stessoGiorno[1]->id, 'persona' => $persona->id])).'"')->assertSee('4 di 4')->assertDontSeeHtml('rel="next"');
+});
+
+it('does not go to the photos before and after when the photo is opened without a person, or is not one of theirs', function (): void {
+    $persona = Persona::factory()->create();
+    $photo = Photo::factory()->create();
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertDontSee('foto-navigazione');
+
+    get(route('photos.show', ['id' => $photo->id, 'persona' => $persona->id]))
+        ->assertSuccessful()
+        ->assertDontSee('foto-navigazione');
 });
 
 it('links the people of a photo to their photos by persona and to their profile when they are linked to a persona', function (): void {
@@ -159,10 +188,7 @@ it('shows the people of a photo with their avatar, or the initials of the name i
     Storage::fake('photos')->put($photo->source_file, 'image');
     login();
 
-    get(route('photos.show', $photo->id))
-        ->assertSuccessful()
-        ->assertSeeInOrder(['profile-person-foto', 'ANNA V', 'persona-avatar-n profile-person-foto', 'S', 'SCONOSCIUTO'], false)
-        ->assertSee('<img src="'.e($persona->avatarUrl()).'"', false);
+    get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeHtmlInOrder(['profile-person-foto', 'ANNA V', 'persona-avatar-n profile-person-foto', 'S', 'SCONOSCIUTO'])->assertSeeHtml('<img src="'.e($persona->avatarUrl()).'"');
 });
 
 it('shows the age of the people when the photo was taken, in months in their first year', function (): void {
@@ -186,13 +212,7 @@ it('draws the faces of the photo over it, joined to their person of the list to 
     Storage::fake('photos')->put($photo->source_file, 'image');
     login();
 
-    get(route('photos.show', $photo->id))
-        ->assertSuccessful()
-        ->assertSee('src="'.route('photos.preview', ['id' => $photo->id]).'"', false)
-        ->assertSee('.foto-dettaglio:has([data-volto="0"]:is(:hover, :focus-within)) .foto-volto[data-volto="0"]', false)
-        ->assertSeeInOrder(['class="foto-volto"', 'data-volto="0"', 'data-nome="ANNA V"', 'left: 5%; top: 10%; width: 10%; height: 20%'], false)
-        ->assertSeeInOrder(['class="foto-volto"', 'data-nome="NON IN ELENCO"', 'left: 25%'], false)
-        ->assertSee('<div class="profile-persona" data-volto="0">', false);
+    get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeHtml('src="'.route('photos.preview', ['id' => $photo->id]).'"')->assertSeeHtml('.foto-dettaglio:has([data-volto="0"]:is(:hover, :focus-within)) .foto-volto[data-volto="0"]')->assertSeeHtmlInOrder(['class="foto-volto"', 'data-volto="0"', 'data-nome="ANNA V"', 'left: 5%; top: 10%; width: 10%; height: 20%'])->assertSeeHtmlInOrder(['class="foto-volto"', 'data-nome="NON IN ELENCO"', 'left: 25%'])->assertSeeHtml('<div class="profile-persona" data-volto="0">');
 });
 
 it('shows the initials in place of the avatar to who cannot see the persone', function (): void {
@@ -204,11 +224,7 @@ it('shows the initials in place of the avatar to who cannot see the persone', fu
     $photoOpe->assignRole(Role::findByName('photo-ope'));
     login($photoOpe);
 
-    get(route('photos.show', $photo->id))
-        ->assertSuccessful()
-        ->assertSee('persona-avatar-f profile-person-foto', false)
-        ->assertSee('AV')
-        ->assertDontSee($persona->avatarUrl(), false);
+    get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeHtml('persona-avatar-f profile-person-foto')->assertSee('AV')->assertDontSeeHtml($persona->avatarUrl());
 });
 
 it('shows also the photos with the name of the persona in the file ALFA not yet linked to a persona', function (): void {
@@ -228,8 +244,7 @@ it('shows also the photos with the name of the persona in the file ALFA not yet 
 
     $response = get(route('photos.index', ['persona' => $persona->id]));
 
-    $response->assertSuccessful()
-        ->assertSee('href="'.route('photos.show', $nonCollegata->id).'"', false)
-        ->assertDontSee('href="'.route('photos.show', $diUnAltro->id).'"', false)
-        ->assertDontSee('href="'.route('photos.show', $nomeSimile->id).'"', false);
+    $response->assertSuccessful()->assertSeeHtml('href="'.e(route('photos.show', ['id' => $nonCollegata->id, 'persona' => $persona->id])).'"')
+        ->assertDontSee(route('photos.show', $diUnAltro->id))
+        ->assertDontSee(route('photos.show', $nomeSimile->id));
 });
