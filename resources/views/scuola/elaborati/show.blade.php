@@ -378,7 +378,7 @@
         @if ($elaborato->studenti->isEmpty())
           <div class="card-body text-body-secondary">Nessuno studente.</div>
         @else
-          @include("scuola.elaborati.partials.persone", ["persone" => $elaborato->studenti])
+          @include("scuola.elaborati.partials.persone", ["persone" => $elaborato->studenti, "annoInizio" => $annoInizio])
         @endif
       </div>
 
@@ -426,7 +426,7 @@
         @if ($elaborato->coordinatori->isEmpty())
           <div class="card-body text-body-secondary">Nessun coordinatore.</div>
         @else
-          @include("scuola.elaborati.partials.persone", ["persone" => $elaborato->coordinatori])
+          @include("scuola.elaborati.partials.persone", ["persone" => $elaborato->coordinatori, "annoInizio" => null])
         @endif
       </div>
     </div>

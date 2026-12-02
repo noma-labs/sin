@@ -10,6 +10,7 @@ use App\Biblioteca\Models\Libro;
 use App\Scuola\DataTransferObjects\AnnoScolastico;
 use App\Scuola\DataTransferObjects\Dimensione;
 use App\Scuola\Exceptions\BadDimensionException;
+use App\Scuola\Exceptions\BadYearException;
 use App\Scuola\Models\Elaborato;
 use App\Scuola\Models\Studente;
 use Closure;
@@ -194,7 +195,7 @@ final class ElaboratiController
         return to_route('scuola.elaborati.show', $elaborato->id)->withSuccess('Elaborato caricato con successo.');
     }
 
-    public function show($id)
+    public function show(int $id)
     {
         // a Studente is not a Persona: its avatar comes in the columns that x-persona-avatar reads from a query row
         $elaborato = Elaborato::with([
@@ -205,8 +206,16 @@ final class ElaboratiController
             'coordinatori.avatar',
         ])->findOrFail($id);
 
+        // the year the anno scolastico starts, for the age of the studenti in the elaborato: none when it is not in the form 2011/2012
+        try {
+            $annoInizio = $elaborato->anno_scolastico ? AnnoScolastico::fromString($elaborato->anno_scolastico)->startYear : null;
+        } catch (BadYearException) {
+            $annoInizio = null;
+        }
+
         return view('scuola.elaborati.show', [
             'elaborato' => $elaborato,
+            'annoInizio' => $annoInizio,
             'classi' => self::CLASSI,
             'rilegature' => self::RILEGATURE,
         ]);
