@@ -6,7 +6,7 @@ use App\Anagrafe\Persona\Models\Persona;
 use App\View\Components\PersonaAvatar;
 
 it('shows the photo of a persona with an avatar, loaded lazily', function (): void {
-    $persona = Persona::factory()->create(['avatar_path' => 'persone/avatar.jpg']);
+    $persona = Persona::factory()->conAvatar('persone/avatar.jpg')->create();
 
     $this->blade('<x-persona-avatar :persona="$persona" size="lg" />', ['persona' => $persona])
         ->assertSee('class="persona-avatar persona-avatar-lg"', false)

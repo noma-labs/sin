@@ -13,6 +13,7 @@ use App\Scuola\Exceptions\BadDimensionException;
 use App\Scuola\Models\Elaborato;
 use App\Scuola\Models\Studente;
 use Closure;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -174,7 +175,14 @@ final class ElaboratiController
 
     public function show($id)
     {
-        $elaborato = Elaborato::with('studenti', 'coordinatori')
+        // a Studente is not a Persona: its avatar comes in the columns that x-persona-avatar reads from a query row
+        $elaborato = Elaborato::with([
+            'studenti' => function (BelongsToMany $studenti): void {
+                $studenti->leftJoin('persone_avatar', 'persone_avatar.persona_id', '=', 'persone.id')
+                    ->addSelect('persone.*', 'persone_avatar.avatar_path', 'persone_avatar.updated_at as avatar_aggiornato_il');
+            },
+            'coordinatori',
+        ])
             ->leftjoin('archivio_biblioteca.libro', 'elaborati.libro_id', '=', 'libro.id')
             ->select('elaborati.*', 'libro.autore')
             ->where('elaborati.id', $id)

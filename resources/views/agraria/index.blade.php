@@ -12,6 +12,11 @@
     </a>
   </li>
   <li class="nav-item">
+    <a class="nav-link" href="{{ route("agraria.vehicle.hour.create") }}">
+      Aggiorna Ore
+    </a>
+  </li>
+  <li class="nav-item">
     <a class="nav-link" href="{{ route("agraria.maintenanace.search.show") }}">
       Manutenzioni
     </a>

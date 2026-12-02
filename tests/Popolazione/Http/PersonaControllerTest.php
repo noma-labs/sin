@@ -85,7 +85,7 @@ it('searches people by nome and cognome together with a single text', function (
 
 it('shows the persone found with their avatar and a link to their profile', function (): void {
     $cognome = 'Ricercato'.Str::lower(Str::random(8));
-    $conFoto = Persona::factory()->maschio()->create(['nome' => 'Elio', 'cognome' => $cognome, 'nominativo' => 'Elietto', 'avatar_path' => 'persone/elio.jpg']);
+    $conFoto = Persona::factory()->maschio()->conAvatar('persone/elio.jpg')->create(['nome' => 'Elio', 'cognome' => $cognome, 'nominativo' => 'Elietto']);
     $senzaFoto = Persona::factory()->femmina()->create(['nome' => 'Gaia', 'cognome' => $cognome, 'nominativo' => "Gaia {$cognome}"]);
 
     login();

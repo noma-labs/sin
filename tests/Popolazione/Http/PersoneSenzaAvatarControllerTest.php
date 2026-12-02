@@ -22,7 +22,7 @@ it('lists the persone without an avatar who are in the photos, with the way to c
 
 it('shows the avatars already saved with their date in the tab Fatte, to change them', function (): void {
     login();
-    $fatta = Persona::factory()->create(['nome' => 'Anna', 'cognome' => 'Rota', 'avatar_path' => 'persone/anna.jpg', 'avatar_aggiornato_il' => now()->addYears(5)]);
+    $fatta = Persona::factory()->conAvatar('persone/anna.jpg', ['updated_at' => now()->addYears(5)])->create(['nome' => 'Anna', 'cognome' => 'Rota']);
     $daFare = Persona::factory()->create();
     foreach ([$fatta, $daFare] as $persona) {
         Photo::factory()->create()->persone()->attach($persona->id, ['persona_nome' => 'NOME FOTO']);
@@ -31,7 +31,7 @@ it('shows the avatars already saved with their date in the tab Fatte, to change 
     // saved in the future, so the persona is the first of the tab in the database shared by the suite
     $this->get(route('nomadelfia.person.senza-avatar', ['stato' => 'fatte']))
         ->assertOk()
-        ->assertSeeInOrder(['Fatte (', route('nomadelfia.person.avatar.volti', $fatta->id), 'Anna Rota', $fatta->avatar_aggiornato_il->format('d/m/Y H:i')], false)
+        ->assertSeeInOrder(['Fatte (', route('nomadelfia.person.avatar.volti', $fatta->id), 'Anna Rota', $fatta->avatar->updated_at->format('d/m/Y H:i')], false)
         ->assertDontSee(route('nomadelfia.person.avatar.volti', $daFare->id));
 });
 

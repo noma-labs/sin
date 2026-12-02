@@ -6,14 +6,12 @@ namespace App\Agraria\Controllers;
 
 use App\Agraria\Models\Manutenzione;
 use App\Agraria\Models\MezzoAgricolo;
-use App\Agraria\Models\StoricoOre;
-use Carbon\Carbon;
 
 final class AgrariaController
 {
     public function index()
     {
-        $mezzi = MezzoAgricolo::orderBy('nome')->get();
+        $mezzi = MezzoAgricolo::query()->withMax('storicoOre', 'data')->get()->sortBy('nome')->values();
         $mezziCostosi = MezzoAgricolo::query()
             ->select('mezzo_agricolo.id', 'mezzo_agricolo.nome')
             ->join('manutenzione', 'mezzo_agricolo.id', '=', 'manutenzione.mezzo_agricolo')
@@ -41,29 +39,18 @@ final class AgrariaController
             $yoyPerc = (($costCurrentYear - $costLastYear) / $costLastYear) * 100;
         }
 
-        if ($this->controllaOre($mezzi)) {
-            $errors = collect(['Le ore lavorative dei trattori non sono state aggiornate da più di un mese. <a  class="btn btn-sm btn-danger" href="'.route('agraria.vehicle.hour.create').'">Aggiorna ore</a>']);
+        $mezziDaAggiornare = $mezzi->filter(fn (MezzoAgricolo $mezzo): bool => $mezzo->oreDaAggiornare());
+        if ($mezziDaAggiornare->isNotEmpty()) {
+            $errors = collect([
+                'Le ore lavorative di questi mezzi non sono state aggiornate da più di '.MezzoAgricolo::GIORNI_AGGIORNAMENTO_ORE.' giorni: '
+                .e($mezziDaAggiornare->pluck('nome')->implode(', '))
+                .'. <a class="btn btn-sm btn-danger" href="'.route('agraria.vehicle.hour.create').'">Aggiorna ore</a>',
+            ]);
 
             return view('agraria.home', compact('mezziCostosi', 'done', 'prossime', 'costCurrentYear', 'yoyPerc'))->with('errors', $errors);
         }
 
         return view('agraria.home', compact('mezziCostosi', 'done', 'prossime', 'costCurrentYear', 'yoyPerc'));
-    }
-
-    public function controllaOre($m): bool
-    {
-        foreach ($m as $mezzo) {
-            $ultimo_aggiornamento = StoricoOre::where('mezzo_agricolo', $mezzo->id)->orderBy('data', 'desc')->first();
-            if ($ultimo_aggiornamento === null) {
-                return true;
-            }
-            $data = new Carbon($ultimo_aggiornamento->data);
-            if ($data->diffInDays(\Illuminate\Support\Facades\Date::now(), true) > 30) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     public function getProssimeManutenzioni($mezzi)

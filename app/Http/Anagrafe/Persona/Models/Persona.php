@@ -38,9 +38,8 @@ use Illuminate\Support\Str;
  * @property string $biografia
  * @property string $origine
  * @property int|null $id_alfa_enrico
- * @property string|null $avatar_path
- * @property \Carbon\CarbonInterface|null $avatar_aggiornato_il when the avatar was saved the last time, null when saved before this was recorded
  * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read Avatar|null $avatar
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Famiglia&object{pivot: FamigliaPersona}> $famiglieFormate
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Famiglia&object{pivot: FamigliaPersona}> $famiglieComeFiglio
  */
@@ -60,16 +59,6 @@ class Persona extends Model
     protected $primaryKey = 'id';
 
     protected $guarded = [];
-
-    /**
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'avatar_aggiornato_il' => 'datetime',
-        ];
-    }
 
     public function newEloquentBuilder($query): PersonaQueryBuilder
     {
@@ -141,16 +130,16 @@ class Persona extends Model
     }
 
     /**
-     * The URL of the avatar, null when the persona has none. It changes with updated_at, so a replaced avatar is not
-     * shown from the cache of the browser.
+     * The URL of the avatar, null when the persona has none. It changes when the avatar is saved again (its updated_at),
+     * so a replaced avatar is not shown from the cache of the browser.
      */
     public function avatarUrl(): ?string
     {
-        if ($this->avatar_path === null) {
+        if (! $this->avatar instanceof Avatar) {
             return null;
         }
 
-        return route('nomadelfia.person.avatar', ['id' => $this->id, 'v' => $this->updated_at?->getTimestamp()]);
+        return route('nomadelfia.person.avatar', ['id' => $this->id, 'v' => $this->avatar->updated_at?->getTimestamp()]);
     }
 
     public function getInitialLetterOfCogonome()
@@ -185,6 +174,14 @@ class Persona extends Model
     public function prestiti()
     {
         return $this->hasMany(Prestito::class, 'cliente_id', 'id');
+    }
+
+    /**
+     * @return HasOne<Avatar, $this>
+     */
+    public function avatar(): HasOne
+    {
+        return $this->hasOne(Avatar::class, 'persona_id', 'id')->chaperone();
     }
 
     public function nominativiStorici(): HasOne

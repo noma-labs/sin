@@ -70,13 +70,13 @@ final class PersonProfileController
         $coniuge = $unione
             ? ($unioneNelNucleo ? $unione->componentiAttuali() : $unione->componenti())->wherePivot('posizione_famiglia', $posizioneUnione === 'CAPO FAMIGLIA' ? 'MOGLIE' : 'CAPO FAMIGLIA')->first()
             : null;
-        $figliNelNucleo = $unione ? $unione->figliAttuali()->get() : collect();
-        $figliFuoriNucleo = $unione ? $unione->figli()->wherePivot('stato', '0')->get() : collect();
+        $figliNelNucleo = $unione ? $unione->figliAttuali()->with('avatar')->get() : collect();
+        $figliFuoriNucleo = $unione ? $unione->figli()->wherePivot('stato', '0')->with('avatar')->get() : collect();
 
         $origini = $persona->famiglieComeFiglio()->get();
         $famigliaOrigine = $origini->first(fn ($origine): bool => $origine->id === $request->integer('origine')) ?? $origini->last();
         $genitori = $famigliaOrigine
-            ? $famigliaOrigine->componenti()->wherePivotIn('posizione_famiglia', ['CAPO FAMIGLIA', 'MOGLIE'])->get()
+            ? $famigliaOrigine->componenti()->wherePivotIn('posizione_famiglia', ['CAPO FAMIGLIA', 'MOGLIE'])->with('avatar')->get()
             : collect();
 
         $aziende = $persona->aziendeAttuali()->get();

@@ -166,27 +166,28 @@
     font-size: 0.875rem;
   }
 
-  // The avatar just saved, to check it before going on to the next persona of the queue
-  .avatar-attuale {
+  // The upload of a photo from the computer, next to the faces of the archive
+  .avatar-carica {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1.25rem;
+    justify-content: space-between;
+    gap: 1rem;
     padding: 1rem;
-    border: 1px solid var(--bs-border-color);
+    border: 1px dashed var(--bs-border-color);
     border-radius: 0.75rem;
-    background: var(--bs-tertiary-bg);
-
-    img {
-      width: 256px;
-      max-width: 100%;
-      height: auto;
-      border-radius: 0.75rem;
-    }
 
     > div {
       flex: 1 1 16rem;
       min-width: 0;
+    }
+
+    &:focus-within {
+      border-color: $nomadelfia-blu;
+    }
+
+    label:has(+ input:focus-visible) {
+      box-shadow: 0 0 0 3px rgba($nomadelfia-blu, 0.25);
     }
   }
 

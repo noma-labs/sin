@@ -231,9 +231,9 @@ it('saves the photos of the rows to import as a square avatar, skipping the othe
         ->expectsTable(['Avatar importati', 'Righe ignorate'], [[2, 1]])
         ->assertSuccessful();
 
-    $this->assertDatabaseHas('persone', ['id' => $grande->id, 'avatar_path' => "persone/{$grande->id}.jpg"], 'db_nomadelfia');
-    $this->assertDatabaseHas('persone', ['id' => $piccola->id, 'avatar_path' => "persone/{$piccola->id}.jpg"], 'db_nomadelfia');
-    $this->assertDatabaseHas('persone', ['id' => $daRivedere->id, 'avatar_path' => null], 'db_nomadelfia');
+    $this->assertDatabaseHas('persone_avatar', ['persona_id' => $grande->id, 'avatar_path' => "persone/{$grande->id}.jpg"], 'db_nomadelfia');
+    $this->assertDatabaseHas('persone_avatar', ['persona_id' => $piccola->id, 'avatar_path' => "persone/{$piccola->id}.jpg"], 'db_nomadelfia');
+    $this->assertDatabaseMissing('persone_avatar', ['persona_id' => $daRivedere->id], 'db_nomadelfia');
     $previews = Storage::disk('media_previews');
     expect(getimagesizefromstring($previews->get("persone/{$grande->id}.jpg")))->toMatchArray([0 => 256, 1 => 256, 'mime' => 'image/jpeg'])
         ->and(getimagesizefromstring($previews->get("persone/{$piccola->id}.jpg")))->toMatchArray([0 => 100, 1 => 100]);
@@ -253,18 +253,18 @@ it('saves nothing with the dry run, showing what would be imported', function ()
         ->expectsTable(['Avatar importati', 'Righe ignorate'], [[1, 0]])
         ->assertSuccessful();
 
-    $this->assertDatabaseHas('persone', ['id' => $persona->id, 'avatar_path' => null], 'db_nomadelfia');
+    $this->assertDatabaseMissing('persone_avatar', ['persona_id' => $persona->id], 'db_nomadelfia');
     Storage::disk('media_previews')->assertDirectoryEmpty('/');
 });
 
 it('replaces an existing avatar with --force', function (): void {
-    $persona = Persona::factory()->deceduta(Carbon::parse('2015-04-12'))->create(['avatar_path' => 'persone/vecchio.jpg']);
+    $persona = Persona::factory()->deceduta(Carbon::parse('2015-04-12'))->conAvatar('persone/vecchio.jpg')->create();
     Storage::disk('media_originals')->put('decessi/DECESSI4 APRILE/Foto.jpg', jpegDecesso(10, 10));
     $file = csvAvatar([['file' => 'decessi/DECESSI4 APRILE/Foto.jpg', 'persona_id' => $persona->id]]);
 
     $this->artisan('persone:import-avatar-decessi', ['file' => $file, '--force' => true])->assertSuccessful();
 
-    $this->assertDatabaseHas('persone', ['id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg"], 'db_nomadelfia');
+    $this->assertDatabaseHas('persone_avatar', ['persona_id' => $persona->id, 'avatar_path' => "persone/{$persona->id}.jpg"], 'db_nomadelfia');
     Storage::disk('media_previews')->assertExists("persone/{$persona->id}.jpg");
 });
 
@@ -281,12 +281,12 @@ it('refuses the whole file when a row to import is wrong', function (Closure $ri
         ->expectsOutputToContain($problema)
         ->assertFailed();
 
-    $this->assertDatabaseHas('persone', ['id' => $persona->id, 'avatar_path' => null], 'db_nomadelfia');
+    $this->assertDatabaseMissing('persone_avatar', ['persona_id' => $persona->id], 'db_nomadelfia');
     Storage::disk('media_previews')->assertDirectoryEmpty('/');
 })->with([
     'a persona that does not exist' => [fn (): array => ['file' => 'decessi/DECESSI4 APRILE/Altra.jpg', 'persona_id' => 99999999], 'riga 3: la persona `99999999` non esiste'],
     'a persona not deceased' => [fn (): array => ['file' => 'decessi/DECESSI4 APRILE/Altra.jpg', 'persona_id' => Persona::factory()->create()->id], 'non è deceduta'],
-    'a persona with an avatar' => [fn (): array => ['file' => 'decessi/DECESSI4 APRILE/Altra.jpg', 'persona_id' => Persona::factory()->deceduta(Carbon::parse('2015-04-01'))->create(['avatar_path' => 'persone/1.jpg'])->id], 'ha già un avatar (usa --force per sostituirlo)'],
+    'a persona with an avatar' => [fn (): array => ['file' => 'decessi/DECESSI4 APRILE/Altra.jpg', 'persona_id' => Persona::factory()->deceduta(Carbon::parse('2015-04-01'))->conAvatar('persone/1.jpg')->create()->id], 'ha già un avatar (usa --force per sostituirlo)'],
     'the same persona twice' => [fn (Persona $persona): array => ['file' => 'decessi/DECESSI4 APRILE/Altra.jpg', 'persona_id' => $persona->id], 'è già nella riga 2'],
     'a file that does not exist' => [fn (): array => ['file' => 'decessi/DECESSI4 APRILE/Manca.jpg', 'persona_id' => Persona::factory()->deceduta(Carbon::parse('2015-04-01'))->create()->id], 'riga 3: il file `decessi/DECESSI4 APRILE/Manca.jpg` non esiste'],
 ]);

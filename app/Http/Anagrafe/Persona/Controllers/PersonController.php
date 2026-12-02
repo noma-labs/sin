@@ -18,7 +18,7 @@ final class PersonController
         $interni = Persona::idsInterni();
 
         $persone = Persona::query()
-            ->with('famiglieAttuali')
+            ->with('famiglieAttuali', 'avatar')
             ->orderBy('nominativo')
             ->paginate(50);
 

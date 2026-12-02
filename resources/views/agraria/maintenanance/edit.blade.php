@@ -36,7 +36,7 @@
               name="data"
               id="data"
               class="form-control"
-              value="{{ $manutenzione->data }}"
+              value="{{ old("data", $manutenzione->data) }}"
               required
             />
           </div>
@@ -47,7 +47,7 @@
               name="ore"
               id="ore"
               class="form-control"
-              value="{{ $manutenzione->ore }}"
+              value="{{ old("ore", $manutenzione->ore) }}"
               required
             />
           </div>
@@ -59,7 +59,7 @@
               name="spesa"
               id="spesa"
               class="form-control"
-              value="{{ $manutenzione->spesa }}"
+              value="{{ old("spesa", $manutenzione->spesa) }}"
             />
           </div>
           <div class="mb-3">
@@ -69,7 +69,7 @@
               name="persona"
               id="persona"
               class="form-control"
-              value="{{ $manutenzione->persona }}"
+              value="{{ old("persona", $manutenzione->persona) }}"
               required
             />
           </div>
@@ -82,21 +82,21 @@
               name="straordinarie"
               id="straordinarie"
               class="form-control"
-              value="{{ $manutenzione->lavori_extra }}"
+              value="{{ old("straordinarie", $manutenzione->lavori_extra) }}"
             />
           </div>
           <div class="mb-3">
             <label class="form-label"> Manutenzioni Programmate </label>
-            <div class="form-check">
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-1">
               @foreach ($programmate as $prog)
-                <div>
+                <div class="col form-check">
                   <input
                     class="form-check-input"
                     type="checkbox"
                     name="programmate[]"
                     id="programmata_{{ $prog->id }}"
                     value="{{ $prog->id }}"
-                    @if ($manutenzione->programmate->contains($prog->id)) checked @endif
+                    @checked(in_array((string) $prog->id, array_map("strval", (array) old("programmate", $manutenzione->programmate->pluck("id")->all())), true))
                   />
                   <label
                     class="form-check-label"
@@ -109,7 +109,7 @@
             </div>
           </div>
         </div>
-        <div class="card-footer text-end">
+        <div class="card-footer text-end sticky-bottom bg-body-tertiary">
           <a
             href="{{ route("agraria.maintenanace.show", $manutenzione->id) }}"
             class="btn btn-secondary"

@@ -6,141 +6,7 @@
   @include("partials.header", ["title" => $mezzo->nome])
   <div class="row">
     <div class="col-md-6">
-      <div class="card card-mod mb-3">
-        <div class="card-header">
-          <h3 class="card-title mb-0">Anagrafica Mezzo</h3>
-        </div>
-        <div class="card-body">
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label class="form-label" for="nome">Nome</label>
-              <input
-                type="text"
-                class="form-control"
-                value="{{ $mezzo->nome }}"
-                disabled
-              />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="numero_telaio">
-                Numero di Telaio
-              </label>
-              <input
-                type="text"
-                class="form-control"
-                value="{{ $mezzo->numero_telaio }}"
-                disabled
-              />
-            </div>
-          </div>
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label class="form-label" for="tot_ore"> Ore Totali </label>
-              <input
-                type="number"
-                class="form-control"
-                value="{{ $mezzo->tot_ore }}"
-                disabled
-              />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="gomme_ant">
-                Gomme Anteriori
-              </label>
-              <input
-                type="text"
-                class="form-control"
-                @if ($mezzo->gomme_ant)
-                  value="{{ $mezzo->gommeAnt->nome }}"
-                @endif
-                disabled
-              />
-            </div>
-          </div>
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label class="form-label" for="gomme_post">
-                Gomme Posteriori
-              </label>
-              <input
-                type="text"
-                class="form-control"
-                @if ($mezzo->gomme_post)
-                  value="{{ $mezzo->gommePos->nome }}"
-                @endif
-                disabled
-              />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="filtro_aria_int">
-                Filtro Aria Interno
-              </label>
-              <input
-                type="text"
-                class="form-control"
-                value="{{ $mezzo->filtro_aria_int }}"
-                disabled
-              />
-            </div>
-          </div>
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label class="form-label" for="filtro_aria_ext">
-                Filtro Aria Esterno
-              </label>
-              <input
-                type="text"
-                class="form-control"
-                value="{{ $mezzo->filtro_aria_ext }}"
-                disabled
-              />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="filtro_olio"> Filtro Olio </label>
-              <input
-                type="text"
-                class="form-control"
-                value="{{ $mezzo->filtro_olio }}"
-                disabled
-              />
-            </div>
-          </div>
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label class="form-label" for="filtro_gasolio">
-                Filtro Gasolio
-              </label>
-              <input
-                type="text"
-                class="form-control"
-                value="{{ $mezzo->filtro_gasolio }}"
-                disabled
-              />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="filtro_servizi">
-                Filtro Servizi
-              </label>
-              <input
-                type="text"
-                class="form-control"
-                value="{{ $mezzo->filtro_servizi }}"
-                disabled
-              />
-            </div>
-          </div>
-          <div class="row">
-            <div class="col">
-              <a
-                href="{{ route("agraria.vehicle.edit", ["id" => $mezzo->id]) }}"
-                class="btn btn-warning"
-              >
-                Modifica
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
+      @include("agraria.mezzi.partials.anagrafica")
     </div>
     <div class="col-md-6">
       <div class="card card-mod mb-3">
@@ -212,6 +78,20 @@
                 aria-selected="false"
               >
                 Storico Manutenzioni
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button
+                class="nav-link"
+                id="storico-ore-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#storico-ore"
+                type="button"
+                role="tab"
+                aria-controls="storico-ore"
+                aria-selected="false"
+              >
+                Storico Ore
               </button>
             </li>
           </ul>
@@ -305,6 +185,54 @@
                     <tr>
                       <td colspan="7" class="text-center">
                         Nessuna manutenzione storica trovata.
+                      </td>
+                    </tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+            <div
+              class="tab-pane fade"
+              id="storico-ore"
+              role="tabpanel"
+              aria-labelledby="storico-ore-tab"
+            >
+              <table class="table table-hover table-bordered">
+                <thead class="table table-sm">
+                  <tr>
+                    <th scope="col">Data</th>
+                    <th scope="col">Contaore</th>
+                    <th scope="col">Ore lavorate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @forelse ($letture as $lettura)
+                    <tr>
+                      <td>{{ $lettura["data"]->format("d/m/Y") }}</td>
+                      @if ($lettura["tot_ore"] === null)
+                        <td colspan="2" class="text-muted">
+                          lettura non disponibile
+                        </td>
+                      @else
+                        <td>
+                          {{ number_format($lettura["tot_ore"], 0, ",", ".") }} ore
+                        </td>
+                        <td>
+                          @if ($lettura["ore_lavorate"] === null)
+                            <span class="text-muted">-</span>
+                          @elseif ($lettura["ore_lavorate"] < 0)
+                            {{ number_format($lettura["ore_lavorate"], 0, ",", ".") }}
+                            <span class="text-muted">(correzione)</span>
+                          @else
+                            {{ number_format($lettura["ore_lavorate"], 0, ",", ".") }}
+                          @endif
+                        </td>
+                      @endif
+                    </tr>
+                  @empty
+                    <tr>
+                      <td colspan="3" class="text-center">
+                        Nessuna lettura del contaore registrata.
                       </td>
                     </tr>
                   @endforelse

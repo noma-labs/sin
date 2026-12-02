@@ -11,7 +11,17 @@
       <div class="card-body">
         <dl class="row">
           <dt class="col-sm-3">Mezzo Agricolo</dt>
-          <dd class="col-sm-9">{{ $manutenzione->mezzo->nome ?? "-" }}</dd>
+          <dd class="col-sm-9">
+            @if ($manutenzione->mezzo)
+              <a
+                href="{{ route("agraria.vehicle.show", ["id" => $manutenzione->mezzo->id]) }}"
+              >
+                {{ $manutenzione->mezzo->nome }}
+              </a>
+            @else
+              -
+            @endif
+          </dd>
 
           <dt class="col-sm-3">Data</dt>
           <dd class="col-sm-9">{{ $manutenzione->data }}</dd>
@@ -48,6 +58,12 @@
             @endif
           </dd>
         </dl>
+        <a
+          href="{{ route("agraria.maintenanace.search.show") }}"
+          class="btn btn-outline-secondary mt-3"
+        >
+          Torna alle manutenzioni
+        </a>
         <a
           href="{{ route("agraria.maintenanace.edit", $manutenzione->id) }}"
           class="btn btn-secondary mt-3"

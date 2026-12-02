@@ -373,24 +373,6 @@ parameters:
 			path: app/Http/Agraria/Controllers/AgrariaController.php
 
 		-
-			message: '#^Call to an undefined static method App\\Agraria\\Models\\MezzoAgricolo\:\:orderBy\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/AgrariaController.php
-
-		-
-			message: '#^Call to an undefined static method App\\Agraria\\Models\\StoricoOre\:\:where\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/AgrariaController.php
-
-		-
-			message: '#^Method App\\Agraria\\Controllers\\AgrariaController\:\:controllaOre\(\) has parameter \$m with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Agraria/Controllers/AgrariaController.php
-
-		-
 			message: '#^Method App\\Agraria\\Controllers\\AgrariaController\:\:getProssimeManutenzioni\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -463,18 +445,6 @@ parameters:
 			path: app/Http/Agraria/Controllers/MaintenanceController.php
 
 		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\MezzoAgricolo\:\:\$filtro_aria_ext\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/MezziController.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\MezzoAgricolo\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/MezziController.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Http\\RedirectResponse\:\:withSuccess\(\)\.$#'
 			identifier: method.notFound
 			count: 2
@@ -493,15 +463,9 @@ parameters:
 			path: app/Http/Agraria/Controllers/MezziController.php
 
 		-
-			message: '#^Call to an undefined static method App\\Agraria\\Models\\MezzoAgricolo\:\:find\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 3
-			path: app/Http/Agraria/Controllers/MezziController.php
-
-		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 24
+			count: 22
 			path: app/Http/Agraria/Controllers/MezziController.php
 
 		-
@@ -511,32 +475,8 @@ parameters:
 			path: app/Http/Agraria/Controllers/MezziController.php
 
 		-
-			message: '#^Method App\\Agraria\\Controllers\\MezziController\:\:edit\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Agraria/Controllers/MezziController.php
-
-		-
-			message: '#^Method App\\Agraria\\Controllers\\MezziController\:\:edit\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Agraria/Controllers/MezziController.php
-
-		-
 			message: '#^Method App\\Agraria\\Controllers\\MezziController\:\:index\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: app/Http/Agraria/Controllers/MezziController.php
-
-		-
-			message: '#^Method App\\Agraria\\Controllers\\MezziController\:\:show\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Agraria/Controllers/MezziController.php
-
-		-
-			message: '#^Method App\\Agraria\\Controllers\\MezziController\:\:show\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
 			count: 1
 			path: app/Http/Agraria/Controllers/MezziController.php
 
@@ -549,12 +489,6 @@ parameters:
 		-
 			message: '#^Method App\\Agraria\\Controllers\\MezziController\:\:update\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: app/Http/Agraria/Controllers/MezziController.php
-
-		-
-			message: '#^Property App\\Agraria\\Models\\MezzoAgricolo\:\:\$tot_ore \(int\) does not accept string\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: app/Http/Agraria/Controllers/MezziController.php
 
@@ -625,94 +559,10 @@ parameters:
 			path: app/Http/Agraria/Controllers/SearchableMaintenanceController.php
 
 		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\MezzoAgricolo\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$data\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$mezzo_agricolo\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$ore\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Binary operation "\-" between mixed and int results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Http\\RedirectResponse\:\:withSuccess\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Call to an undefined static method App\\Agraria\\Models\\MezzoAgricolo\:\:orderBy\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Method App\\Agraria\\Controllers\\VehicleHourController\:\:create\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Method App\\Agraria\\Controllers\\VehicleHourController\:\:store\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Parameter \#1 \$provider of method Illuminate\\Http\\RedirectResponse\:\:withErrors\(\) expects array\|Illuminate\\Contracts\\Support\\MessageProvider\|string, Illuminate\\Support\\Collection\<int, string\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Property App\\Agraria\\Models\\MezzoAgricolo\:\:\$tot_ore \(int\) does not accept mixed\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Http/Agraria/Controllers/VehicleHourController.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$data\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Models/Manutenzione.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$mezzo_agricolo\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Models/Manutenzione.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\StoricoOre\:\:\$ore\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Models/Manutenzione.php
-
-		-
-			message: '#^Call to an undefined static method App\\Agraria\\Models\\MezzoAgricolo\:\:find\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Agraria/Models/Manutenzione.php
 
 		-
 			message: '#^Method App\\Agraria\\Models\\Manutenzione\:\:mezzo\(\) has no return type specified\.$#'
@@ -725,12 +575,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: app/Http/Agraria/Models/Manutenzione.php
-
-		-
-			message: '#^Access to an undefined property App\\Agraria\\Models\\MezzoAgricolo\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Agraria/Models/MezzoAgricolo.php
 
 		-
 			message: '#^Call to an undefined static method App\\Agraria\\Models\\Manutenzione\:\:whereHas\(\)\.$#'
@@ -759,12 +603,6 @@ parameters:
 		-
 			message: '#^Method App\\Agraria\\Models\\MezzoAgricolo\:\:scadenzaManutenzioni\(\) has no return type specified\.$#'
 			identifier: missingType.return
-			count: 1
-			path: app/Http/Agraria/Models/MezzoAgricolo.php
-
-		-
-			message: '#^PHPDoc tag @property has invalid value \(int i\$id\.\)\: Unexpected token "i", expected variable at offset 21 on line 2$#'
-			identifier: phpDoc.parseError
 			count: 1
 			path: app/Http/Agraria/Models/MezzoAgricolo.php
 

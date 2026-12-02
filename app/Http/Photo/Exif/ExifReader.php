@@ -143,6 +143,31 @@ final class ExifReader
         return $this;
     }
 
+    /**
+     * Extract only the given tags (like "File:ImageDataHash"): exiftool reads much less
+     * than with whole groups like -xmp:all.
+     *
+     * @param  array<int, string>  $tags
+     */
+    public function extractTags(array $tags): self
+    {
+        foreach ($tags as $tag) {
+            $this->additionalOptions[] = '-'.$tag;
+        }
+
+        return $this;
+    }
+
+    /**
+     * Skip the Composite tags that exiftool calculates from the other tags.
+     */
+    public function disableCompositeTags(): self
+    {
+        $this->additionalOptions[] = '-e';
+
+        return $this;
+    }
+
     public function extractIPTCInformation(?string $subtag = null): self
     {
         $this->additionalOptions[] = $subtag ? '-iptc:'.$subtag : '-iptc:all';
@@ -206,19 +231,19 @@ final class ExifReader
         echo $output;
     }
 
-    public function saveJSON(?string $fileName = null): string
+    /**
+     * Write the JSON into the given file and return its path. Keep the file outside the
+     * scanned folder, otherwise exiftool reads it as one more file.
+     */
+    public function saveJSON(string $targetFile): string
     {
-        // if not given, it use the name of the source file
-        $name = $fileName ?: pathinfo((string) $this->sourcePath, PATHINFO_FILENAME).'.json';
-
-        $fullName = $this->sourcePath.DIRECTORY_SEPARATOR.$name;
-        $this->exportToJSON($fullName);
+        $this->exportToJSON($targetFile);
 
         $command = $this->createExifToolCommand();
 
         $this->callExifTool($command);
 
-        return $fullName;
+        return $targetFile;
     }
 
     public function savePhpArray(): Collection
@@ -287,8 +312,8 @@ final class ExifReader
         $targetFile = $this->wrapWithDoubleQuotes($command['file']);
 
         return $exifTool.' '
-            .$optionsCommand.' '
-            .($targetFile);
+            .$optionsCommand.' -- '
+            .$targetFile;
     }
 
     private function getOptionsCommand(array $command): string

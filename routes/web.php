@@ -173,6 +173,7 @@ Route::prefix('nomadelfia')->group(function () {
     Route::get('people/{id}/avatar/volti', [PersonAvatarVoltiController::class, 'index'])->name('nomadelfia.person.avatar.volti');
     Route::post('people/{id}/avatar/volti', [PersonAvatarVoltiController::class, 'store'])->name('nomadelfia.person.avatar.volti.store');
     Route::get('people/{id}/avatar/volti/{photo}/{indice}', [PersonAvatarVoltiController::class, 'show'])->whereNumber(['photo', 'indice'])->name('nomadelfia.person.avatar.volto');
+    Route::get('people/{id}/avatar/foto/{photo}/anteprima', [PersonAvatarVoltiController::class, 'anteprimaFoto'])->whereNumber('photo')->name('nomadelfia.person.avatar.anteprima-foto');
     Route::get('people/{id}/avatar/foto/{photo}', [PersonAvatarVoltiController::class, 'riquadro'])->whereNumber('photo')->name('nomadelfia.person.avatar.riquadro');
     Route::post('people/{id}/avatar/foto/{photo}', [PersonAvatarVoltiController::class, 'storeRiquadro'])->whereNumber('photo')->name('nomadelfia.person.avatar.riquadro.store');
     Route::permanentRedirect('families', '/anagrafe/families');
@@ -382,6 +383,7 @@ Route::prefix('agraria')->middleware('auth')->group(function () {
     Route::put('/vechicle/edit/confirm', [MezziController::class, 'update'])->middleware('can:agraria.*')->name('agraria.vehicle.update');
     Route::get('/hour', [VehicleHourController::class, 'create'])->middleware('can:agraria.visualizza')->name('agraria.vehicle.hour.create');
     Route::post('/hour', [VehicleHourController::class, 'store'])->middleware('can:agraria.*')->name('agraria.vehicle.hour.store');
+    Route::put('/vechicle/{id}/hour', [VehicleHourController::class, 'update'])->middleware('can:agraria.*')->name('agraria.vehicle.hour.update');
 
     Route::get('/maintenance/search', [SearchableMaintenanceController::class, 'show'])->middleware('can:agraria.*')->name('agraria.maintenanace.search.show');
     Route::get('/maintenance', [MaintenanceController::class, 'create'])->middleware('can:agraria.*')->name('agraria.maintenanace.create');

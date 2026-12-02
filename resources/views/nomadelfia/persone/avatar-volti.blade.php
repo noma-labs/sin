@@ -24,17 +24,31 @@
           </a>
         @endif
         <h1 class="profile-name mb-1">
-          Scegli la foto di {{ $persona->nome }} {{ $persona->cognome }}
+          Scegli la foto di
+          <a
+            class="link-underline link-underline-opacity-0 link-underline-opacity-75-hover"
+            href="{{ route("nomadelfia.person.profile", $persona->id) }}"
+          >
+            {{ $persona->nome }} {{ $persona->cognome }}
+          </a>
         </h1>
-        <p class="text-body-secondary mb-0">Clicca un volto per usarlo come foto, oppure disegna il riquadro intorno a {{ $persona->nome }} su una delle sue foto.</p>
+        <p class="text-body-secondary mb-0">Clicca un volto per usarlo come foto, disegna il riquadro intorno a {{ $persona->nome }} su una delle sue foto, oppure carica una foto dal computer.</p>
+        @if ($persona->avatar?->photo_id)
+          <a
+            class="small"
+            href="{{ route("nomadelfia.person.avatar.riquadro", ["id" => $persona->id, "photo" => $persona->avatar->photo_id] + $parametriCoda) }}"
+          >
+            Cambia il ritaglio della foto attuale
+          </a>
+        @endif
       </div>
       @if ($inCoda)
         @if ($prossima !== null)
           <a
-            @class(["btn", "btn-primary" => $persona->avatar_path, "btn-outline-secondary" => ! $persona->avatar_path])
+            @class(["btn", "btn-primary" => $persona->avatar, "btn-outline-secondary" => ! $persona->avatar])
             href="{{ route("nomadelfia.person.avatar.volti", ["id" => $prossima, "coda" => 1]) }}"
           >
-            {{ $persona->avatar_path ? "Prossima persona" : "Salta" }} &rarr;
+            {{ $persona->avatar ? "Prossima persona" : "Salta" }} &rarr;
           </a>
         @else
           <a
@@ -47,32 +61,41 @@
       @endif
     </div>
 
-    @if ($persona->avatar_path)
-      <div class="avatar-attuale mb-4">
-        <img
-          src="{{ $persona->avatarUrl() }}"
-          alt="La foto attuale di {{ $persona->nome }} {{ $persona->cognome }}"
-          width="256"
-          height="256"
-        />
-        <div>
-          <h2 class="h5 mb-1">Foto attuale</h2>
-          <p class="text-body-secondary mb-0">
-            @if ($persona->avatar_aggiornato_il)
-              Salvata il
-              {{ $persona->avatar_aggiornato_il->format("d/m/Y") }} alle
-              {{ $persona->avatar_aggiornato_il->format("H:i") }}.
-            @endif
+    <form
+      class="avatar-carica mb-4"
+      method="POST"
+      action="{{ route("nomadelfia.person.avatar.store", $persona->id) }}"
+      enctype="multipart/form-data"
+    >
+      @csrf
+      @if ($inCoda)
+        <input type="hidden" name="coda" value="1" />
+      @endif
 
-            Se non va bene, scegli un altro volto o disegna il riquadro qui
-            sotto: la nuova foto prende il suo posto.
-          </p>
-        </div>
+      <div>
+        <h2 class="h5 mb-1">Carica una foto</h2>
+        <p class="text-body-secondary small mb-0">JPG, PNG o WEBP fino a 10 MB, ritagliata in un quadrato sul viso: se è una foto di gruppo, ritagliala prima.</p>
       </div>
+      <label class="btn btn-outline-primary mb-0" for="avatar">
+        Scegli dal computer&hellip;
+      </label>
+      <input
+        id="avatar"
+        type="file"
+        class="visually-hidden"
+        name="avatar"
+        accept="image/jpeg,image/png,image/webp"
+        required
+        onchange="this.form.requestSubmit()"
+      />
+    </form>
+
+    <h2 class="h5 mb-1" id="volti">Volti taggati ({{ $volti->total() }})</h2>
+    @if ($volti->isNotEmpty())
+      <p class="text-body-secondary small mb-3">Prima i volti abbastanza grandi per una foto nitida, poi i più piccoli, ognuno dalla foto più recente.</p>
     @endif
 
-    <h2 class="h5 mb-3">Volti taggati</h2>
-    @if ($volti === [])
+    @if ($volti->isEmpty())
       <div class="alert alert-light border">
         Nessun volto taggato con il nome FOTO di questa persona.
         @if ($fotoSenzaVolto->isNotEmpty())
@@ -138,10 +161,13 @@
           </div>
         @endforeach
       </div>
+      {{ $volti->fragment("volti")->links() }}
     @endif
 
     @if ($fotoSenzaVolto->isNotEmpty())
-      <h2 class="h5 mb-1">Altre foto</h2>
+      <h2 class="h5 mb-1 mt-4" id="altre">
+        Altre foto ({{ $fotoSenzaVolto->total() }})
+      </h2>
       <p class="text-body-secondary small mb-3">Foto di {{ $persona->nome }} senza il volto taggato: clicca una foto per disegnare il riquadro.</p>
       <div class="avatar-volti">
         @foreach ($fotoSenzaVolto as $foto)
@@ -150,7 +176,9 @@
             href="{{ route("nomadelfia.person.avatar.riquadro", ["id" => $persona->id, "photo" => $foto->id] + $parametriCoda) }}"
           >
             <img
-              src="{{ route("photos.preview", $foto->id) }}"
+              src="{{ route("nomadelfia.person.avatar.anteprima-foto", ["id" => $persona->id, "photo" => $foto->id]) }}"
+              width="160"
+              height="160"
               alt="Disegna il riquadro sulla foto {{ $foto->taken_at ? "del " . $foto->taken_at->format("d/m/Y") : "senza data" }}"
               loading="lazy"
             />
@@ -160,6 +188,7 @@
           </a>
         @endforeach
       </div>
+      {{ $fotoSenzaVolto->fragment("altre")->links() }}
     @endif
   </div>
 @endsection
