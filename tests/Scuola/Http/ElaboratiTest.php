@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Http\Scuola;
 
+use App\Anagrafe\Persona\Models\Persona;
 use App\Biblioteca\Models\Libro;
 use App\Scuola\Controllers\CoverImageController;
 use App\Scuola\Controllers\ElaboratiController;
 use App\Scuola\Controllers\ElaboratiMediaController;
+use App\Scuola\Controllers\ElaboratiStudentsController;
 use App\Scuola\Models\Elaborato;
 use App\Scuola\Models\Studente;
 use Faker\Factory as Faker;
@@ -109,7 +111,7 @@ it('searches the elaborati by the nome and cognome of their studenti', function 
     'by cognome and nome' => ['Rossi Mario'],
 ]);
 
-it('shows the avatar of the studenti of an elaborato, or their initials without one', function (): void {
+it('shows the studenti of an elaborato as tiles with their face, or their initials without one', function (): void {
     $conFoto = Studente::factory()->maschio()->conAvatar('persone/elio.jpg')->create([
         'nome' => 'Elio',
         'cognome' => 'Fumagalli',
@@ -135,7 +137,26 @@ it('shows the avatar of the studenti of an elaborato, or their initials without 
         ->assertSeeInOrder([
             'Studenti (2)',
             'src="'.e(route('nomadelfia.person.avatar', ['id' => $conFoto->id, 'v' => $conFoto->avatar->updated_at->getTimestamp()])).'"', 'Elio Fumagalli',
-            'persona-avatar persona-avatar-sm persona-avatar-f', 'GF', 'Gaia Fumagalli',
+            'persona-avatar persona-avatar-md persona-avatar-f', 'GF', 'Gaia Fumagalli',
+        ], false);
+});
+
+it('shows the coordinatori of an elaborato as tiles with their face, as the studenti', function (): void {
+    $coordinatore = Persona::factory()->maggiorenne()->femmina()->conAvatar('persone/irene.jpg')->create([
+        'nome' => 'Irene',
+        'cognome' => 'Coordinati',
+        'nominativo' => 'Irene Coordinati',
+    ]);
+    $elaborato = Elaborato::factory()->create();
+    $elaborato->coordinatori()->attach($coordinatore->id);
+
+    login();
+
+    $this->get(route('scuola.elaborati.show', $elaborato->id))
+        ->assertOk()
+        ->assertSeeInOrder([
+            'Coordinatori (1)',
+            'src="'.e(route('nomadelfia.person.avatar', ['id' => $coordinatore->id, 'v' => $coordinatore->avatar->updated_at->getTimestamp()])).'"', 'Irene Coordinati',
         ], false);
 });
 
@@ -537,4 +558,94 @@ it('return a flash error id dimension is wrong', function (): void {
         'dimensione' => '2323',
     ])->assertSessionHasErrors(['dimensione' => 'La dimesione `2323` non è valida. La dimensione deve essere nella forma LxH in millimetri. Per esempio: 210x297']);
 
+});
+
+it('updates only the details of an elaborato, keeping its studenti and coordinatori', function (): void {
+    $elaborato = Elaborato::factory()->create();
+    $studente = Studente::factory()->minorenne()->maschio()->create();
+    $coordinatore = Persona::factory()->maggiorenne()->maschio()->create();
+    $elaborato->studenti()->attach($studente->id);
+    $elaborato->coordinatori()->attach($coordinatore->id);
+    login();
+
+    $response = $this->put(route('scuola.elaborati.update', $elaborato->id), [
+        'titolo' => 'Erbario',
+        'anno_scolastico' => '2015/2016',
+        'classi' => ['1 media', '2 media'],
+        'dimensione' => 'A4',
+    ]);
+
+    $response->assertRedirectToRoute('scuola.elaborati.show', $elaborato->id);
+    expect($elaborato->refresh()->only(['titolo', 'anno_scolastico', 'classi', 'dimensione']))
+        ->toBe(['titolo' => 'Erbario', 'anno_scolastico' => '2015/2016', 'classi' => '1 media,2 media', 'dimensione' => '210x297']);
+    expect($elaborato->studenti()->pluck('id')->all())->toBe([$studente->id]);
+    expect($elaborato->coordinatori()->pluck('id')->all())->toBe([$coordinatore->id]);
+});
+
+it('opens the edit window again with what was typed when the details are not valid', function (): void {
+    $elaborato = Elaborato::factory()->create(['titolo' => 'Erbario']);
+    login();
+
+    $response = $this->from(route('scuola.elaborati.show', $elaborato->id))
+        ->followingRedirects()
+        ->put(route('scuola.elaborati.update', $elaborato->id), [
+            'titolo' => 'Erbario della Maremma',
+            'anno_scolastico' => '2015/2016',
+            'dimensione' => 'non una misura',
+        ]);
+
+    $response->assertOk()
+        ->assertSee('value="Erbario della Maremma"', false)
+        ->assertSee('[data-bs-target="#modal-modifica-elaborato"]', false);
+    expect($elaborato->refresh()->titolo)->toBe('Erbario');
+});
+
+it('replaces the coordinatori of an elaborato', function (): void {
+    $elaborato = Elaborato::factory()->create();
+    $vecchio = Persona::factory()->maggiorenne()->maschio()->create();
+    $nuovo = Persona::factory()->maggiorenne()->femmina()->create();
+    $elaborato->coordinatori()->attach($vecchio->id);
+    login();
+
+    $response = $this->put(route('scuola.elaborati.coordinators.update', $elaborato->id), ['coordinatori_ids' => [$nuovo->id]]);
+
+    $response->assertRedirectToRoute('scuola.elaborati.show', $elaborato->id);
+    expect($elaborato->coordinatori()->pluck('id')->all())->toBe([$nuovo->id]);
+});
+
+it('removes all the coordinatori of an elaborato when none is chosen', function (): void {
+    $elaborato = Elaborato::factory()->create();
+    $elaborato->coordinatori()->attach(Persona::factory()->maggiorenne()->maschio()->create()->id);
+    login();
+
+    $response = $this->put(route('scuola.elaborati.coordinators.update', $elaborato->id));
+
+    $response->assertRedirectToRoute('scuola.elaborati.show', $elaborato->id);
+    expect($elaborato->coordinatori()->count())->toBe(0);
+});
+
+it('sets the submitted students on an elaborato', function (): void {
+    $studente = Studente::factory()->minorenne()->maschio()->create();
+    $elaborato = Elaborato::factory()->create();
+
+    login();
+
+    $this->post(action([ElaboratiStudentsController::class, 'store'], $elaborato->id), [
+        'students' => [$studente->id],
+    ])->assertRedirectToRoute('scuola.elaborati.show', $elaborato->id);
+
+    expect($elaborato->studenti()->pluck('id')->all())->toBe([$studente->id]);
+});
+
+it('removes all the students of an elaborato when none is submitted', function (): void {
+    $studente = Studente::factory()->minorenne()->maschio()->create();
+    $elaborato = Elaborato::factory()->create();
+    $elaborato->studenti()->attach($studente->id);
+
+    login();
+
+    $this->post(action([ElaboratiStudentsController::class, 'store'], $elaborato->id))
+        ->assertRedirectToRoute('scuola.elaborati.show', $elaborato->id);
+
+    expect($elaborato->studenti()->count())->toBe(0);
 });

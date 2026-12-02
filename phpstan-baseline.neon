@@ -8114,12 +8114,6 @@ parameters:
 			path: app/Http/Scuola/Controllers/ElaboratiController.php
 
 		-
-			message: '#^Call to an undefined static method Illuminate\\Support\\Facades\\DB\:\:Transaction\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Scuola/Controllers/ElaboratiController.php
-
-		-
 			message: '#^Cannot call method toString\(\) on App\\Scuola\\DataTransferObjects\\Dimensione\|null\.$#'
 			identifier: method.nonObject
 			count: 3
@@ -8139,18 +8133,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Scuola\\Controllers\\ElaboratiController\:\:download\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Scuola/Controllers/ElaboratiController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ElaboratiController\:\:edit\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Scuola/Controllers/ElaboratiController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ElaboratiController\:\:edit\(\) has parameter \$id with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
 			path: app/Http/Scuola/Controllers/ElaboratiController.php
@@ -8280,48 +8262,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Http/Scuola/Controllers/ElaboratiMediaController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Http\\Request\:\:\$students\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Scuola/Controllers/ElaboratiStudentsController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Http\\RedirectResponse\:\:withSuccess\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Scuola/Controllers/ElaboratiStudentsController.php
-
-		-
-			message: '#^Call to an undefined static method App\\Scuola\\Models\\Elaborato\:\:findOrFail\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 2
-			path: app/Http/Scuola/Controllers/ElaboratiStudentsController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ElaboratiStudentsController\:\:create\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Scuola/Controllers/ElaboratiStudentsController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ElaboratiStudentsController\:\:create\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Scuola/Controllers/ElaboratiStudentsController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ElaboratiStudentsController\:\:store\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Scuola/Controllers/ElaboratiStudentsController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ElaboratiStudentsController\:\:store\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Scuola/Controllers/ElaboratiStudentsController.php
 
 		-
 			message: '#^Access to an undefined property App\\Scuola\\Models\\Anno\:\:\$responsabile\.$#'
@@ -9452,18 +9392,6 @@ parameters:
 			path: app/Http/Scuola/QueryBuilders/StudenteQueryBuilder.php
 
 		-
-			message: '#^Method App\\Scuola\\QueryBuilders\\StudenteQueryBuilder\:\:InAnnoScolastico\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Scuola/QueryBuilders/StudenteQueryBuilder.php
-
-		-
-			message: '#^Method App\\Scuola\\QueryBuilders\\StudenteQueryBuilder\:\:InAnnoScolastico\(\) has parameter \$anno with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Scuola/QueryBuilders/StudenteQueryBuilder.php
-
-		-
 			message: '#^Method App\\Scuola\\QueryBuilders\\StudenteQueryBuilder\:\:InAnnoScolasticoPerCiclo\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -9498,84 +9426,6 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: app/Livewire/EntrataPersona.php
-
-		-
-			message: '#^Access to an undefined property App\\Scuola\\Models\\Anno\:\:\$classi\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Access to an undefined property App\\Scuola\\Models\\Anno\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Call to an undefined static method App\\Scuola\\Models\\Anno\:\:select\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Call to an undefined static method App\\Scuola\\Models\\Studente\:\:InAnnoScolastico\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 4
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Method App\\Livewire\\FilterAlunno\:\:render\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Method App\\Livewire\\FilterAlunno\:\:toggleSelectAll\(\) has parameter \$value with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Method App\\Livewire\\FilterAlunno\:\:updatedSelectedCicloOption\(\) has parameter \$value with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Method App\\Livewire\\FilterAlunno\:\:updatedselectedClassiOption\(\) has parameter \$value with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Property App\\Livewire\\FilterAlunno\:\:\$anni has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Property App\\Livewire\\FilterAlunno\:\:\$options has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Property App\\Livewire\\FilterAlunno\:\:\$selectedCicloOption has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Property App\\Livewire\\FilterAlunno\:\:\$selectedClassiOption has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: app/Livewire/FilterAlunno.php
-
-		-
-			message: '#^Property App\\Livewire\\FilterAlunno\:\:\$students has no type specified\.$#'
-			identifier: missingType.property
-			count: 1
-			path: app/Livewire/FilterAlunno.php
 
 		-
 			message: '#^Method App\\Livewire\\PrenotazioneVeicoli\:\:mount\(\) has parameter \$dataArrivo with no type specified\.$#'

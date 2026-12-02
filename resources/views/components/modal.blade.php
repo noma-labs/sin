@@ -51,7 +51,7 @@
   aria-hidden="true"
 >
   <div
-    class="modal-dialog modal-dialog-centered @if(!empty($fullscreen) && $fullscreen) modal-fullscreen @endif"
+    class="modal-dialog modal-dialog-centered @if(!empty($fullscreen) && $fullscreen) modal-fullscreen @endif @if(!empty($size)) modal-{{ $size }} @endif @if(!empty($scrollable)) modal-dialog-scrollable @endif"
     role="document"
   >
     <div class="modal-content">
@@ -65,11 +65,9 @@
         ></button>
       </div>
       <div class="modal-body">{{ $body }}</div>
-      <div class="modal-footer">
-        @isset($footer)
-          {{ $footer }}
-        @endisset
-      </div>
+      @isset($footer)
+        <div class="modal-footer">{{ $footer }}</div>
+      @endisset
     </div>
   </div>
 </div>
