@@ -159,6 +159,17 @@ it('shows the coniugi and the figli in and out of the nucleo of a famiglia', fun
         ]);
 });
 
+it('shows the buttons to change and remove a figlio as icons named by their label', function (): void {
+    login();
+    $famiglia = Famiglia::factory()->create(['tipo' => TipoFamiglia::Coniugi]);
+    $famiglia->assegnaCapoFamiglia(Persona::factory()->maggiorenne()->maschio()->create());
+    $famiglia->assegnaFiglioNato(Persona::factory()->minorenne()->maschio()->create(['nominativo' => 'Figlio Con Azioni']));
+
+    $this->get(action([FamilyController::class, 'show'], $famiglia->id))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['Figlio Con Azioni', 'btn-icona', 'aria-label="Modifica"', 'btn-icona', 'aria-label="Rimuovi"'], false);
+});
+
 it('shows the componenti of a famiglia by nome and cognome with the nominativo only when it differs', function (): void {
     login();
     $famiglia = Famiglia::factory()->create(['tipo' => TipoFamiglia::Coniugi]);
@@ -182,7 +193,7 @@ it('shows the avatar of the componenti of a famiglia, or their initials without 
         ->assertSuccessful()
         ->assertSeeInOrder([
             '<img src="'.e($marito->avatarUrl()).'"', 'Ettore Valli',
-            'persona-avatar persona-avatar-sm persona-avatar-f', 'RS', 'Rita Sala',
+            'persona-avatar persona-avatar-md persona-avatar-f', 'RS', 'Rita Sala',
         ], false);
 });
 

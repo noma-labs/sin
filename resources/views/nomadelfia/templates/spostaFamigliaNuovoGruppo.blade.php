@@ -1,7 +1,7 @@
 <x-modal
   modal-title="Sposta in un nuovo gruppo familiare"
   :button-style="$buttonStyle ?? 'btn-warning my-2'"
-  button-title="Sposta"
+  :button-title="$buttonTitle ?? 'Sposta'"
 >
   <x-slot:body>
     <form

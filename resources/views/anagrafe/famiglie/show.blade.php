@@ -87,6 +87,9 @@
           <div class="d-flex flex-wrap gap-2">
             @include("nomadelfia.templates.aggiornaFamiglia", ["famiglia" => $famiglia, "buttonStyle" => "profile-btn"])
             @include("nomadelfia.templates.aggiungiComponente", ["famiglia" => $famiglia, "buttonStyle" => "btn-success"])
+            @if ($gruppoAttuale)
+              @include("nomadelfia.templates.spostaFamigliaNuovoGruppo", ["famiglia_id" => $famiglia->id, "componenti" => $componentiNelNucleo, "gruppo_id" => $gruppoAttuale->id, "buttonStyle" => "profile-btn", "buttonTitle" => "Sposta gruppo"])
+            @endif
             @if ($inNomadelfia)
               <x-modal
                 modal-title="Uscita famiglia dalla comunità"
@@ -127,7 +130,7 @@
     </header>
 
     <div class="row g-4">
-      <div class="col-lg-8 d-flex flex-column gap-4">
+      <div class="col-12 d-flex flex-column gap-4">
         <section aria-labelledby="titolo-genitori">
           <h2 id="titolo-genitori" class="h5 mb-3">
             {{ $isConiugi ? "Coniugi" : "Capofamiglia" }}
@@ -138,7 +141,7 @@
           @if ($genitori->isEmpty())
             <p class="text-body-secondary">Nessun capofamiglia</p>
           @else
-            <div class="albero-coppia albero-sposi famiglia-coppia">
+            <div class="albero-coppia famiglia-coppia">
               @php
                 $annoFamiglia = $famiglia->data_creazione ? Carbon::parse($famiglia->data_creazione)->year : null;
               @endphp
@@ -152,12 +155,8 @@
                   @include("anagrafe.persone.famiglia.partials.albero-anello", ["numero" => null, "anno" => $annoFamiglia, "casa" => false])
                 @endif
 
-                <div
-                  class="famiglia-coppia-membro d-flex align-items-start gap-2"
-                >
-                  <div class="flex-grow-1" style="min-width: 0">
-                    @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $componente, "ruolo" => $ruoloGenitore($componente), "indentato" => false, "fuoriNucleo" => $componente->pivot->stato !== "1"])
-                  </div>
+                <div class="famiglia-coppia-membro profile-persona">
+                  @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $componente, "ruolo" => $ruoloGenitore($componente), "indentato" => false, "fuoriNucleo" => $componente->pivot->stato !== "1"])
                   @can("popolazione.persona.modifica")
                     @include("nomadelfia.templates.aggiornaComponente", ["componente" => $componente, "famiglia" => $famiglia])
                   @endcan
@@ -180,62 +179,28 @@
                   {{ $gruppo["persone"]->count() }}
                 </span>
               </h2>
-              @forelse ($gruppo["persone"] as $componente)
-                <div class="d-flex align-items-start gap-2">
-                  <div class="flex-grow-1" style="min-width: 0">
-                    @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $componente, "ruolo" => $gruppo["ruolo"]($componente), "indentato" => false, "fuoriNucleo" => $componente->pivot->stato !== "1"])
-                  </div>
-                  @can("popolazione.persona.modifica")
-                    @include("nomadelfia.templates.aggiornaComponente", ["componente" => $componente, "famiglia" => $famiglia])
-                    @if (in_array($componente->pivot->posizione_famiglia, ["FIGLIO NATO", "FIGLIO ACCOLTO", "AGGREGATO"], true))
-                      @include("nomadelfia.templates.rimuoviFiglio", ["figlio" => $componente, "famiglia" => $famiglia])
-                    @endif
-                  @endcan
-                </div>
-              @empty
+              @if ($gruppo["persone"]->isEmpty())
                 <p class="text-body-secondary">{{ $gruppo["vuoto"] }}</p>
-              @endforelse
+              @else
+                <div class="profile-persone">
+                  @foreach ($gruppo["persone"] as $componente)
+                    <div class="profile-persona">
+                      @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $componente, "ruolo" => $gruppo["ruolo"]($componente), "indentato" => false, "fuoriNucleo" => $componente->pivot->stato !== "1"])
+                      @can("popolazione.persona.modifica")
+                        <div class="d-flex flex-wrap gap-1">
+                          @include("nomadelfia.templates.aggiornaComponente", ["componente" => $componente, "famiglia" => $famiglia])
+                          @if (in_array($componente->pivot->posizione_famiglia, ["FIGLIO NATO", "FIGLIO ACCOLTO", "AGGREGATO"], true))
+                            @include("nomadelfia.templates.rimuoviFiglio", ["figlio" => $componente, "famiglia" => $famiglia])
+                          @endif
+                        </div>
+                      @endcan
+                    </div>
+                  @endforeach
+                </div>
+              @endif
             </section>
           @endif
         @endforeach
-      </div>
-
-      <div class="col-lg-4 d-flex flex-column gap-4">
-        <section aria-labelledby="titolo-gruppo">
-          <h2 id="titolo-gruppo" class="h5 mb-3">Gruppo familiare</h2>
-          <dl class="profile-kv card mb-0">
-            <div class="profile-kv-row">
-              <dt>Attuale</dt>
-              <dd>
-                @if ($gruppoAttuale)
-                  @include("nomadelfia.templates.gruppo", ["id" => $gruppoAttuale->id, "nome" => $gruppoAttuale->nome])
-                  <small>dal {{ $gruppoAttuale->data_entrata_gruppo }}</small>
-                @else
-                  <span class="text-body-secondary">Nessun gruppo</span>
-                @endif
-              </dd>
-              <span>
-                @if ($gruppoAttuale)
-                  @can("popolazione.persona.modifica")
-                    @include("nomadelfia.templates.spostaFamigliaNuovoGruppo", ["famiglia_id" => $famiglia->id, "componenti" => $componentiNelNucleo, "gruppo_id" => $gruppoAttuale->id, "buttonStyle" => "btn-sm profile-btn"])
-                  @endcan
-                @endif
-              </span>
-            </div>
-            @foreach ($gruppiStorici as $gruppo)
-              <div class="profile-kv-row">
-                <dt>Precedente</dt>
-                <dd>
-                  @include("nomadelfia.templates.gruppo", ["id" => $gruppo->id, "nome" => $gruppo->nome])
-                  <small>
-                    {{ $gruppo->data_entrata_gruppo }} &ndash; {{ $gruppo->data_uscita_gruppo }}
-                  </small>
-                </dd>
-                <span></span>
-              </div>
-            @endforeach
-          </dl>
-        </section>
       </div>
     </div>
   </div>

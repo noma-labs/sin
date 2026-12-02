@@ -99,6 +99,50 @@ it('links the people of a photo to their photos by persona and to their profile 
         ->assertSee(route('photos.index', ['name' => 'SCONOSCIUTO']));
 });
 
+it('shows the people of a photo with their avatar, or the initials of the name in the photo without a persona', function (): void {
+    $persona = Persona::factory()->femmina()->conAvatar('persone/anna.jpg')->create();
+    $photo = Photo::factory()->create();
+    $photo->persone()->attach($persona->id, ['persona_nome' => 'ANNA V']);
+    DB::connection('db_foto')->table('photos_people')->insert(['photo_id' => $photo->id, 'persona_id' => null, 'persona_nome' => 'SCONOSCIUTO']);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['profile-person-foto', 'ANNA V', 'persona-avatar-n profile-person-foto', 'S', 'SCONOSCIUTO'], false)
+        ->assertSee('<img src="'.e($persona->avatarUrl()).'"', false);
+});
+
+it('shows the age of the people when the photo was taken, in months in their first year', function (): void {
+    $adulto = Persona::factory()->create(['data_nascita' => '2000-03-10']);
+    $neonato = Persona::factory()->create(['data_nascita' => '2012-01-15']);
+    $photo = Photo::factory()->create(['taken_at' => '2012-05-01 10:00:00']);
+    $photo->persone()->attach($adulto->id, ['persona_nome' => 'A ADULTO']);
+    $photo->persone()->attach($neonato->id, ['persona_nome' => 'B NEONATO']);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['A ADULTO', '12 anni', 'B NEONATO', '3 mesi']);
+});
+
+it('shows the initials in place of the avatar to who cannot see the persone', function (): void {
+    $persona = Persona::factory()->femmina()->conAvatar('persone/anna.jpg')->create(['nome' => 'Anna', 'cognome' => 'Verdi']);
+    $photo = Photo::factory()->create();
+    $photo->persone()->attach($persona->id, ['persona_nome' => 'ANNA V']);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    $photoOpe = User::query()->firstOrCreate(['username' => 'foto-senza-persone'], ['email' => 'foto-senza-persone@email.it', 'password' => 'secret', 'persona_id' => 0]);
+    $photoOpe->assignRole(Role::findByName('photo-ope'));
+    login($photoOpe);
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSee('persona-avatar-f profile-person-foto', false)
+        ->assertSee('AV')
+        ->assertDontSee($persona->avatarUrl(), false);
+});
+
 it('shows also the photos with the name of the persona in the file ALFA not yet linked to a persona', function (): void {
     $idAlfa = fake()->unique()->numberBetween(100000, 999999);
     $nomeNelleFoto = 'PERSONA '.$idAlfa;

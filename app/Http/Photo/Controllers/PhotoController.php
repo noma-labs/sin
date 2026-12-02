@@ -7,10 +7,12 @@ namespace App\Photo\Controllers;
 use App\Anagrafe\Persona\Models\Persona;
 use App\Photo\Models\Photo;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -93,10 +95,17 @@ final class PhotoController
             abort(404, 'File not found.');
         }
 
+        // the avatar of a persona is served only to who can see the persone: the others see the initials
         $people = DB::connection('db_foto')
             ->table('photos_people')
-            ->select('p.id', 'p.nome', 'p.cognome', 'p.data_nascita', 'p.data_decesso', 'photos_people.persona_nome')
+            ->select('p.id', 'p.nome', 'p.cognome', 'p.sesso', 'p.data_nascita', 'p.data_decesso', 'photos_people.persona_nome', 'photos_people.persona_nome as nominativo')
             ->leftJoin('db_nomadelfia.persone as p', 'p.id', '=', 'photos_people.persona_id')
+            ->when(
+                Gate::allows('popolazione.persona.visualizza'),
+                fn (Builder $query): Builder => $query
+                    ->leftJoin('db_nomadelfia.persone_avatar as pa', 'pa.persona_id', '=', 'p.id')
+                    ->addSelect('pa.avatar_path', 'pa.updated_at as avatar_aggiornato_il'),
+            )
             ->where('photos_people.photo_id', '=', $photo->id)
             ->orderby('photos_people.persona_nome')
             ->get();

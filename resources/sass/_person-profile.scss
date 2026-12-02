@@ -59,20 +59,15 @@
     vertical-align: -2px;
   }
 
-  // The capofamiglia and the moglie on the page of the famiglia, joined by the anello
-  .famiglia-coppia {
+  // The capofamiglia and the moglie on the page of the famiglia, joined by the anello, on the left (not centred as in the albero)
+  .albero-coppia.famiglia-coppia {
     --albero-anello: 2.75rem;
     --albero-spazio: 0.5rem;
     flex-wrap: wrap;
     justify-content: flex-start;
 
     > .famiglia-coppia-membro {
-      flex: 1 1 15rem;
-      min-width: 0;
-
-      .profile-person {
-        margin-bottom: 0;
-      }
+      flex: none;
     }
   }
   .profile-avatar {
@@ -605,52 +600,120 @@
   }
 
   // Family members
-  .profile-person {
+  // Family members as tiles, the face in a large square as in the people of a photo album
+  .profile-persone {
+    --profile-volto: 128px;
     display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.5rem 0.75rem;
-    margin-bottom: 0.4rem;
-    background: var(--bs-body-bg);
-    border: 1px solid var(--bs-border-color);
-    border-radius: 0.5rem;
-    color: var(--bs-body-color);
-    text-decoration: none;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1.25rem 1rem;
+    margin-bottom: 0.5rem;
+  }
 
-    &:hover {
-      border-color: $nomadelfia-azzurro;
+  // The people of a photo on the page of the photo: smaller tiles in a narrow column, scrolling in a group photo
+  &.foto-persone {
+    max-height: 26rem;
+    overflow-y: auto;
+
+    .profile-persone {
+      --profile-volto: 96px;
+      gap: 1rem 0.75rem;
+    }
+
+    .profile-person-foto {
+      font-size: 1.75rem;
     }
   }
 
-  // The figli indented under the coniuge
-  .profile-figli {
-    margin: 0 0 0.4rem 1.5rem;
+  .profile-persona {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    width: var(--profile-volto, 128px);
   }
 
-  .profile-person-indentato {
-    margin-left: 1.25rem;
+  .profile-person {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    width: var(--profile-volto, 128px);
+    color: var(--bs-body-color);
+    text-decoration: none;
+
+    &:hover .profile-person-foto,
+    &:focus-visible .profile-person-foto {
+      box-shadow:
+        0 0 0 2px var(--bs-body-bg),
+        0 0 0 4px $nomadelfia-azzurro;
+    }
+  }
+
+  .profile-person-foto {
+    width: var(--profile-volto, 128px);
+    height: var(--profile-volto, 128px);
+    border-radius: 14px;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.12),
+      0 4px 10px rgba(0, 0, 0, 0.1);
+    font-size: 2.5rem;
+    transition: box-shadow 0.15s;
+  }
+
+  .profile-person-nome {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .profile-person-dettagli {
+    margin-top: -0.25rem;
+    font-size: 0.75rem;
+    color: var(--bs-secondary-color);
   }
 
   .profile-person-fuori-nucleo {
-    background: var(--bs-tertiary-bg);
-    border-style: dashed;
-    opacity: 0.75;
+    opacity: 0.7;
+
+    .profile-person-foto {
+      filter: grayscale(0.6);
+    }
   }
 
-  // A missing parente to add (Aggiungi padre, Aggiungi parente), or one not registered
+  // A missing parente to add (Aggiungi padre, Aggiungi parente), or one not registered: a dashed tile
   .profile-person-aggiungi {
-    width: 100%;
+    width: var(--profile-volto, 128px);
+    height: var(--profile-volto, 128px);
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
     background: transparent;
     border: 1px dashed #adb5bd;
+    border-radius: 14px;
     color: var(--bs-secondary-color);
     font: inherit;
+    font-size: 0.875rem;
     font-weight: 600;
-    text-align: left;
+    line-height: 1.25;
+    text-align: center;
 
     &:hover,
     &:focus-visible {
       border-color: $nomadelfia-azzurro;
       color: $nomadelfia-blu;
+    }
+
+    .profile-person-avatar {
+      width: auto;
+      height: auto;
+      background: transparent;
+      font-size: 2rem;
+      font-weight: 300;
+      line-height: 1;
     }
   }
 
@@ -858,7 +921,7 @@
 
   .albero-famiglia-vicina {
     display: block;
-    margin: 0.15rem 0 0 1rem;
+    margin: 0.15rem 0 0;
     font-size: 0.8rem;
     color: var(--bs-secondary-color);
   }
@@ -1113,12 +1176,18 @@
   }
 
   .albero-figli-elenco {
+    --profile-volto: 7.5rem;
     display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1rem 0.75rem;
     max-height: 28rem;
     overflow-y: auto;
     padding: 0.5rem;
+
+    > div {
+      width: var(--profile-volto);
+    }
   }
 
   .albero-figli-azioni {

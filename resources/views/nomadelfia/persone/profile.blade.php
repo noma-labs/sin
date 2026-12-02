@@ -687,40 +687,42 @@
           </nav>
         @endif
 
-        @foreach (["padre" => $padre, "madre" => $madre] as $ruolo => $genitore)
-          @if ($genitore)
-            @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $genitore, "ruolo" => Illuminate\Support\Str::ucfirst($ruolo), "indentato" => false])
-          @elseif (isset($genitoriMancanti[$ruolo]))
-            @if ($modalGenitori)
-              <button
-                type="button"
-                class="profile-person profile-person-aggiungi"
-                data-bs-toggle="modal"
-                data-bs-target="#{{ $modalGenitori }}"
-              >
-                <span
-                  class="profile-person-avatar profile-person-piu"
-                  aria-hidden="true"
+        <div class="profile-persone">
+          @foreach (["padre" => $padre, "madre" => $madre] as $ruolo => $genitore)
+            @if ($genitore)
+              @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $genitore, "ruolo" => Illuminate\Support\Str::ucfirst($ruolo), "indentato" => false])
+            @elseif (isset($genitoriMancanti[$ruolo]))
+              @if ($modalGenitori)
+                <button
+                  type="button"
+                  class="profile-person profile-person-aggiungi"
+                  data-bs-toggle="modal"
+                  data-bs-target="#{{ $modalGenitori }}"
                 >
-                  +
-                </span>
-                Aggiungi {{ $ruolo }}
-              </button>
-            @else
-              <div
-                class="profile-person profile-person-aggiungi profile-person-vuoto"
-              >
-                <span
-                  class="profile-person-avatar profile-person-piu"
-                  aria-hidden="true"
+                  <span
+                    class="profile-person-avatar profile-person-piu"
+                    aria-hidden="true"
+                  >
+                    +
+                  </span>
+                  Aggiungi {{ $ruolo }}
+                </button>
+              @else
+                <div
+                  class="profile-person profile-person-aggiungi profile-person-vuoto"
                 >
-                  ?
-                </span>
-                {{ Illuminate\Support\Str::ucfirst($ruolo) }} non {{ $ruolo === "padre" ? "registrato" : "registrata" }}
-              </div>
+                  <span
+                    class="profile-person-avatar profile-person-piu"
+                    aria-hidden="true"
+                  >
+                    ?
+                  </span>
+                  {{ Illuminate\Support\Str::ucfirst($ruolo) }} non {{ $ruolo === "padre" ? "registrato" : "registrata" }}
+                </div>
+              @endif
             @endif
-          @endif
-        @endforeach
+          @endforeach
+        </div>
 
         @if ($unione || $coniuge || $figliNelNucleo->isNotEmpty() || $figliFuoriNucleo->isNotEmpty())
           <div
@@ -749,25 +751,23 @@
               @endforeach
             </nav>
           @endif
-          @if ($coniuge)
-            @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $coniuge, "ruolo" => $coniuge->isMaschio() ? "Marito" : "Moglie", "indentato" => false])
-          @endif
-
           @php
             $figli = $figliNelNucleo->concat($figliFuoriNucleo)->sortBy("data_nascita");
           @endphp
 
-          @if ($figli->isNotEmpty())
-            <div class="profile-figli">
-              @foreach ($figli as $figlio)
-                @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $figlio, "ruolo" => Illuminate\Support\Str::ucfirst(mb_strtolower($figlio->pivot->posizione_famiglia)), "indentato" => false, "fuoriNucleo" => $figlio->pivot->stato === "0"])
-              @endforeach
-            </div>
-          @endif
+          <div class="profile-persone">
+            @if ($coniuge)
+              @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $coniuge, "ruolo" => $coniuge->isMaschio() ? "Marito" : "Moglie", "indentato" => false])
+            @endif
 
-          @if ($puoModificare)
-            @include("nomadelfia.persone.partials.parentele-aggiungi", ["stileBottone" => "profile-person profile-person-aggiungi", "titoloBottone" => "Aggiungi parente", "conIcona" => true])
-          @endif
+            @foreach ($figli as $figlio)
+              @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $figlio, "ruolo" => Illuminate\Support\Str::ucfirst(mb_strtolower($figlio->pivot->posizione_famiglia)), "indentato" => false, "fuoriNucleo" => $figlio->pivot->stato === "0"])
+            @endforeach
+
+            @if ($puoModificare)
+              @include("nomadelfia.persone.partials.parentele-aggiungi", ["stileBottone" => "profile-person profile-person-aggiungi", "titoloBottone" => "Aggiungi parente", "conIcona" => true])
+            @endif
+          </div>
         @elseif ($famiglia && $famiglia->id !== $famigliaOrigine?->id)
           <h3 class="profile-parentele-titolo">Famiglia</h3>
           @include("nomadelfia.persone.partials.parentele-famiglia")
