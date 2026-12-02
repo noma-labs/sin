@@ -77,10 +77,62 @@ it('shows only the photos linked to the persona when filtered by persona', funct
     $response = get(route('photos.index', ['persona' => $persona->id]));
 
     $response->assertSuccessful()
-        ->assertSee('Foto di Anna Verdi')
+        ->assertSee('Anna Verdi')
         ->assertSee('href="'.route('photos.show', $conAnna->id).'"', false)
         ->assertDontSee('href="'.route('photos.show', $conMarianna->id).'"', false)
         ->assertSee(route('nomadelfia.person.profile', $persona->id));
+});
+
+it('shows the photos of a persona grouped by the day they were taken, the year alone when only the year is known', function (): void {
+    $persona = Persona::factory()->create();
+    $giorno = Photo::factory()->create(['taken_at' => '1975-06-14 10:00:00']);
+    $soloAnno = Photo::factory()->create(['taken_at' => '1962-01-01 00:00:00']);
+    $senzaData = Photo::factory()->create(['taken_at' => null]);
+    foreach ([$giorno, $soloAnno, $senzaData] as $photo) {
+        $photo->persone()->attach($persona->id, ['persona_nome' => 'ANNA V']);
+    }
+    login();
+
+    get(route('photos.index', ['persona' => $persona->id]))
+        ->assertSuccessful()
+        ->assertSeeInOrder([
+            'id="anno-1962"', '>1962</h2>', route('photos.show', $soloAnno->id),
+            'id="anno-1975"', 'Sab 14 giu 1975', route('photos.show', $giorno->id),
+            'id="anno-senza-data"', 'Senza data', route('photos.show', $senzaData->id),
+        ], false);
+});
+
+it('links each year of the photos of a persona to the page of its first photo', function (): void {
+    $persona = Persona::factory()->create();
+    $primaPagina = collect(range(1, 200))->map(fn (int $numero): int => DB::connection('db_foto')->table('photos')->insertGetId([
+        'sha' => fake()->unique()->sha1(), 'source_file' => "timeline/{$numero}.jpg", 'taken_at' => '1980-05-01 10:00:00',
+    ]));
+    $secondaPagina = Photo::factory()->create(['taken_at' => '1990-05-01 10:00:00']);
+    DB::connection('db_foto')->table('photos_people')->insert(
+        $primaPagina->push($secondaPagina->id)->map(fn (int $id): array => ['photo_id' => $id, 'persona_id' => $persona->id, 'persona_nome' => 'ANNA V'])->all(),
+    );
+    login();
+
+    get(route('photos.index', ['persona' => $persona->id]))
+        ->assertSuccessful()
+        ->assertSee('href="#anno-1980"', false)
+        ->assertSee('href="'.e(route('photos.index', ['persona' => $persona->id, 'page' => 2])).'#anno-1990"', false)
+        ->assertDontSee(route('photos.show', $secondaPagina->id));
+});
+
+it('shows the initials in place of the avatar on the photos of a persona to who cannot see the persone', function (): void {
+    $persona = Persona::factory()->femmina()->conAvatar('persone/anna.jpg')->create(['nome' => 'Anna', 'cognome' => 'Verdi']);
+    $photo = Photo::factory()->create();
+    $photo->persone()->attach($persona->id, ['persona_nome' => 'ANNA V']);
+    $photoOpe = User::query()->firstOrCreate(['username' => 'foto-senza-persone'], ['email' => 'foto-senza-persone@email.it', 'password' => 'secret', 'persona_id' => 0]);
+    $photoOpe->assignRole(Role::findByName('photo-ope'));
+    login($photoOpe);
+
+    get(route('photos.index', ['persona' => $persona->id]))
+        ->assertSuccessful()
+        ->assertSee('AV')
+        ->assertDontSee(e($persona->avatarUrl()), false)
+        ->assertDontSee(route('nomadelfia.person.profile', $persona->id));
 });
 
 it('links the people of a photo to their photos by persona and to their profile when they are linked to a persona', function (): void {
