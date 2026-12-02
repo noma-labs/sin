@@ -180,6 +180,12 @@
       border-right-color: $nomadelfia-azzurro;
       font-weight: 700;
     }
+
+    // a year the persona cannot be in the photos (before their birth, after their death, out of Nomadelfia): in red
+    &.foto-timeline-anno-avviso {
+      color: var(--bs-danger-text-emphasis);
+      border-right-color: var(--bs-danger);
+    }
   }
 
   .foto-timeline-anno-testo {
