@@ -23,7 +23,9 @@ return new class extends Migration
             ['nome' => '280/70 R16'],
         ];
 
-        DB::connection('db_agraria')->table('gomma')->insert($data);
+        // it ran twice in production: insert only the names that are missing
+        $gommeEsistenti = DB::connection('db_agraria')->table('gomma')->pluck('nome')->all();
+        DB::connection('db_agraria')->table('gomma')->insert(array_values(array_filter($data, fn (array $gomma): bool => ! in_array($gomma['nome'], $gommeEsistenti, true))));
 
         $manutention = [
             ['nome' => 'VERIFICA OLIO MOTORE', 'ore' => 10],
@@ -43,7 +45,8 @@ return new class extends Migration
             ['nome' => 'CAMBIO ACQUA RADIATORE', 'ore' => 1000],
             ['nome' => 'CAMBIO OLIO', 'ore' => 500],
         ];
-        DB::connection('db_agraria')->table('manutenzione_programmata')->insert($manutention);
+        $programmateEsistenti = DB::connection('db_agraria')->table('manutenzione_programmata')->pluck('nome')->all();
+        DB::connection('db_agraria')->table('manutenzione_programmata')->insert(array_values(array_filter($manutention, fn (array $programmata): bool => ! in_array($programmata['nome'], $programmateEsistenti, true))));
     }
 
     public function down(): void {}

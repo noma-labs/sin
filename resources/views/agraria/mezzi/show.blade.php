@@ -115,7 +115,11 @@
                   @foreach ($prossime as $k => $v)
                     <tr>
                       <td>{{ $k }}</td>
-                      @if ($v < 0)
+                      @if ($v === null)
+                        <td>
+                          <span class="badge bg-secondary">mai eseguita</span>
+                        </td>
+                      @elseif ($v < 0)
                         <td>
                           <span class="badge bg-danger">
                             {{ "scaduto da: " . abs($v) }}

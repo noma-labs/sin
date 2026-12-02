@@ -601,12 +601,6 @@ parameters:
 			path: app/Http/Agraria/Models/MezzoAgricolo.php
 
 		-
-			message: '#^Method App\\Agraria\\Models\\MezzoAgricolo\:\:scadenzaManutenzioni\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Agraria/Models/MezzoAgricolo.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Http\\Request\:\:\$data_creazione\.$#'
 			identifier: property.notFound
 			count: 1

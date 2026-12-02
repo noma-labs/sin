@@ -163,7 +163,7 @@ final class MezziController
 
     private function paginaMezzo(MezzoAgricolo $mezzo, bool $modifica): View
     {
-        $prossime = $mezzo->scadenzaManutenzioni()->sort();
+        $prossime = $mezzo->scadenzaManutenzioni()->sortBy(fn (?int $ore): int => $ore ?? PHP_INT_MAX);
         $historic = Manutenzione::with('programmate')
             ->where('mezzo_agricolo', $mezzo->id)
             ->orderBy('data', 'desc')

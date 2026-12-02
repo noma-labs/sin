@@ -57,7 +57,7 @@ final class AgrariaController
     {
         $res = collect([]);
         foreach ($mezzi as $m) {
-            $man = $m->scadenzaManutenzioni()->sort()->all();
+            $man = $m->scadenzaManutenzioni()->reject(fn (?int $ore): bool => $ore === null)->all();
             foreach ($man as $k => $v) {
                 $t = [
                     'id' => $m->id,

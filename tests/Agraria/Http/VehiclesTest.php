@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Agraria\Models\Manutenzione;
+use App\Agraria\Models\ManutenzioneProgrammata;
 use App\Agraria\Models\MezzoAgricolo;
 use App\Agraria\Models\StoricoOre;
 
@@ -152,4 +153,18 @@ it('keeps what was typed when the new vehicle is not valid', function (): void {
         ->assertSee('Il numero di telaio è richiesto')
         ->assertSee('value="TRATTORE BOZZA"', false)
         ->assertSee('value="300"', false);
+});
+
+it('shows the hours left of the recorded scheduled maintenances and the never recorded ones as never done, last', function (): void {
+    $mezzo = MezzoAgricolo::factory()->create(['tot_ore' => 1200]);
+    $eseguita = ManutenzioneProgrammata::query()->where('ore', 100)->orderBy('id')->firstOrFail();
+    $maiEseguita = ManutenzioneProgrammata::query()->where('ore', 100)->where('id', '!=', $eseguita->id)->orderBy('id')->firstOrFail();
+    Manutenzione::factory()->create(['mezzo_agricolo' => $mezzo->id, 'ore' => 1150])->programmate()->attach($eseguita->id);
+    login();
+
+    $response = $this->get(route('agraria.vehicle.show', ['id' => $mezzo->id]));
+
+    $response->assertOk()
+        ->assertSeeInOrder([$eseguita->nome, 'scade tra: 50', $maiEseguita->nome, 'mai eseguita'])
+        ->assertDontSee('scaduto da: 1100');
 });

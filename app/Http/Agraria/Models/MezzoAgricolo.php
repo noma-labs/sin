@@ -127,7 +127,13 @@ final class MezzoAgricolo extends Model
         });
     }
 
-    public function scadenzaManutenzioni()
+    /**
+     * The hours left before each scheduled maintenance is due, negative when it is late, keyed by its name:
+     * empty for a maintenance never recorded on the vehicle, whose deadline is unknown.
+     *
+     * @return Collection<string, int|null>
+     */
+    public function scadenzaManutenzioni(): Collection
     {
         $prog = ManutenzioneProgrammata::where('ore', '>', 10)->get();
         $scadenze = [];
@@ -140,7 +146,7 @@ final class MezzoAgricolo extends Model
                 ->first();
 
             if ($man === null) {
-                $scadenze[$p->nome] = $p->ore - $this->tot_ore;
+                $scadenze[$p->nome] = null;
             } else {
                 // it happens when there is a mistake and there is a maintanence with hour that are greater than the total hours of the vehicle.
                 if ($man->ore > $this->tot_ore) {
@@ -152,6 +158,7 @@ final class MezzoAgricolo extends Model
 
         }
 
+        /** @var Collection<string, int|null> */
         return collect($scadenze);
     }
 
