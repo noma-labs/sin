@@ -84,35 +84,60 @@
       @if ($people->isNotEmpty())
         <div class="card">
           <div class="card-header fw-semibold">Persone</div>
-          <div
-            class="card-body d-flex flex-wrap gap-1"
-            style="max-height: 200px; overflow-y: auto"
-          >
-            @foreach ($people as $person)
-              <span class="btn-group btn-group-sm">
-                <a
-                  href="{{ route("photos.index", $person->id !== null ? ["persona" => $person->id] : ["name" => $person->persona_nome]) }}"
-                  class="btn btn-outline-secondary"
-                >
-                  {{ $person->persona_nome }}
+          {{-- The people as tiles with their face, as in the parentele of the profile --}}
+          <div class="card-body person-profile foto-persone">
+            <div class="profile-persone mb-0">
+              @foreach ($people as $person)
+                @php
+                  // the age of the persona when the photo was taken: in months in the first year, none when a date is missing or the photo is before the birth
+                  $nascita = $person->data_nascita ? Carbon::parse($person->data_nascita) : null;
+                  $mesiNellaFoto = $nascita && $photo->taken_at && $photo->taken_at >= $nascita ? (int) $nascita->diffInMonths($photo->taken_at) : null;
+                  $etaNellaFoto = match (true) {
+                      $mesiNellaFoto === null => null,
+                      $mesiNellaFoto < 12 => $mesiNellaFoto === 1 ? "1 mese" : $mesiNellaFoto . " mesi",
+                      intdiv($mesiNellaFoto, 12) === 1 => "1 anno",
+                      default => intdiv($mesiNellaFoto, 12) . " anni",
+                  };
+                @endphp
+
+                <div class="profile-persona">
+                  <a
+                    class="profile-person"
+                    href="{{ route("photos.index", $person->id !== null ? ["persona" => $person->id] : ["name" => $person->persona_nome]) }}"
+                    title="Foto di {{ $person->persona_nome }}"
+                  >
+                    <x-persona-avatar
+                      :persona="$person"
+                      size="md"
+                      class="profile-person-foto"
+                    />
+                    <span class="profile-person-nome">
+                      {{ $person->persona_nome }}
+                    </span>
+                    @if ($person->id !== null)
+                      <span class="profile-person-dettagli">
+                        {{ Illuminate\Support\Str::title($person->nome) }} {{ Illuminate\Support\Str::title($person->cognome) }}
+                      </span>
+                    @endif
+                    @if ($etaNellaFoto)
+                      <span class="profile-person-dettagli">
+                        {{ $etaNellaFoto }}
+                      </span>
+                    @endif
+                  </a>
                   @if ($person->id !== null)
-                    ({{ Illuminate\Support\Str::title($person->nome) }}
-                    {{ Illuminate\Support\Str::title($person->cognome) }})
+                    @can("popolazione.persona.visualizza")
+                      <a
+                        class="small"
+                        href="{{ route("nomadelfia.person.profile", $person->id) }}"
+                      >
+                        Profilo
+                      </a>
+                    @endcan
                   @endif
-                </a>
-                @if ($person->id !== null)
-                  @can("popolazione.persona.visualizza")
-                    <a
-                      href="{{ route("nomadelfia.person.profile", $person->id) }}"
-                      class="btn btn-outline-secondary"
-                      title="Profilo"
-                    >
-                      Profilo
-                    </a>
-                  @endcan
-                @endif
-              </span>
-            @endforeach
+                </div>
+              @endforeach
+            </div>
           </div>
         </div>
       @endif

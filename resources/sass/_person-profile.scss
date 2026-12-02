@@ -610,6 +610,21 @@
     margin-bottom: 0.5rem;
   }
 
+  // The people of a photo on the page of the photo: smaller tiles in a narrow column, scrolling in a group photo
+  &.foto-persone {
+    max-height: 26rem;
+    overflow-y: auto;
+
+    .profile-persone {
+      --profile-volto: 96px;
+      gap: 1rem 0.75rem;
+    }
+
+    .profile-person-foto {
+      font-size: 1.75rem;
+    }
+  }
+
   .profile-persona {
     display: flex;
     flex-direction: column;
