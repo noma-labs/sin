@@ -1,0 +1,1 @@
+DROP INDEX idx_photos_people_persona_nome ON photos_people;

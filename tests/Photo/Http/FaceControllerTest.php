@@ -41,3 +41,16 @@ it('shows the people of the photos as faces with their avatar, or the initials o
         ->assertSee('<img src="'.e($persona->avatarUrl()).'"', false)
         ->assertSeeInOrder(['foto-volto-senza-persona', 'persona-avatar-n foto-volto-immagine', 'S', 'SCONOSCIUTO'.$suffix], false);
 });
+
+it('counts the photos of each person, the most photographed first', function (): void {
+    $suffix = fake()->unique()->bothify('??????');
+    $persona = Persona::factory()->create(['nome' => 'Anna', 'cognome' => 'Verdi'.$suffix]);
+    Photo::factory()->create()->persone()->attach($persona->id, ['persona_nome' => 'ANNA V']);
+    Photo::factory()->create()->persone()->attach($persona->id, ['persona_nome' => 'ANNA V']);
+    DB::connection('db_foto')->table('photos_people')->insert(['photo_id' => Photo::factory()->create()->id, 'persona_id' => null, 'persona_nome' => 'SCONOSCIUTO'.$suffix]);
+    login();
+
+    get(route('photos.face.index', ['search' => $suffix]))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['Anna Verdi'.$suffix.' – 2 foto', 'SCONOSCIUTO'.$suffix.' – 1 foto']);
+});

@@ -14,24 +14,32 @@ final class FaceController
     {
         $search = $request->string('search');
 
-        $query = DB::connection('db_foto')
+        // the photos of each name are counted on photos_people alone (from its index), then the persona and the avatar are
+        // joined to the counted names only, not to every row of photos_people
+        $nomiContati = DB::connection('db_foto')
             ->table('photos_people')
-            ->selectRaw('p.id, p.nome, p.cognome, p.sesso, photos_people.persona_nome as name, photos_people.persona_nome as nominativo, count(*) as count')
-            ->leftJoin('db_nomadelfia.persone as p', 'p.id', '=', 'photos_people.persona_id')
+            ->select('persona_id', 'persona_nome')
+            ->selectRaw('count(*) as count')
+            ->groupBy('persona_id', 'persona_nome');
+
+        $query = DB::connection('db_foto')
+            ->query()
+            ->fromSub($nomiContati, 'nomi')
+            ->select('p.id', 'p.nome', 'p.cognome', 'p.sesso', 'nomi.persona_nome as name', 'nomi.persona_nome as nominativo', 'nomi.count', 'pa.avatar_path', 'pa.updated_at as avatar_aggiornato_il')
+            ->leftJoin('db_nomadelfia.persone as p', 'p.id', '=', 'nomi.persona_id')
             ->leftJoin('db_nomadelfia.persone_avatar as pa', 'pa.persona_id', '=', 'p.id')
-            ->addSelect('pa.avatar_path', 'pa.updated_at as avatar_aggiornato_il')
-            ->groupBy('p.id', 'p.nome', 'p.cognome', 'p.sesso', 'photos_people.persona_nome', 'pa.avatar_path', 'pa.updated_at')
-            ->orderByDesc('count');
+            ->orderByDesc('nomi.count')
+            ->orderBy('nomi.persona_nome');
 
         if (! $search->isEmpty()) {
             $query->where(function ($q) use ($search) {
                 $pattern = '%'.addcslashes($search->trim()->toString(), '%_\\').'%';
-                $q->where('photos_people.persona_nome', 'like', $pattern)
+                $q->where('nomi.persona_nome', 'like', $pattern)
                     ->orWhere('p.nome', 'like', $pattern)
                     ->orWhere('p.cognome', 'like', $pattern);
             });
         }
-        $faces = $query->paginate(200);
+        $faces = $query->paginate(100);
 
         return view('photo.face.index', compact('faces'));
     }
