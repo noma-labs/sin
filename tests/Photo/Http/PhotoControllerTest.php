@@ -228,7 +228,7 @@ it('shows the years of the people of a photo and their periods in Nomadelfia, wa
         'C PRESENTE', 'n. 1970', '8 anni', 'Nomadelfia:', '1970–oggi',
     ]);
 
-    expect(substr_count((string) $response->getContent(), 'text-danger-emphasis'))->toBe(2);
+    expect(mb_substr_count((string) $response->getContent(), 'text-danger-emphasis'))->toBe(2);
 });
 
 it('does not show the periods in Nomadelfia of the people of a photo to who cannot see the persone', function (): void {
@@ -261,7 +261,7 @@ it('shows the years of a persona over their photos, in red the years of the phot
         ->assertSeeInOrder(['n. 1950', 'In Nomadelfia:', '1960–1975'])
         ->assertSeeHtmlInOrder(['aria-label="Anni delle foto"', 'href="#anno-1965"', 'foto-timeline-anno-avviso', 'href="#anno-1978"', '1978 · 1 foto · Non in Nomadelfia nel 1978']);
 
-    expect(substr_count((string) $response->getContent(), 'foto-timeline-anno-avviso'))->toBe(1);
+    expect(mb_substr_count((string) $response->getContent(), 'foto-timeline-anno-avviso'))->toBe(1);
 });
 
 it('draws the faces of the photo over it, joined to their person of the list to spotlight them on hover', function (): void {
