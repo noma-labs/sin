@@ -3,27 +3,63 @@
 @section("title", $elaborato->titolo)
 
 @section("content")
-  <div class="row g-3">
-    <div class="col-lg-4 d-flex flex-column gap-3">
+  {{-- As the page of a photo: the document on the left, the details on the right --}}
+  <div class="row mt-1 g-4">
+    <div class="col-md-8">
+      @if (empty($elaborato->file_path))
+        <div class="card">
+          <div class="card-header fw-semibold">Documento</div>
+          <div class="card-body">
+            <p class="text-body-secondary">Nessun file digitale caricato.</p>
+            <form
+              method="POST"
+              action="{{ route("scuola.elaborati.media.store", ["id" => $elaborato->id]) }}"
+              enctype="multipart/form-data"
+            >
+              @csrf
+              <div class="mb-3">
+                <label for="file" class="form-label">Scegli file</label>
+                <input
+                  type="file"
+                  id="file"
+                  name="file"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <button class="btn btn-success" type="submit">Carica</button>
+            </form>
+          </div>
+        </div>
+      @else
+        <iframe
+          src="{{ route("scuola.elaborati.preview", $elaborato->id) }}"
+          class="d-block w-100 border rounded"
+          style="height: 85vh"
+          title="Anteprima di {{ $elaborato->titolo }}"
+        ></iframe>
+      @endif
+    </div>
+
+    <div class="col-md-4 d-flex flex-column gap-3">
       <div class="card">
         <div
-          class="card-header d-flex justify-content-between align-items-center"
+          class="card-header fw-semibold d-flex justify-content-between align-items-center"
         >
-          <span>Scheda</span>
+          Elaborato
           <a
             href="{{ route("scuola.elaborati.edit", $elaborato->id) }}"
-            class="btn btn-warning btn-sm"
+            class="btn btn-sm btn-outline-secondary py-0"
           >
             Modifica
           </a>
         </div>
-        <div class="card-body">
-          <h1 class="h5 mb-3">{{ $elaborato->titolo }}</h1>
-          <div class="d-flex gap-3">
-            <div class="flex-shrink-0 text-center" style="width: 100px">
+        <div class="card-body pb-0">
+          <div class="d-flex gap-3 align-items-start">
+            <div class="flex-shrink-0 text-center" style="width: 80px">
               <img
                 src="{{ $elaborato->cover_image_path ? route("scuola.elaborati.cover.show", $elaborato->id) : asset("images/placeholder.svg") }}"
-                class="img-fluid mb-1"
+                class="img-fluid rounded mb-1"
                 alt="Copertina di {{ $elaborato->titolo }}"
               />
               <x-modal
@@ -69,49 +105,112 @@
                 </x-slot:footer>
               </x-modal>
             </div>
-            <dl class="flex-grow-1 mb-0">
-              @foreach ([
-                  "Collocazione" => $elaborato->collocazione,
-                  "Anno scolastico" => $elaborato->anno_scolastico,
-                  "Classi" => str_replace(",", ", ", (string) $elaborato->classi),
-                  "Dimensione" => $elaborato->dimensione,
-                  "Rilegatura" => $elaborato->rilegatura,
-                  "Autore" => $elaborato->autore,
-                ]
-                as $etichetta => $valore)
-                <dt class="small text-body-secondary fw-normal">
-                  {{ $etichetta }}
-                </dt>
-                <dd class="mb-2">{{ filled($valore) ? $valore : "—" }}</dd>
-              @endforeach
-
-              @if ($elaborato->libro_id)
-                @can("biblioteca.libro.prenota")
-                  <dt class="small text-body-secondary fw-normal">Libro</dt>
-                  <dd class="mb-0">
-                    <a href="{{ route("books.show", $elaborato->libro_id) }}">
-                      Vedi scheda
-                    </a>
-                  </dd>
-                @endcan
-              @endif
-            </dl>
+            <h1 class="h5 mb-0">{{ $elaborato->titolo }}</h1>
           </div>
-          <hr />
-          <div class="small text-body-secondary">Note</div>
-          <p class="mb-0">{{ filled($elaborato->note) ? $elaborato->note : "—" }}</p>
+        </div>
+        <div class="card-body p-0">
+          <dl class="row g-0 mb-0 px-3 py-2">
+            @foreach ([
+                "Collocazione" => $elaborato->collocazione,
+                "Anno scolastico" => $elaborato->anno_scolastico,
+                "Classi" => str_replace(",", ", ", (string) $elaborato->classi),
+                "Dimensione" => $elaborato->dimensione,
+                "Rilegatura" => $elaborato->rilegatura,
+                "Autore" => $elaborato->autore,
+                "Note" => $elaborato->note,
+              ]
+              as $etichetta => $valore)
+              <dt class="col-5 text-muted small py-1">{{ $etichetta }}</dt>
+              <dd class="col-7 py-1 mb-0">
+                {{ filled($valore) ? $valore : "—" }}
+              </dd>
+            @endforeach
+
+            @if ($elaborato->libro_id)
+              @can("biblioteca.libro.prenota")
+                <dt class="col-5 text-muted small py-1">Libro</dt>
+                <dd class="col-7 py-1 mb-0">
+                  <a href="{{ route("books.show", $elaborato->libro_id) }}">
+                    Vedi scheda
+                  </a>
+                </dd>
+              @endcan
+            @endif
+          </dl>
         </div>
       </div>
 
+      @if (! empty($elaborato->file_path))
+        <div class="card">
+          <div class="card-header fw-semibold">Documento</div>
+          <div class="card-body p-0">
+            <dl class="row g-0 mb-0 px-3 py-2">
+              <dt class="col-5 text-muted small py-1">Tipo</dt>
+              <dd class="col-7 py-1 mb-0">
+                <span class="text-break small">
+                  {{ $elaborato->file_mime_type ?: "—" }}
+                </span>
+              </dd>
+              <dt class="col-5 text-muted small py-1">Dimensione</dt>
+              <dd class="col-7 py-1 mb-0">
+                {{ $elaborato->file_size ? Illuminate\Support\Number::fileSize($elaborato->file_size) : "—" }}
+              </dd>
+            </dl>
+          </div>
+          <div class="card-footer d-flex flex-wrap gap-2">
+            <a
+              href="{{ route("scuola.elaborati.preview", $elaborato->id) }}"
+              class="btn btn-outline-primary btn-sm"
+              target="_blank"
+              rel="noopener"
+            >
+              Apri
+            </a>
+            <a
+              href="{{ route("scuola.elaborati.download", $elaborato->id) }}"
+              class="btn btn-primary btn-sm"
+            >
+              Scarica
+            </a>
+            <x-modal
+              modal-title="Elimina file"
+              button-title="Elimina"
+              button-style="btn-outline-danger btn-sm"
+            >
+              <x-slot:body>
+                <form
+                  method="POST"
+                  id="formEliminaFileElaborato{{ $elaborato->id }}"
+                  action="{{ route("scuola.elaborati.media.destroy", $elaborato->id) }}"
+                >
+                  @csrf
+                  @method("DELETE")
+                  <p>Vuoi davvero eliminare il file di
+                  <strong>{{ $elaborato->titolo }}</strong>
+                  ? Il file verrà rimosso dal disco e non potrà essere recuperato.</p>
+                </form>
+              </x-slot:body>
+              <x-slot:footer>
+                <button
+                  class="btn btn-danger btn-sm"
+                  form="formEliminaFileElaborato{{ $elaborato->id }}"
+                >
+                  Elimina
+                </button>
+              </x-slot:footer>
+            </x-modal>
+          </div>
+        </div>
+      @endif
+
       <div class="card">
         <div
-          class="card-header d-flex justify-content-between align-items-center"
+          class="card-header fw-semibold d-flex justify-content-between align-items-center"
         >
-          <span>Studenti ({{ $elaborato->studenti->count() }})</span>
+          Studenti ({{ $elaborato->studenti->count() }})
           <a
-            class="btn btn-primary btn-sm"
+            class="btn btn-sm btn-outline-secondary py-0"
             href="{{ route("scuola.elaborati.students.create", $elaborato->id) }}"
-            role="button"
           >
             Gestisci
           </a>
@@ -160,7 +259,7 @@
       </div>
 
       <div class="card">
-        <div class="card-header">
+        <div class="card-header fw-semibold">
           Coordinatori ({{ $elaborato->coordinatori->count() }})
         </div>
         <ul class="list-group list-group-flush">
@@ -174,95 +273,6 @@
             </li>
           @endforelse
         </ul>
-      </div>
-    </div>
-
-    <div class="col-lg-8">
-      <div class="card">
-        @if (empty($elaborato->file_path))
-          <div class="card-header">Documento</div>
-          <div class="card-body">
-            <p class="text-body-secondary">Nessun file digitale caricato.</p>
-            <form
-              method="POST"
-              action="{{ route("scuola.elaborati.media.store", ["id" => $elaborato->id]) }}"
-              enctype="multipart/form-data"
-            >
-              @csrf
-              <div class="mb-3">
-                <label for="file" class="form-label">Scegli file</label>
-                <input
-                  type="file"
-                  id="file"
-                  name="file"
-                  class="form-control"
-                  required
-                />
-              </div>
-              <button class="btn btn-success" type="submit">Carica</button>
-            </form>
-          </div>
-        @else
-          <div
-            class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"
-          >
-            <span>
-              Documento
-              <small class="text-body-secondary">
-                {{ collect([$elaborato->file_mime_type, $elaborato->file_size ? Illuminate\Support\Number::fileSize($elaborato->file_size) : null])->filter()->implode(" · ") }}
-              </small>
-            </span>
-            <span class="d-flex gap-2">
-              <a
-                href="{{ route("scuola.elaborati.preview", $elaborato->id) }}"
-                class="btn btn-outline-primary btn-sm"
-                target="_blank"
-                rel="noopener"
-              >
-                Apri
-              </a>
-              <a
-                href="{{ route("scuola.elaborati.download", $elaborato->id) }}"
-                class="btn btn-primary btn-sm"
-              >
-                Scarica
-              </a>
-              <x-modal
-                modal-title="Elimina file"
-                button-title="Elimina"
-                button-style="btn-outline-danger btn-sm"
-              >
-                <x-slot:body>
-                  <form
-                    method="POST"
-                    id="formEliminaFileElaborato{{ $elaborato->id }}"
-                    action="{{ route("scuola.elaborati.media.destroy", $elaborato->id) }}"
-                  >
-                    @csrf
-                    @method("DELETE")
-                    <p>Vuoi davvero eliminare il file di
-                    <strong>{{ $elaborato->titolo }}</strong>
-                    ? Il file verrà rimosso dal disco e non potrà essere recuperato.</p>
-                  </form>
-                </x-slot:body>
-                <x-slot:footer>
-                  <button
-                    class="btn btn-danger btn-sm"
-                    form="formEliminaFileElaborato{{ $elaborato->id }}"
-                  >
-                    Elimina
-                  </button>
-                </x-slot:footer>
-              </x-modal>
-            </span>
-          </div>
-          <iframe
-            src="{{ route("scuola.elaborati.preview", $elaborato->id) }}"
-            class="d-block w-100 border-0"
-            style="height: 85vh"
-            title="Anteprima di {{ $elaborato->titolo }}"
-          ></iframe>
-        @endif
       </div>
     </div>
   </div>
