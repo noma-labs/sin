@@ -9,6 +9,7 @@ use App\Biblioteca\Models\Libro;
 use App\Scuola\Controllers\CoverImageController;
 use App\Scuola\Controllers\ElaboratiController;
 use App\Scuola\Controllers\ElaboratiMediaController;
+use App\Scuola\Controllers\ElaboratiStudentsController;
 use App\Scuola\Models\Elaborato;
 use App\Scuola\Models\Studente;
 use Faker\Factory as Faker;
@@ -621,4 +622,30 @@ it('removes all the coordinatori of an elaborato when none is chosen', function 
 
     $response->assertRedirectToRoute('scuola.elaborati.show', $elaborato->id);
     expect($elaborato->coordinatori()->count())->toBe(0);
+});
+
+it('sets the submitted students on an elaborato', function (): void {
+    $studente = Studente::factory()->minorenne()->maschio()->create();
+    $elaborato = Elaborato::factory()->create();
+
+    login();
+
+    $this->post(action([ElaboratiStudentsController::class, 'store'], $elaborato->id), [
+        'students' => [$studente->id],
+    ])->assertRedirectToRoute('scuola.elaborati.show', $elaborato->id);
+
+    expect($elaborato->studenti()->pluck('id')->all())->toBe([$studente->id]);
+});
+
+it('removes all the students of an elaborato when none is submitted', function (): void {
+    $studente = Studente::factory()->minorenne()->maschio()->create();
+    $elaborato = Elaborato::factory()->create();
+    $elaborato->studenti()->attach($studente->id);
+
+    login();
+
+    $this->post(action([ElaboratiStudentsController::class, 'store'], $elaborato->id))
+        ->assertRedirectToRoute('scuola.elaborati.show', $elaborato->id);
+
+    expect($elaborato->studenti()->count())->toBe(0);
 });

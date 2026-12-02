@@ -298,7 +298,6 @@ Route::prefix('scuola')->middleware('auth')->group(function () {
     Route::put('elaborati/{id}', [ElaboratiController::class, 'update'])->name('scuola.elaborati.update');
     Route::get('elaborati/{id}/download', [ElaboratiController::class, 'download'])->name('scuola.elaborati.download');
     Route::get('elaborati/{id}/preview', [ElaboratiController::class, 'preview'])->name('scuola.elaborati.preview');
-    Route::get('elaborati/{id}/students', [ElaboratiStudentsController::class, 'create'])->name('scuola.elaborati.students.create');
     Route::post('elaborati/{id}/students', [ElaboratiStudentsController::class, 'store'])->name('scuola.elaborati.students.store');
     Route::put('elaborati/{id}/coordinators', [ElaboratiCoordinatorsController::class, 'update'])->name('scuola.elaborati.coordinators.update');
 
