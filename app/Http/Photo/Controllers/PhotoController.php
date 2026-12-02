@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Photo\Controllers;
 
 use App\Anagrafe\Persona\Models\Persona;
+use App\Photo\DataTransferObjects\AnniPersona;
 use App\Photo\Models\Photo;
 use App\Photo\Models\RegionInfoRegion;
 use Carbon\CarbonInterface;
@@ -122,8 +123,11 @@ final class PhotoController
 
         // each name of the photo gets a number, to join the person of the list to their face on the photo
         $numeriVolto = $people->map(fn (object $person): string => mb_strtolower((string) $person->persona_nome))->unique()->values()->flip();
-        $people->each(function (object $person) use ($numeriVolto): void {
+        // the years of each persona, to check the photo against them without opening their profile
+        $periodi = $this->periodiInNomadelfia($people->pluck('id')->filter()->values());
+        $people->each(function (object $person) use ($numeriVolto, $periodi): void {
             $person->volto = $numeriVolto[mb_strtolower((string) $person->persona_nome)];
+            $person->anni = $person->id === null ? null : AnniPersona::daDate($person->data_nascita, $person->data_decesso, $periodi?->get($person->id, []));
         });
         $volti = collect($photo->region_info->RegionList ?? [])
             ->filter(fn (RegionInfoRegion $region): bool => $region->Name !== '' && $region->Area !== [])
@@ -370,6 +374,33 @@ final class PhotoController
             'soggetto' => $soggetto,
             'nome' => $persona instanceof Persona ? Str::title($persona->nome).' '.Str::title($persona->cognome) : $nome,
             'contesto' => $persona instanceof Persona ? ['persona' => $persona->id] : ['name' => $nome],
+            'anniPersona' => $persona instanceof Persona
+                ? AnniPersona::daDate($persona->data_nascita, $persona->data_decesso, $this->periodiInNomadelfia(collect([$persona->id]))?->get($persona->id, []))
+                : null,
         ]);
+    }
+
+    /**
+     * The periods in Nomadelfia of the persone, by persona: only to who can see the persone, null to the others.
+     *
+     * @param  Collection<int, int>  $ids
+     * @return Collection<array-key, array<int, array{data_entrata: string, data_uscita: string|null}>>|null
+     */
+    private function periodiInNomadelfia(Collection $ids): ?Collection
+    {
+        if (! Gate::allows('popolazione.persona.visualizza')) {
+            return null;
+        }
+
+        return DB::connection('db_nomadelfia')
+            ->table('popolazione')
+            ->select('persona_id', 'data_entrata', 'data_uscita')
+            ->whereIn('persona_id', $ids)
+            ->get()
+            ->groupBy('persona_id')
+            ->map(fn (Collection $periodi): array => $periodi
+                ->map(fn (stdClass $periodo): array => ['data_entrata' => (string) $periodo->data_entrata, 'data_uscita' => $periodo->data_uscita === null ? null : (string) $periodo->data_uscita])
+                ->values()
+                ->all());
     }
 }

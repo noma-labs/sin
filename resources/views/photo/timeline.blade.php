@@ -35,6 +35,19 @@
               @if ($anniDatati->count() > 1) –{{ $anniDatati->last()["anno"] }}@endif
             @endif
           </p>
+          {{-- the years of the persona, to tell if the photos fit them without opening their profile --}}
+          @if ($anniPersona && ($anniPersona->vita() || $anniPersona->inNomadelfia() !== []))
+            <p class="foto-timeline-totale">
+              {{ $anniPersona->vita() }}
+              @if ($anniPersona->vita() && $anniPersona->inNomadelfia() !== [])
+                &middot;
+              @endif
+              @if ($anniPersona->inNomadelfia() !== [])
+                In Nomadelfia:
+                {{ implode(", ", $anniPersona->inNomadelfia()) }}
+              @endif
+            </p>
+          @endif
         </div>
         <a
           href="{{ route("photos.slideshow", request()->except("page")) }}"
@@ -94,13 +107,14 @@
       <nav class="foto-timeline-anni d-print-none" aria-label="Anni delle foto">
         @foreach ($anni as $anno)
           @php($ancora = "#anno-" . ($anno["anno"] ?? "senza-data"))
+          @php($avvisoAnno = $anniPersona?->avviso($anno["anno"] === null ? null : (int) $anno["anno"]))
           <a
-            class="foto-timeline-anno"
+            @class(["foto-timeline-anno", "foto-timeline-anno-avviso" => $avvisoAnno])
             href="{{ $anno["pagina"] === $photos->currentPage() ? $ancora : $photos->url($anno["pagina"]) . $ancora }}"
             style="--foto: {{ $anno["count"] }}"
             data-anno="{{ $anno["anno"] ?? "senza-data" }}"
-            data-etichetta="{{ $anno["anno"] ?? "Senza data" }} · {{ $anno["count"] }} foto"
-            aria-label="{{ $anno["anno"] ?? "Senza data" }}, {{ $anno["count"] }} foto"
+            data-etichetta="{{ $anno["anno"] ?? "Senza data" }} · {{ $anno["count"] }} foto{{ $avvisoAnno ? " · " . $avvisoAnno : "" }}"
+            aria-label="{{ $anno["anno"] ?? "Senza data" }}, {{ $anno["count"] }} foto{{ $avvisoAnno ? ", " . $avvisoAnno : "" }}"
           >
             <span
               class="foto-timeline-anno-testo"

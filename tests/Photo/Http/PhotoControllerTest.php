@@ -6,6 +6,7 @@ namespace Tests\Http\Nomadelfia;
 
 use App\Admin\Models\User;
 use App\Anagrafe\Persona\Models\Persona;
+use App\Nomadelfia\PopolazioneNomadelfia\Models\PopolazioneNomadelfia;
 use App\Photo\Controllers\PhotoController;
 use App\Photo\Models\Photo;
 use Illuminate\Support\Facades\DB;
@@ -203,6 +204,64 @@ it('shows the age of the people when the photo was taken, in months in their fir
     get(route('photos.show', $photo->id))
         ->assertSuccessful()
         ->assertSeeInOrder(['A ADULTO', '12 anni', 'B NEONATO', '3 mesi']);
+});
+
+it('shows the years of the people of a photo and their periods in Nomadelfia, warning when the photo is not of one of their years', function (): void {
+    $fuori = Persona::factory()->create(['data_nascita' => '1950-04-02', 'data_decesso' => '2010-08-30']);
+    PopolazioneNomadelfia::query()->insert([
+        ['persona_id' => $fuori->id, 'data_entrata' => '1960-01-15', 'data_uscita' => '1975-07-20'],
+        ['persona_id' => $fuori->id, 'data_entrata' => '1980-03-01', 'data_uscita' => null],
+    ]);
+    $nonNato = Persona::factory()->create(['data_nascita' => '1990-05-10', 'data_decesso' => null]);
+    $presente = Persona::factory()->create(['data_nascita' => '1970-01-01', 'data_decesso' => null]);
+    PopolazioneNomadelfia::query()->insert(['persona_id' => $presente->id, 'data_entrata' => '1970-01-01', 'data_uscita' => null]);
+    $photo = Photo::factory()->create(['taken_at' => '1978-01-01 00:00:00']);
+    $photo->persone()->attach($fuori->id, ['persona_nome' => 'A FUORI']);
+    $photo->persone()->attach($nonNato->id, ['persona_nome' => 'B NON NATO']);
+    $photo->persone()->attach($presente->id, ['persona_nome' => 'C PRESENTE']);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    $response = get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeInOrder([
+        'A FUORI', '1950–2010', '27 anni', 'Nomadelfia:', '1960–1975, 1980–2010', 'Non in Nomadelfia nel 1978',
+        'B NON NATO', 'n. 1990', 'Foto prima della nascita',
+        'C PRESENTE', 'n. 1970', '8 anni', 'Nomadelfia:', '1970–oggi',
+    ]);
+
+    expect(mb_substr_count((string) $response->getContent(), 'text-danger-emphasis'))->toBe(2);
+});
+
+it('does not show the periods in Nomadelfia of the people of a photo to who cannot see the persone', function (): void {
+    $persona = Persona::factory()->create(['data_nascita' => '1950-04-02', 'data_decesso' => null]);
+    PopolazioneNomadelfia::query()->insert(['persona_id' => $persona->id, 'data_entrata' => '1960-01-15', 'data_uscita' => '1975-07-20']);
+    $photo = Photo::factory()->create(['taken_at' => '1978-06-01 10:00:00']);
+    $photo->persone()->attach($persona->id, ['persona_nome' => 'ANNA V']);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    $photoOpe = User::query()->firstOrCreate(['username' => 'foto-senza-persone'], ['email' => 'foto-senza-persone@email.it', 'password' => 'secret', 'persona_id' => 0]);
+    $photoOpe->assignRole(Role::findByName('photo-ope'));
+    login($photoOpe);
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSee('n. 1950')
+        ->assertDontSee('1960–1975')
+        ->assertDontSee('Non in Nomadelfia');
+});
+
+it('shows the years of a persona over their photos, in red the years of the photos they cannot be in', function (): void {
+    $persona = Persona::factory()->create(['data_nascita' => '1950-04-02', 'data_decesso' => null]);
+    PopolazioneNomadelfia::query()->insert(['persona_id' => $persona->id, 'data_entrata' => '1960-01-15', 'data_uscita' => '1975-07-20']);
+    foreach (['1965-06-14 10:00:00', '1978-06-14 10:00:00'] as $scattata) {
+        Photo::factory()->create(['taken_at' => $scattata])->persone()->attach($persona->id, ['persona_nome' => 'ANNA V']);
+    }
+    login();
+
+    $response = get(route('photos.index', ['persona' => $persona->id]))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['n. 1950', 'In Nomadelfia:', '1960–1975'])
+        ->assertSeeHtmlInOrder(['aria-label="Anni delle foto"', 'href="#anno-1965"', 'foto-timeline-anno-avviso', 'href="#anno-1978"', '1978 · 1 foto · Non in Nomadelfia nel 1978']);
+
+    expect(mb_substr_count((string) $response->getContent(), 'foto-timeline-anno-avviso'))->toBe(1);
 });
 
 it('draws the faces of the photo over it, joined to their person of the list to spotlight them on hover', function (): void {
