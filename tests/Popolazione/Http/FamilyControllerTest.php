@@ -360,7 +360,7 @@ it('moves the capofamiglia out of the famiglia in which is a figlio', function (
         'capofamiglia' => $mamma->id,
     ])->assertSessionHasNoErrors();
 
-    expect($mamma->famigliaAttuale()->tipo)->toBe(TipoFamiglia::MammaNubile)
+    expect($mamma->famigliaAttuale()->tipo)->toBe(TipoFamiglia::MammaSingle)
         ->and($famigliaOrigine->figliAttuali()->count())->toBe(0);
 });
 
@@ -496,7 +496,7 @@ it('creates a famiglia of a capofamiglia who is minor or deceased to record the 
 })->with([
     'mamma di vocazione' => ['MAV', 'F'],
     'Nomadelfa mamma' => ['MAM', 'F'],
-    'mamma nubile' => ['MAN', 'F'],
+    'mamma single' => ['MAN', 'F'],
     'celibe di elezione' => ['CDE', 'M'],
 ])->with(['minor', 'deceased']);
 
@@ -519,7 +519,7 @@ it('records in the storico a capofamiglia who is already capofamiglia of another
 })->with([
     'mamma di vocazione' => ['MAV', 'F'],
     'Nomadelfa mamma' => ['MAM', 'F'],
-    'mamma nubile' => ['MAN', 'F'],
+    'mamma single' => ['MAN', 'F'],
     'celibe di elezione' => ['CDE', 'M'],
 ]);
 
@@ -533,7 +533,7 @@ it('refuses a man as mamma who cannot marry', function (string $tipo): void {
     ])->assertSessionHasErrors(['capofamiglia' => 'La mamma deve essere una donna.']);
 
     expect($uomo->famigliaAttuale())->toBeNull();
-})->with(['Nomadelfa mamma' => 'MAM', 'mamma nubile' => 'MAN']);
+})->with(['Nomadelfa mamma' => 'MAM', 'mamma single' => 'MAN']);
 
 it('creates the coniugi with a genitore who is minor or deceased to record the storico', function (string $genitore, string $stato): void {
     login();

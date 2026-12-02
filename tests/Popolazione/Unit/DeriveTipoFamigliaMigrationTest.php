@@ -100,13 +100,13 @@ it('sets coniugi for a sposata capofamiglia whose husband is not in the famiglia
 });
 
 it('keeps the tipo set by hand', function (): void {
-    $famiglia = Famiglia::factory()->create(['tipo' => TipoFamiglia::MammaNubile]);
+    $famiglia = Famiglia::factory()->create(['tipo' => TipoFamiglia::MammaSingle]);
     $famiglia->assegnaCapoFamiglia(Persona::factory()->maggiorenne()->maschio()->create());
     $famiglia->assegnaMoglie(Persona::factory()->maggiorenne()->femmina()->create());
 
     migrazioneTipoFamiglia()->up();
 
-    expect(Famiglia::findOrFail($famiglia->id)->tipo)->toBe(TipoFamiglia::MammaNubile);
+    expect(Famiglia::findOrFail($famiglia->id)->tipo)->toBe(TipoFamiglia::MammaSingle);
 });
 
 it('leaves without tipo and logs a famiglia with the capofamiglia alone and no stato', function (): void {
