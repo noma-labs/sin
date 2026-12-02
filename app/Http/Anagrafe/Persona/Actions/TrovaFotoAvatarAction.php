@@ -16,9 +16,10 @@ use RuntimeException;
 /**
  * Finds the photo of the archive an avatar was cut from, for the avatars chosen among the tagged faces before the photo
  * was recorded. It compares the avatar with each face of the persona as the page of the faces cut it and kept it on the
- * media_previews disk (Volto::anteprima), or cut again from the original when it is not there; the face found is cut
- * again from the original, to be sure the face kept still is that one. A box drawn by hand or an uploaded photo is not
- * found.
+ * media_previews disk (Volto::anteprima): a face chosen there was shown there, so it is kept. Only the face found is cut
+ * again from the original, to be sure the face kept still is that one: decoding an original from the disk takes seconds,
+ * so cutting every face of a persona tagged in hundreds of photos is only done when asked ($originali). A box drawn by
+ * hand or an uploaded photo is not found.
  *
  * @phpstan-type Esito array{esito: string, volto: Volto|null, differenza: float|null, riquadro: array{x: float, y: float, w: float, h: float}|null, nota: string}
  */
@@ -62,9 +63,10 @@ final readonly class TrovaFotoAvatarAction
     }
 
     /**
+     * @param  bool  $originali  whether to cut again from the original the faces not kept by the page of the faces (slow)
      * @return Esito
      */
-    public function cerca(Avatar $avatar, float $soglia = self::SOGLIA): array
+    public function cerca(Avatar $avatar, float $soglia = self::SOGLIA, bool $originali = false): array
     {
         $anteprime = Storage::disk('media_previews');
         $improntaAvatar = $anteprime->exists($avatar->avatar_path) ? $this->impronta((string) $anteprime->get($avatar->avatar_path)) : null;
@@ -74,10 +76,15 @@ final readonly class TrovaFotoAvatarAction
 
         /** @var list<array{volto: Volto, differenza: float, riquadro: array{x: float, y: float, w: float, h: float}|null}> $candidati */
         $candidati = [];
+        $nonInCache = 0;
         foreach ($this->voltiPersona->execute($avatar->persona) as $volto) {
             $riquadro = null;
             if ($anteprime->exists($volto->anteprima())) {
                 $jpeg = (string) $anteprime->get($volto->anteprima());
+            } elseif (! $originali) {
+                $nonInCache++;
+
+                continue;
             } else {
                 $ritaglio = $this->ritaglia($volto);
                 if ($ritaglio === null) {
@@ -92,12 +99,13 @@ final readonly class TrovaFotoAvatarAction
         }
         usort($candidati, fn (array $a, array $b): int => $a['differenza'] <=> $b['differenza']);
 
+        $altriVolti = $nonInCache > 0 ? " ({$nonInCache} volti non in cache: --originali per tagliarli dalle foto)" : '';
         $migliore = $candidati[0] ?? null;
         if ($migliore === null) {
-            return $this->esito(self::NON_TROVATA, nota: 'nessun volto taggato da confrontare');
+            return $this->esito(self::NON_TROVATA, nota: 'nessun volto da confrontare'.$altriVolti);
         }
         if ($migliore['differenza'] > $soglia) {
-            return $this->esito(self::NON_TROVATA, $migliore['volto'], $migliore['differenza'], nota: 'disegnata a mano o caricata?');
+            return $this->esito(self::NON_TROVATA, $migliore['volto'], $migliore['differenza'], nota: 'disegnata a mano o caricata?'.$altriVolti);
         }
         foreach ($candidati as $candidato) {
             if ($candidato['volto']->photoId !== $migliore['volto']->photoId && $candidato['differenza'] <= $soglia) {
