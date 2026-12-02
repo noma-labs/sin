@@ -156,7 +156,7 @@
                 @endif
 
                 <div class="famiglia-coppia-membro profile-persona">
-                  @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $componente, "ruolo" => $ruoloGenitore($componente), "indentato" => false, "fuoriNucleo" => $componente->pivot->stato !== "1"])
+                  @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $componente, "ruolo" => $ruoloGenitore($componente), "indentato" => false])
                   @can("popolazione.persona.modifica")
                     @include("nomadelfia.templates.aggiornaComponente", ["componente" => $componente, "famiglia" => $famiglia])
                   @endcan
@@ -185,7 +185,7 @@
                 <div class="profile-persone">
                   @foreach ($gruppo["persone"] as $componente)
                     <div class="profile-persona">
-                      @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $componente, "ruolo" => $gruppo["ruolo"]($componente), "indentato" => false, "fuoriNucleo" => $componente->pivot->stato !== "1"])
+                      @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $componente, "ruolo" => $gruppo["ruolo"]($componente), "indentato" => false])
                       @can("popolazione.persona.modifica")
                         <div class="d-flex flex-wrap gap-1">
                           @include("nomadelfia.templates.aggiornaComponente", ["componente" => $componente, "famiglia" => $famiglia])

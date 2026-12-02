@@ -4,7 +4,7 @@
 @endphp
 
 <a
-  class="profile-person @if ($fuoriNucleo ?? false) profile-person-fuori-nucleo @endif"
+  class="profile-person"
   href="{{ route("nomadelfia.person.profile", $componente->id) }}"
 >
   <x-persona-avatar

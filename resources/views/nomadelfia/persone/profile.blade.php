@@ -761,7 +761,7 @@
             @endif
 
             @foreach ($figli as $figlio)
-              @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $figlio, "ruolo" => Illuminate\Support\Str::ucfirst(mb_strtolower($figlio->pivot->posizione_famiglia)), "indentato" => false, "fuoriNucleo" => $figlio->pivot->stato === "0"])
+              @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $figlio, "ruolo" => Illuminate\Support\Str::ucfirst(mb_strtolower($figlio->pivot->posizione_famiglia)), "indentato" => false])
             @endforeach
 
             @if ($puoModificare)
