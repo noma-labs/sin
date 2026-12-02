@@ -51,7 +51,7 @@
           <a
             @class(["foto-volto-scheda", "foto-volto-senza-persona" => $face->id === null])
             href="{{ route("photos.index", $face->id !== null ? ["persona" => $face->id] : ["name" => $face->name]) }}"
-            title="{{ $nome }} – {{ $face->count }} foto"
+            title="{{ $nome }}"
           >
             <x-persona-avatar
               :persona="$face"
