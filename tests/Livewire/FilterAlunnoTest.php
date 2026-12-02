@@ -60,7 +60,7 @@ it('shows the students page of an elaborato whose anno scolastico has no anno', 
         ->assertOk();
 });
 
-it('keeps the students of an elaborato when none is submitted', function (): void {
+it('removes all the students of an elaborato when none is submitted', function (): void {
     $studente = Studente::factory()->minorenne()->maschio()->create();
     $elaborato = Elaborato::factory()->create();
     $elaborato->studenti()->attach($studente->id);
@@ -68,9 +68,9 @@ it('keeps the students of an elaborato when none is submitted', function (): voi
     login();
 
     $this->post(action([ElaboratiStudentsController::class, 'store'], $elaborato->id))
-        ->assertSessionHasErrors(['students' => 'Seleziona almeno uno studente.']);
+        ->assertRedirectToRoute('scuola.elaborati.show', $elaborato->id);
 
-    expect($elaborato->studenti()->pluck('id')->all())->toBe([$studente->id]);
+    expect($elaborato->studenti()->count())->toBe(0);
 });
 
 it('sets the submitted students on an elaborato', function (): void {

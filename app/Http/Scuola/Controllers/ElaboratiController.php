@@ -25,6 +25,27 @@ final class ElaboratiController
 
     private const DEFAULT_EDITORE = 'SCUOLA NOMADELFIA';
 
+    /**
+     * The classes an elaborato can be made by, offered in the edit window of the elaborato page.
+     *
+     * @var list<string>
+     */
+    private const CLASSI = ['personale', 'prescuola', 'medie', 'superiori', 'tutti i cicli', '1 elementare', '2 elementare', '3 elementare', '4 elementare', '5 elementare', '1 media', '2 media', '3 media', '1 superiore', '2 superiore', '3 superiore', '4 superiore', '5 superiore'];
+
+    /**
+     * @var list<string>
+     */
+    private const RILEGATURE = [
+        'Altro',
+        'Anelli',
+        'Brossura (Copertina Flessibile)',
+        'Cartonata (Copertina Rigida)',
+        'Filo Refe',
+        'Punto Metallico (Spillatura)',
+        'Spirale',
+        'Termica',
+    ];
+
     public function index(Request $request)
     {
         $order = $request->query('order') === 'collocazione' ? 'collocazione' : 'anno_scolastico';
@@ -41,7 +62,7 @@ final class ElaboratiController
 
         $query = Elaborato::query()
             ->leftjoin('archivio_biblioteca.libro', 'elaborati.libro_id', '=', 'libro.id')
-            ->select('elaborati.*', 'libro.autore')
+            ->select('elaborati.*')
             ->orderBy('elaborati.'.$order, $by)
             ->orderBy('elaborati.collocazione', 'desc');
         if (! $filterYear->isEmpty()) {
@@ -181,33 +202,13 @@ final class ElaboratiController
                 $studenti->leftJoin('persone_avatar', 'persone_avatar.persona_id', '=', 'persone.id')
                     ->addSelect('persone.*', 'persone_avatar.avatar_path', 'persone_avatar.updated_at as avatar_aggiornato_il');
             },
-            'coordinatori',
-        ])
-            ->leftjoin('archivio_biblioteca.libro', 'elaborati.libro_id', '=', 'libro.id')
-            ->select('elaborati.*', 'libro.autore')
-            ->where('elaborati.id', $id)
-            ->firstOrFail();
+            'coordinatori.avatar',
+        ])->findOrFail($id);
 
-        return view('scuola.elaborati.show', ['elaborato' => $elaborato]);
-    }
-
-    public function edit($id)
-    {
-        $elaborato = Elaborato::with('studenti', 'coordinatori')->findOrFail($id);
-
-        return view('scuola.elaborati.edit', [
+        return view('scuola.elaborati.show', [
             'elaborato' => $elaborato,
-            'classi' => ['personale', 'prescuola', 'medie', 'superiori', 'tutti i cicli', '1 elementare', '2 elementare', '3 elementare', '4 elementare', '5 elementare', '1 media', '2 media', '3 media', '1 superiore', '2 superiore', '3 superiore', '4 superiore', '5 superiore'],
-            'rilegature' => [
-                'Altro',
-                'Anelli',
-                'Brossura (Copertina Flessibile)',
-                'Cartonata (Copertina Rigida)',
-                'Filo Refe',
-                'Punto Metallico (Spillatura)',
-                'Spirale',
-                'Termica',
-            ],
+            'classi' => self::CLASSI,
+            'rilegature' => self::RILEGATURE,
         ]);
     }
 
@@ -233,24 +234,14 @@ final class ElaboratiController
         ]);
         $elaborato = Elaborato::findOrFail($id);
 
-        DB::Transaction(function () use ($request, $elaborato): void {
-            $dim = $request->input('dimensione') ? Dimensione::fromString($request->input('dimensione'))->toString() : null;
-
-            $elaborato->titolo = $request->input('titolo');
-            $elaborato->anno_scolastico = str(AnnoScolastico::fromString($request->input('anno_scolastico')));
-            $elaborato->note = $request->input('note');
-            $elaborato->dimensione = $dim;
-            $elaborato->rilegatura = $request->input('rilegatura');
-
-            $elaborato->classi = $request->filled('classi') ? implode(',', $request->input('classi')) : '';
-            $elaborato->save();
-
-            $alunni = $request->input('studenti_ids');
-            $elaborato->studenti()->sync($alunni);
-
-            $coordinatori = $request->input('coordinatori_ids');
-            $elaborato->coordinatori()->sync($coordinatori);
-        });
+        // only the details of the elaborato: the studenti and the coordinatori have their own windows
+        $elaborato->titolo = $request->input('titolo');
+        $elaborato->anno_scolastico = str(AnnoScolastico::fromString($request->input('anno_scolastico')));
+        $elaborato->note = $request->input('note');
+        $elaborato->dimensione = $request->input('dimensione') ? Dimensione::fromString($request->input('dimensione'))->toString() : null;
+        $elaborato->rilegatura = $request->input('rilegatura');
+        $elaborato->classi = $request->filled('classi') ? implode(',', $request->input('classi')) : '';
+        $elaborato->save();
 
         return to_route('scuola.elaborati.show', $elaborato->id)
             ->with('success', 'Elaborato aggiornato con successo.');

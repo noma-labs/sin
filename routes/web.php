@@ -102,6 +102,7 @@ use App\Scuola\Controllers\ClassiNoteController;
 use App\Scuola\Controllers\ClassiTipoController;
 use App\Scuola\Controllers\CoverImageController;
 use App\Scuola\Controllers\ElaboratiController;
+use App\Scuola\Controllers\ElaboratiCoordinatorsController;
 use App\Scuola\Controllers\ElaboratiMediaController;
 use App\Scuola\Controllers\ElaboratiStudentsController;
 use App\Scuola\Controllers\ScuolaController;
@@ -294,12 +295,12 @@ Route::prefix('scuola')->middleware('auth')->group(function () {
     Route::post('elaborati/{id}/upload', [ElaboratiMediaController::class, 'store'])->name('scuola.elaborati.media.store');
     Route::delete('elaborati/{id}/file', [ElaboratiMediaController::class, 'destroy'])->name('scuola.elaborati.media.destroy');
     Route::get('elaborati/{id}', [ElaboratiController::class, 'show'])->name('scuola.elaborati.show');
-    Route::get('elaborati/{id}/edit', [ElaboratiController::class, 'edit'])->name('scuola.elaborati.edit');
     Route::put('elaborati/{id}', [ElaboratiController::class, 'update'])->name('scuola.elaborati.update');
     Route::get('elaborati/{id}/download', [ElaboratiController::class, 'download'])->name('scuola.elaborati.download');
     Route::get('elaborati/{id}/preview', [ElaboratiController::class, 'preview'])->name('scuola.elaborati.preview');
     Route::get('elaborati/{id}/students', [ElaboratiStudentsController::class, 'create'])->name('scuola.elaborati.students.create');
     Route::post('elaborati/{id}/students', [ElaboratiStudentsController::class, 'store'])->name('scuola.elaborati.students.store');
+    Route::put('elaborati/{id}/coordinators', [ElaboratiCoordinatorsController::class, 'update'])->name('scuola.elaborati.coordinators.update');
 
     Route::post('elaborati/{id}/cover', [CoverImageController::class, 'store'])->name('scuola.elaborati.cover.store');
     Route::get('elaborati/{id}/cover-show', [CoverImageController::class, 'show'])->name('scuola.elaborati.cover.show');
