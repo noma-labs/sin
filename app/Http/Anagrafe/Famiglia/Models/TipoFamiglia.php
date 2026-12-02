@@ -12,7 +12,7 @@ enum TipoFamiglia: string
     case Coniugi = 'CON';
     case MammaDiVocazione = 'MAV';
     case NomadelfaMamma = 'MAM';
-    case MammaNubile = 'MAN';
+    case MammaSingle = 'MAN';
     case CelibeDiElezione = 'CDE';
 
     /**
@@ -20,7 +20,7 @@ enum TipoFamiglia: string
      */
     public static function mamme(): array
     {
-        return [self::MammaDiVocazione, self::NomadelfaMamma, self::MammaNubile];
+        return [self::MammaDiVocazione, self::NomadelfaMamma, self::MammaSingle];
     }
 
     /**
@@ -53,7 +53,7 @@ enum TipoFamiglia: string
             self::Coniugi => 'Coniugi',
             self::MammaDiVocazione => 'Mamma di vocazione',
             self::NomadelfaMamma => 'Nomadelfa mamma',
-            self::MammaNubile => 'Mamma nubile',
+            self::MammaSingle => 'Mamma single',
             self::CelibeDiElezione => 'Celibe di elezione',
         };
     }
@@ -64,7 +64,7 @@ enum TipoFamiglia: string
             self::Coniugi => 'Nata da un matrimonio',
             self::MammaDiVocazione => 'Una mamma che accoglie figli per vocazione',
             self::NomadelfaMamma => 'Una Nomadelfa che diventa mamma',
-            self::MammaNubile => 'Una mamma con i propri figli',
+            self::MammaSingle => 'Una mamma con i propri figli',
             self::CelibeDiElezione => 'Un uomo che sceglie il celibato e guida una famiglia',
         };
     }
@@ -78,7 +78,7 @@ enum TipoFamiglia: string
             self::Coniugi => 'Data matrimonio',
             self::MammaDiVocazione => 'Data inizio vocazione',
             self::NomadelfaMamma => 'Data inizio come Nomadelfa mamma',
-            self::MammaNubile => 'Data inizio famiglia',
+            self::MammaSingle => 'Data inizio famiglia',
             self::CelibeDiElezione => 'Data della scelta',
         };
     }

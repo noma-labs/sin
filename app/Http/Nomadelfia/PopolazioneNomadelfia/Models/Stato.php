@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  * A stato of a person that cannot be derived from the famiglia: sacerdote, separato,
  * and vedovo for a person whose coniuge is not in the anagrafe (see PersonaInNomadelfia::statoCivile()).
  * The stato civile (celibe, nubile, sposato, vedovo) is otherwise derived by PersonaInNomadelfia::statoCivile(),
- * sposato, mamma di vocazione, nomadelfa mamma, mamma nubile and celibe di elezione by the tipo of the famiglia the person heads (TipoFamiglia).
+ * sposato, mamma di vocazione, nomadelfa mamma, mamma single and celibe di elezione by the tipo of the famiglia the person heads (TipoFamiglia).
  *
  * @property string $stato
  * @property string $nome

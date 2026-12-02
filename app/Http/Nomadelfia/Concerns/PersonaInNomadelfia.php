@@ -171,7 +171,7 @@ trait PersonaInNomadelfia
     }
 
     /**
-     * The famiglia the person heads without a coniuge, as mamma di vocazione, nomadelfa mamma, mamma nubile or celibe di elezione: the active one first.
+     * The famiglia the person heads without a coniuge, as mamma di vocazione, nomadelfa mamma, mamma single or celibe di elezione: the active one first.
      */
     public function famigliaSenzaConiuge(): ?Famiglia
     {
