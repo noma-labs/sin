@@ -252,6 +252,23 @@ it('does not show a former wife as the spouse of a capofamiglia', function (): v
     expect(Str::after((string) $response->getContent(), 'Coniuge e figli'))->not->toContain('Moglie Uscita');
 });
 
+it('shows the deceased husband as the coniuge of the vedova, also when she heads the famiglia', function (string $posizioneVedova, string $cognomeMarito): void {
+    login();
+    $vedova = Persona::factory()->cinquantenne()->femmina()->create();
+    $famiglia = Famiglia::factory()->coniugi()->create();
+    $famiglia->assegnaComponente(Persona::factory()->maggiorenne()->maschio()->deceduta(Carbon::parse('2021-10-29'))->create(['nome' => 'Marito', 'cognome' => $cognomeMarito]), 'CAPO FAMIGLIA', stato: '0');
+    $famiglia->assegnaComponente($vedova, $posizioneVedova);
+
+    $response = $this->get(route('nomadelfia.person.profile', $vedova->id));
+
+    $response->assertSuccessful();
+    expect(Str::after((string) $response->getContent(), 'Coniuge e figli'))
+        ->toMatch("/Coniuge.*Marito {$cognomeMarito}.*Marito/s");
+})->with([
+    'moglie' => ['MOGLIE', 'Defunto'],
+    'capofamiglia' => ['CAPO FAMIGLIA', 'Scomparso'],
+]);
+
 it('shows the genitori first, then the coniuge and the figli', function (): void {
     login();
     $persona = Persona::factory()->nato(Carbon::parse('1970-05-01'))->maschio()->create();
