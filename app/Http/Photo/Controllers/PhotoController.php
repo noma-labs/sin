@@ -37,10 +37,12 @@ final class PhotoController
         $filterYear = $request->string('year');
         $filterPersonName = $request->string('name');
         $persona = $request->filled('persona') ? Persona::query()->findOrFail($request->integer('persona')) : null;
+        $isTimeline = $persona instanceof Persona || ! $filterPersonName->isEmpty();
 
+        // the timeline of a person starts from the newest photo, all the photos from the oldest: the undated last in both
         $q = $this->fotoDelSoggetto($persona, $filterPersonName->toString())
-            ->orderByRaw('ISNULL(taken_at), taken_at')
-            ->orderBy('id');
+            ->orderByRaw($isTimeline ? 'ISNULL(taken_at), taken_at DESC' : 'ISNULL(taken_at), taken_at')
+            ->orderBy('id', $isTimeline ? 'desc' : 'asc');
 
         if (! $filterYear->isEmpty()) {
             $q->whereRaw('YEAR(taken_at)= ?', [$filterYear]);
@@ -53,7 +55,7 @@ final class PhotoController
             ->orderByRaw('YEAR(taken_at)')
             ->get();
 
-        if ($persona instanceof Persona || ! $filterPersonName->isEmpty()) {
+        if ($isTimeline) {
             // filtered by a year, the timeline has only that year: its pages start from it
             $anniTimeline = $filterYear->isEmpty() ? $years : $years->where('year', $filterYear->toInteger())->values();
 
@@ -258,7 +260,7 @@ final class PhotoController
 
     /**
      * The photo before and the one after among the photos of the person, in the order of their timeline (from the
-     * oldest, the undated last, by id when taken at the same time), and where the photo is among them; null when the
+     * newest, the undated last, the highest id first when taken at the same time), and where the photo is among them; null when the
      * photo is not one of them.
      *
      * @return array{nome: string, precedente: int|null, successiva: int|null, posizione: int, totale: int, contesto: array<string, int|string>, timeline: string}|null
@@ -273,21 +275,21 @@ final class PhotoController
         $scattata = $photo->getRawOriginal('taken_at');
         $prima = $foto->clone()->where(function (EloquentBuilder $query) use ($scattata, $photo): void {
             if ($scattata === null) {
-                $query->whereNotNull('taken_at')->orWhere('id', '<', $photo->id);
-
-                return;
-            }
-            $query->where('taken_at', '<', $scattata)
-                ->orWhere(fn (EloquentBuilder $query) => $query->where('taken_at', $scattata)->where('id', '<', $photo->id));
-        });
-        $dopo = $foto->clone()->where(function (EloquentBuilder $query) use ($scattata, $photo): void {
-            if ($scattata === null) {
-                $query->whereNull('taken_at')->where('id', '>', $photo->id);
+                $query->whereNotNull('taken_at')->orWhere('id', '>', $photo->id);
 
                 return;
             }
             $query->where('taken_at', '>', $scattata)
-                ->orWhere(fn (EloquentBuilder $query) => $query->where('taken_at', $scattata)->where('id', '>', $photo->id))
+                ->orWhere(fn (EloquentBuilder $query) => $query->where('taken_at', $scattata)->where('id', '>', $photo->id));
+        });
+        $dopo = $foto->clone()->where(function (EloquentBuilder $query) use ($scattata, $photo): void {
+            if ($scattata === null) {
+                $query->whereNull('taken_at')->where('id', '<', $photo->id);
+
+                return;
+            }
+            $query->where('taken_at', '<', $scattata)
+                ->orWhere(fn (EloquentBuilder $query) => $query->where('taken_at', $scattata)->where('id', '<', $photo->id))
                 ->orWhereNull('taken_at');
         });
 
@@ -297,8 +299,8 @@ final class PhotoController
 
         return [
             'nome' => $persona instanceof Persona ? Str::title($persona->nome).' '.Str::title($persona->cognome) : $nome,
-            'precedente' => $this->idOppureNull($prima->orderByRaw('ISNULL(taken_at) DESC, taken_at DESC')->orderByDesc('id')->value('id')),
-            'successiva' => $this->idOppureNull($dopo->orderByRaw('ISNULL(taken_at), taken_at')->orderBy('id')->value('id')),
+            'precedente' => $this->idOppureNull($prima->orderByRaw('ISNULL(taken_at) DESC, taken_at')->orderBy('id')->value('id')),
+            'successiva' => $this->idOppureNull($dopo->orderByRaw('ISNULL(taken_at), taken_at DESC')->orderByDesc('id')->value('id')),
             'posizione' => $posizione,
             'totale' => $foto->clone()->count(),
             'contesto' => $contesto,
@@ -312,7 +314,7 @@ final class PhotoController
     }
 
     /**
-     * The photos of a person as a timeline: grouped by the day they were taken, from the oldest, with the years on the
+     * The photos of a person as a timeline: grouped by the day they were taken, from the newest, with the years on the
      * side to jump to. Each year knows the page of its first photo, so it can be reached also when it is on another page.
      *
      * @param  LengthAwarePaginator<int, Photo>  $photos
@@ -341,7 +343,7 @@ final class PhotoController
         // the undated photos are the last ones of the timeline (ISNULL(taken_at) in the order of the photos)
         $prima = 0;
         $anni = $years
-            ->sortBy(fn (stdClass $year): int => $year->year === null ? PHP_INT_MAX : (int) $year->year)
+            ->sortByDesc(fn (stdClass $year): int => $year->year === null ? PHP_INT_MIN : (int) $year->year)
             ->map(function (stdClass $year) use (&$prima, $photos): array {
                 $anno = [
                     'anno' => $year->year === null ? null : (string) $year->year,

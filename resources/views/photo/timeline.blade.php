@@ -31,8 +31,8 @@
             @php($anniDatati = $anni->whereNotNull("anno"))
             @if ($anniDatati->isNotEmpty())
               &middot;
-              {{ $anniDatati->first()["anno"] }}
-              @if ($anniDatati->count() > 1) –{{ $anniDatati->last()["anno"] }}@endif
+              {{ $anniDatati->last()["anno"] }}
+              @if ($anniDatati->count() > 1) –{{ $anniDatati->first()["anno"] }}@endif
             @endif
           </p>
           {{-- the years of the persona in Nomadelfia, to tell if the photos fit them without opening their profile --}}

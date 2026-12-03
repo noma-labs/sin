@@ -83,7 +83,7 @@ it('shows only the photos linked to the persona when filtered by persona', funct
         ->assertSee(route('nomadelfia.person.profile', $persona->id));
 });
 
-it('shows the photos of a persona grouped by the day they were taken, the year alone when only the year is known', function (): void {
+it('shows the photos of a persona grouped by the day they were taken from the newest, the year alone when only the year is known', function (): void {
     $persona = Persona::factory()->create();
     $giorno = Photo::factory()->create(['taken_at' => '1975-06-14 10:00:00']);
     $soloAnno = Photo::factory()->create(['taken_at' => '1962-01-01 00:00:00']);
@@ -94,8 +94,8 @@ it('shows the photos of a persona grouped by the day they were taken, the year a
     login();
 
     get(route('photos.index', ['persona' => $persona->id]))->assertSuccessful()->assertSeeHtmlInOrder([
-        'id="anno-1962"', '>1962</h2>', route('photos.show', $soloAnno->id),
         'id="anno-1975"', 'Sab 14 giu 1975', route('photos.show', $giorno->id),
+        'id="anno-1962"', '>1962</h2>', route('photos.show', $soloAnno->id),
         'id="anno-senza-data"', 'Senza data', route('photos.show', $senzaData->id),
     ]);
 });
@@ -103,15 +103,15 @@ it('shows the photos of a persona grouped by the day they were taken, the year a
 it('links each year of the photos of a persona to the page of its first photo', function (): void {
     $persona = Persona::factory()->create();
     $primaPagina = collect(range(1, 200))->map(fn (int $numero): int => DB::connection('db_foto')->table('photos')->insertGetId([
-        'sha' => fake()->unique()->sha1(), 'source_file' => "timeline/{$numero}.jpg", 'taken_at' => '1980-05-01 10:00:00',
+        'sha' => fake()->unique()->sha1(), 'source_file' => "timeline/{$numero}.jpg", 'taken_at' => '1990-05-01 10:00:00',
     ]));
-    $secondaPagina = Photo::factory()->create(['taken_at' => '1990-05-01 10:00:00']);
+    $secondaPagina = Photo::factory()->create(['taken_at' => '1980-05-01 10:00:00']);
     DB::connection('db_foto')->table('photos_people')->insert(
         $primaPagina->push($secondaPagina->id)->map(fn (int $id): array => ['photo_id' => $id, 'persona_id' => $persona->id, 'persona_nome' => 'ANNA V'])->all(),
     );
     login();
 
-    get(route('photos.index', ['persona' => $persona->id]))->assertSuccessful()->assertSeeHtml('href="#anno-1980"')->assertSeeHtml('href="'.e(route('photos.index', ['persona' => $persona->id, 'page' => 2])).'#anno-1990"')
+    get(route('photos.index', ['persona' => $persona->id]))->assertSuccessful()->assertSeeHtml('href="#anno-1990"')->assertSeeHtml('href="'.e(route('photos.index', ['persona' => $persona->id, 'page' => 2])).'#anno-1980"')
         ->assertDontSee(route('photos.show', $secondaPagina->id));
 });
 
@@ -128,7 +128,7 @@ it('shows the initials in place of the avatar on the photos of a persona to who 
         ->assertDontSee(route('nomadelfia.person.profile', $persona->id));
 });
 
-it('goes from a photo of a persona to the one before and after among their photos, the undated last', function (): void {
+it('goes from a photo of a persona to the one before and after among their photos, from the newest, the undated last', function (): void {
     $persona = Persona::factory()->create(['nome' => 'Anna', 'cognome' => 'Verdi']);
     $primo = Photo::factory()->create(['taken_at' => '1970-03-01 10:00:00']);
     $altraPersona = Photo::factory()->create(['taken_at' => '1975-03-01 10:00:00']);
@@ -143,12 +143,18 @@ it('goes from a photo of a persona to the one before and after among their photo
     login();
 
     get(route('photos.show', ['id' => $stessoGiorno[0]->id, 'persona' => $persona->id]))->assertSuccessful()->assertSeeHtml('href="'.e(route('photos.index', ['persona' => $persona->id])).'#foto-'.$stessoGiorno[0]->id.'"')->assertSeeHtmlInOrder([
-        'href="'.e(route('photos.show', ['id' => $primo->id, 'persona' => $persona->id])).'"',
-        '2 di 4',
         'href="'.e(route('photos.show', ['id' => $stessoGiorno[1]->id, 'persona' => $persona->id])).'"',
+        '2 di 4',
+        'href="'.e(route('photos.show', ['id' => $primo->id, 'persona' => $persona->id])).'"',
     ]);
 
-    get(route('photos.show', ['id' => $senzaData->id, 'persona' => $persona->id]))->assertSuccessful()->assertSeeHtml('href="'.e(route('photos.show', ['id' => $stessoGiorno[1]->id, 'persona' => $persona->id])).'"')->assertSee('4 di 4')->assertDontSeeHtml('rel="next"');
+    get(route('photos.show', ['id' => $primo->id, 'persona' => $persona->id]))->assertSuccessful()->assertSeeHtmlInOrder([
+        'href="'.e(route('photos.show', ['id' => $stessoGiorno[0]->id, 'persona' => $persona->id])).'"',
+        '3 di 4',
+        'href="'.e(route('photos.show', ['id' => $senzaData->id, 'persona' => $persona->id])).'"',
+    ]);
+
+    get(route('photos.show', ['id' => $senzaData->id, 'persona' => $persona->id]))->assertSuccessful()->assertSeeHtml('href="'.e(route('photos.show', ['id' => $primo->id, 'persona' => $persona->id])).'"')->assertSee('4 di 4')->assertDontSeeHtml('rel="next"');
 });
 
 it('does not go to the photos before and after when the photo is opened without a person, or is not one of theirs', function (): void {
@@ -279,7 +285,7 @@ it('shows the years in Nomadelfia of a persona over their photos, in red the yea
     $response = get(route('photos.index', ['persona' => $persona->id]))
         ->assertSuccessful()
         ->assertSeeInOrder(['In Nomadelfia:', '1960–1975'])
-        ->assertSeeHtmlInOrder(['aria-label="Anni delle foto"', 'href="#anno-1965"', 'foto-timeline-anno-avviso', 'href="#anno-1978"', '1978 · 1 foto · Non in Nomadelfia nel 1978']);
+        ->assertSeeHtmlInOrder(['aria-label="Anni delle foto"', 'foto-timeline-anno-avviso', 'href="#anno-1978"', '1978 · 1 foto · Non in Nomadelfia nel 1978', 'href="#anno-1965"']);
 
     expect(mb_substr_count((string) $response->getContent(), 'foto-timeline-anno-avviso'))->toBe(1);
 });
