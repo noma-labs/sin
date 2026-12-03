@@ -44,7 +44,9 @@ final class PersonProfileController
      * The parentele show one famiglia d'origine and one unione, both chosen in the query: the famiglia d'origine among
      * the famiglie of the persona as figlio (e.g. the famiglia of the birth and the one of the mamma di vocazione), the
      * last one by default as in the albero; the unione among the famiglie formed by the persona (e.g. a nomadelfa mamma
-     * who married afterwards), the famiglia attuale by default.
+     * who married afterwards), the famiglia attuale by default. The coniuge of a persona in the nucleo is the other
+     * capofamiglia or moglie in the nucleo or deceased: a deceased husband stays the coniuge of the vedova, also when she
+     * heads the famiglia as capofamiglia, while a moglie who left the nucleo alive is not.
      */
     #[Middleware('can:popolazione.persona.visualizza')]
     public function show(
@@ -68,7 +70,13 @@ final class PersonProfileController
         $unioneNelNucleo = $unione?->pivot->stato === '1';
 
         $coniuge = $unione
-            ? ($unioneNelNucleo ? $unione->componentiAttuali() : $unione->componenti())->wherePivot('posizione_famiglia', $posizioneUnione === 'CAPO FAMIGLIA' ? 'MOGLIE' : 'CAPO FAMIGLIA')->first()
+            ? $unione->componenti()
+                ->wherePivotIn('posizione_famiglia', ['CAPO FAMIGLIA', 'MOGLIE'])
+                ->whereKeyNot($persona->id)
+                ->when($unioneNelNucleo, fn ($query) => $query->where(
+                    fn ($query) => $query->where('famiglie_persone.stato', '1')->orWhereNotNull('persone.data_decesso')
+                ))
+                ->first()
             : null;
         $figliNelNucleo = $unione ? $unione->figliAttuali()->with('avatar')->get() : collect();
         $figliFuoriNucleo = $unione ? $unione->figli()->wherePivot('stato', '0')->with('avatar')->get() : collect();
