@@ -54,3 +54,22 @@ it('shows the most photographed people first', function (): void {
         ->assertSuccessful()
         ->assertSeeInOrder(['Anna Verdi'.$suffix, 'ALDO'.$suffix]);
 });
+
+it('shows only the persone without an avatar when asked, keeping the search', function (): void {
+    $suffix = fake()->unique()->bothify('??????');
+    $conAvatar = Persona::factory()->conAvatar('persone/anna.jpg')->create(['nome' => 'Anna', 'cognome' => 'Verdi'.$suffix]);
+    $senzaAvatar = Persona::factory()->create(['nome' => 'Bruno', 'cognome' => 'Neri'.$suffix]);
+    Photo::factory()->create()->persone()->attach($conAvatar->id, ['persona_nome' => 'ANNA V']);
+    Photo::factory()->create()->persone()->attach($senzaAvatar->id, ['persona_nome' => 'BRUNO N']);
+    DB::connection('db_foto')->table('photos_people')->insert(['photo_id' => Photo::factory()->create()->id, 'persona_id' => null, 'persona_nome' => 'SCONOSCIUTO'.$suffix]);
+    login();
+
+    get(route('photos.face.index', ['search' => $suffix, 'senza_avatar' => 1]))
+        ->assertSuccessful()
+        ->assertSee('(1)')
+        ->assertSee('Bruno Neri'.$suffix)
+        ->assertDontSee('Anna Verdi'.$suffix)
+        ->assertDontSee('SCONOSCIUTO'.$suffix)
+        ->assertSeeHtml('<input type="hidden" name="senza_avatar" value="1" />')
+        ->assertSeeHtml('href="'.e(route('photos.face.index', ['search' => $suffix])).'"');
+});
