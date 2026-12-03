@@ -26,7 +26,6 @@ final class TranscriptsImportDocxCommand extends Command
         $db = DB::connection('archivio_nomadelfia');
         $this->dropFullTextIndexIfExists($db);
         $db->statement('SET FOREIGN_KEY_CHECKS=0');
-        $db->table('recording_transcript_chunks')->truncate();
         $db->table('recording_transcripts')->truncate();
         $db->statement('SET FOREIGN_KEY_CHECKS=1');
         $this->dropFullTextIndexIfExists($db);

@@ -14,7 +14,7 @@ return [
     'default_for_images' => 'gemini',
     'default_for_audio' => 'openai',
     'default_for_transcription' => 'openai',
-    'default_for_embeddings' => 'transformers',
+    'default_for_embeddings' => 'openai',
     'default_for_reranking' => 'cohere',
 
     /*
@@ -37,17 +37,6 @@ return [
     */
 
     'providers' => [
-        'transformers' => [
-            'driver' => 'transformers',
-            'name' => 'transformers',
-            'models' => [
-                'embeddings' => [
-                    'default' => env('TRANSFORMERS_EMBEDDINGS_MODEL', 'Xenova/all-MiniLM-L6-v2'),
-                    'dimensions' => env('TRANSFORMERS_EMBEDDINGS_DIMENSIONS', 384),
-                ],
-            ],
-        ],
-
         'anthropic' => [
             'driver' => 'anthropic',
             'key' => env('ANTHROPIC_API_KEY'),
