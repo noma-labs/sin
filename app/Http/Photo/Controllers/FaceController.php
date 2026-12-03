@@ -13,6 +13,7 @@ final class FaceController
     public function index(Request $request): View
     {
         $search = $request->string('search');
+        $isSenzaAvatar = $request->boolean('senza_avatar');
 
         // the photos of each name are counted on photos_people alone (from its index), then the persona and the avatar are
         // joined to the counted names only, not to every row of photos_people
@@ -39,8 +40,12 @@ final class FaceController
                     ->orWhere('p.cognome', 'like', $pattern);
             });
         }
+        // the persone still to give an avatar: the names not joined to a persona cannot have one
+        if ($isSenzaAvatar) {
+            $query->whereNotNull('p.id')->whereNull('pa.persona_id');
+        }
         $faces = $query->paginate(100);
 
-        return view('photo.face.index', compact('faces'));
+        return view('photo.face.index', ['faces' => $faces, 'isSenzaAvatar' => $isSenzaAvatar]);
     }
 }
