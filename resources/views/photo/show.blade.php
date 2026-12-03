@@ -219,46 +219,56 @@
                       intdiv($mesiNellaFoto, 12) === 1 => "1 anno",
                       default => intdiv($mesiNellaFoto, 12) . " anni",
                   };
+                  // only the nome and cognome and the age on the tile, the nominativo on hover; ringed in red only who surely cannot be in the photo (not born or dead): out of Nomadelfia they can be in a photo taken outside
+                  $avviso = $person->anni?->avviso($photo->taken_at?->year);
                 @endphp
 
-                <div class="profile-persona" data-volto="{{ $person->volto }}">
+                <div
+                  @class(["profile-persona", "profile-persona-incongruente" => $avviso])
+                  data-volto="{{ $person->volto }}"
+                >
                   <a
                     class="profile-person"
                     href="{{ route("photos.index", $person->id !== null ? ["persona" => $person->id] : ["name" => $person->persona_nome]) }}"
-                    title="Foto di {{ $person->persona_nome }}"
+                    @if ($person->id !== null)
+                      title="{{ implode("\n", array_filter([$person->persona_nome, $avviso])) }}"
+                    @endif
                   >
                     <x-persona-avatar
                       :persona="$person"
                       size="md"
                       class="profile-person-foto"
                     />
-                    <span class="profile-person-nome">
-                      {{ $person->persona_nome }}
-                    </span>
-                    @if ($person->id !== null)
-                      <span class="profile-person-dettagli">
-                        {{ Illuminate\Support\Str::title($person->nome) }} {{ Illuminate\Support\Str::title($person->cognome) }}
+                    {{-- who cannot be in the photo: a warning sign on their face and the reason in place of the age --}}
+                    @if ($avviso)
+                      <span
+                        class="profile-person-avviso-segno"
+                        aria-hidden="true"
+                      >
+                        !
                       </span>
                     @endif
-                    {{-- the age and the years in Nomadelfia of the persona, to tell if they can be in the photo without opening their profile --}}
-                    @if ($etaNellaFoto)
+                    <span class="profile-person-nome">
+                      @if ($person->id !== null)
+                        {{ Illuminate\Support\Str::title($person->nome) }} {{ Illuminate\Support\Str::title($person->cognome) }}
+                      @else
+                        {{ $person->persona_nome }}
+                      @endif
+                    </span>
+                    @if ($etaNellaFoto && ! $avviso)
                       <span class="profile-person-dettagli">
                         {{ $etaNellaFoto }}
                       </span>
                     @endif
 
-                    @if ($person->anni && $person->anni->inNomadelfia() !== [])
-                      <span class="profile-person-dettagli">
-                        Nomadelfia: {{ implode(", ", $person->anni->inNomadelfia()) }}
+                    @if ($person->id !== null)
+                      <span class="visually-hidden">
+                        {{ $person->persona_nome }}
                       </span>
                     @endif
 
-                    @if ($avviso = $person->anni?->avviso($photo->taken_at?->year))
-                      <span
-                        class="profile-person-dettagli text-danger-emphasis fw-semibold"
-                      >
-                        {{ $avviso }}
-                      </span>
+                    @if ($avviso)
+                      <span class="profile-person-avviso">{{ $avviso }}</span>
                     @endif
                   </a>
                   @if ($person->id !== null)

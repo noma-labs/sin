@@ -634,6 +634,52 @@
     .profile-person-foto {
       font-size: 1.75rem;
     }
+
+    // A persona that cannot be in the photo (not born or dead that year): ringed in red, also on hover, with a warning
+    // sign on the face and the reason under the name
+    .profile-persona-incongruente .profile-person {
+      position: relative;
+
+      .profile-person-foto {
+        box-shadow:
+          0 0 0 2px var(--bs-body-bg),
+          0 0 0 4px var(--bs-danger);
+      }
+
+      &:hover .profile-person-foto,
+      &:focus-visible .profile-person-foto {
+        box-shadow:
+          0 0 0 2px var(--bs-body-bg),
+          0 0 0 4px var(--bs-danger),
+          0 0 0 8px rgba(var(--bs-danger-rgb), 0.25);
+      }
+    }
+
+    .profile-person-avviso-segno {
+      position: absolute;
+      top: -0.5rem;
+      left: calc(var(--profile-volto, 128px) - 1rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      border: 2px solid var(--bs-body-bg);
+      border-radius: 50%;
+      background: var(--bs-danger);
+      color: #fff;
+      font-size: 0.875rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .profile-person-avviso {
+      margin-top: -0.25rem;
+      color: var(--bs-danger-text-emphasis);
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
   }
 
   .profile-persona {

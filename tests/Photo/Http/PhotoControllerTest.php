@@ -11,6 +11,7 @@ use App\Photo\Controllers\PhotoController;
 use App\Photo\Models\Photo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
 use function Pest\Laravel\get;
@@ -206,29 +207,29 @@ it('shows the age of the people when the photo was taken, in months in their fir
         ->assertSeeInOrder(['A ADULTO', '12 anni', 'B NEONATO', '3 mesi']);
 });
 
-it('shows the age of the people of a photo and their periods in Nomadelfia, warning when the photo is not of one of their years', function (): void {
-    $fuori = Persona::factory()->create(['data_nascita' => '1950-04-02', 'data_decesso' => '2010-08-30']);
-    PopolazioneNomadelfia::query()->insert([
-        ['persona_id' => $fuori->id, 'data_entrata' => '1960-01-15', 'data_uscita' => '1975-07-20'],
-        ['persona_id' => $fuori->id, 'data_entrata' => '1980-03-01', 'data_uscita' => null],
-    ]);
+it('shows the nome, cognome and age of the people of a photo, the nominativo on hover, in red with the reason only who was not born or dead', function (): void {
+    $fuori = Persona::factory()->create(['nome' => 'MARIO', 'cognome' => fake()->unique()->lastName(), 'data_nascita' => '1950-04-02', 'data_decesso' => null]);
+    PopolazioneNomadelfia::query()->insert(['persona_id' => $fuori->id, 'data_entrata' => '1960-01-15', 'data_uscita' => '1975-07-20']);
     $nonNato = Persona::factory()->create(['data_nascita' => '1990-05-10', 'data_decesso' => null]);
-    $presente = Persona::factory()->create(['data_nascita' => '1970-01-01', 'data_decesso' => null]);
-    PopolazioneNomadelfia::query()->insert(['persona_id' => $presente->id, 'data_entrata' => '1970-01-01', 'data_uscita' => null]);
+    $morto = Persona::factory()->create(['data_nascita' => '1900-05-10', 'data_decesso' => '1970-02-01']);
     $photo = Photo::factory()->create(['taken_at' => '1978-01-01 00:00:00']);
     $photo->persone()->attach($fuori->id, ['persona_nome' => 'A FUORI']);
     $photo->persone()->attach($nonNato->id, ['persona_nome' => 'B NON NATO']);
-    $photo->persone()->attach($presente->id, ['persona_nome' => 'C PRESENTE']);
+    $photo->persone()->attach($morto->id, ['persona_nome' => 'C MORTO']);
     Storage::fake('photos')->put($photo->source_file, 'image');
     login();
 
-    $response = get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeInOrder([
-        'A FUORI', '27 anni', 'Nomadelfia:', '1960–1975, 1980–2010', 'Non in Nomadelfia nel 1978',
-        'B NON NATO', 'Foto prima della nascita',
-        'C PRESENTE', '8 anni', 'Nomadelfia:', '1970–oggi',
-    ]);
+    $response = get(route('photos.show', $photo->id))->assertSuccessful()
+        ->assertSeeHtml('title="A FUORI"')
+        ->assertSeeHtml('title="B NON NATO'."\n".'Foto prima della nascita"')
+        ->assertSeeInOrder(['Mario '.Str::title($fuori->cognome), '27 anni', 'Foto prima della nascita', 'Foto dopo il decesso'])
+        ->assertDontSee('Nomadelfia:')
+        ->assertDontSee('Non in Nomadelfia');
 
-    expect(mb_substr_count((string) $response->getContent(), 'text-danger-emphasis'))->toBe(2);
+    $html = (string) $response->getContent();
+    expect(mb_substr_count($html, 'profile-person-dettagli'))->toBe(1)
+        ->and(mb_substr_count($html, 'profile-persona-incongruente'))->toBe(2)
+        ->and(mb_substr_count($html, 'profile-person-avviso-segno'))->toBe(2);
 });
 
 it('does not show the periods in Nomadelfia of the people of a photo to who cannot see the persone', function (): void {
@@ -271,7 +272,7 @@ it('draws the faces of the photo over it, joined to their person of the list to 
     Storage::fake('photos')->put($photo->source_file, 'image');
     login();
 
-    get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeHtml('src="'.route('photos.preview', ['id' => $photo->id]).'"')->assertSeeHtml('.foto-dettaglio:has([data-volto="0"]:is(:hover, :focus-within)) .foto-volto[data-volto="0"]')->assertSeeHtmlInOrder(['class="foto-volto"', 'data-volto="0"', 'data-nome="ANNA V"', 'left: 5%; top: 10%; width: 10%; height: 20%'])->assertSeeHtmlInOrder(['class="foto-volto"', 'data-nome="NON IN ELENCO"', 'left: 25%'])->assertSeeHtml('<div class="profile-persona" data-volto="0">');
+    get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeHtml('src="'.route('photos.preview', ['id' => $photo->id]).'"')->assertSeeHtml('.foto-dettaglio:has([data-volto="0"]:is(:hover, :focus-within)) .foto-volto[data-volto="0"]')->assertSeeHtmlInOrder(['class="foto-volto"', 'data-volto="0"', 'data-nome="ANNA V"', 'left: 5%; top: 10%; width: 10%; height: 20%'])->assertSeeHtmlInOrder(['class="foto-volto"', 'data-nome="NON IN ELENCO"', 'left: 25%'])->assertSeeHtmlInOrder(['class="profile-persona"', 'data-volto="0"']);
 });
 
 it('shows the initials in place of the avatar to who cannot see the persone', function (): void {

@@ -123,11 +123,11 @@ final class PhotoController
 
         // each name of the photo gets a number, to join the person of the list to their face on the photo
         $numeriVolto = $people->map(fn (object $person): string => mb_strtolower((string) $person->persona_nome))->unique()->values()->flip();
-        // the years of each persona, to check the photo against them without opening their profile
-        $periodi = $this->periodiInNomadelfia($people->pluck('id')->filter()->values());
-        $people->each(function (object $person) use ($numeriVolto, $periodi): void {
+        // the years of birth and death of each persona, to ring who cannot be in the photo: not their periods in
+        // Nomadelfia, as out of it they can be in a photo taken outside
+        $people->each(function (object $person) use ($numeriVolto): void {
             $person->volto = $numeriVolto[mb_strtolower((string) $person->persona_nome)];
-            $person->anni = $person->id === null ? null : AnniPersona::daDate($person->data_nascita, $person->data_decesso, $periodi?->get($person->id, []));
+            $person->anni = $person->id === null ? null : AnniPersona::daDate($person->data_nascita, $person->data_decesso, null);
         });
         $volti = collect($photo->region_info->RegionList ?? [])
             ->filter(fn (RegionInfoRegion $region): bool => $region->Name !== '' && $region->Area !== [])
