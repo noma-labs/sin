@@ -790,17 +790,44 @@
             $figli = $figliNelNucleo->concat($figliFuoriNucleo)->sortBy("data_nascita");
           @endphp
 
-          <div class="profile-persone">
+          <div class="profile-nucleo">
             @if ($coniuge)
-              @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $coniuge, "ruolo" => $coniuge->isMaschio() ? "Marito" : "Moglie", "indentato" => false])
+              <section
+                class="profile-nucleo-gruppo"
+                aria-labelledby="titolo-coniuge"
+              >
+                <h4 id="titolo-coniuge" class="profile-nucleo-etichetta">
+                  Coniuge
+                </h4>
+                <div class="profile-persone">
+                  @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $coniuge, "ruolo" => $coniuge->isMaschio() ? "Marito" : "Moglie", "indentato" => false])
+                </div>
+              </section>
             @endif
 
-            @foreach ($figli as $figlio)
-              @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $figlio, "ruolo" => Illuminate\Support\Str::ucfirst(mb_strtolower($figlio->pivot->posizione_famiglia)), "indentato" => false])
-            @endforeach
+            @if ($figli->isNotEmpty() || $puoModificare)
+              <section
+                class="profile-nucleo-gruppo profile-nucleo-figli"
+                aria-labelledby="titolo-figli"
+              >
+                <h4 id="titolo-figli" class="profile-nucleo-etichetta">
+                  Figli
+                  @if ($figli->isNotEmpty())
+                    <span class="profile-nucleo-conteggio">
+                      {{ $figli->count() }}
+                    </span>
+                  @endif
+                </h4>
+                <div class="profile-persone">
+                  @foreach ($figli as $figlio)
+                    @include("nomadelfia.persone.partials.profile-person-card", ["componente" => $figlio, "ruolo" => Illuminate\Support\Str::ucfirst(mb_strtolower($figlio->pivot->posizione_famiglia)), "indentato" => false])
+                  @endforeach
 
-            @if ($puoModificare)
-              @include("nomadelfia.persone.partials.parentele-aggiungi", ["stileBottone" => "profile-person profile-person-aggiungi", "titoloBottone" => "Aggiungi parente", "conIcona" => true])
+                  @if ($puoModificare)
+                    @include("nomadelfia.persone.partials.parentele-aggiungi", ["stileBottone" => "profile-person profile-person-aggiungi", "titoloBottone" => "Aggiungi parente", "conIcona" => true])
+                  @endif
+                </div>
+              </section>
             @endif
           </div>
         @elseif ($famiglia && $famiglia->id !== $famigliaOrigine?->id)
