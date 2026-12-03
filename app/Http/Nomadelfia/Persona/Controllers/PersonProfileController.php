@@ -90,10 +90,10 @@ final class PersonProfileController
         $ultimoPeriodo = $periodiPopolazione->first();
         $uscitaEliminabile = $ultimoPeriodo !== null && $ultimoPeriodo->data_uscita !== null && $eliminaDataUscita->motivoRifiuto($persona, $ultimoPeriodo) === null;
 
-        $famigliaEnrico = DB::connection('db_nomadelfia')
+        /** Temporary: the whole row of the file ALFA di Enrico, shown in the profile to rebuild the history of the persona. */
+        $alfaEnrico = $persona->id_alfa_enrico === null ? null : DB::connection('db_nomadelfia')
             ->table('alfa_enrico_15_feb_23')
-            ->select('famiglia')
-            ->where('id', $persona->id_alfa_enrico)
+            ->where('ID', $persona->id_alfa_enrico)
             ->first();
 
         $nomeNelleFoto = $persona->nomeNelleFoto();
@@ -131,7 +131,7 @@ final class PersonProfileController
             'origini' => $origini,
             'famigliaOrigine' => $famigliaOrigine,
             'genitori' => $genitori,
-            'famigliaEnrico' => $famigliaEnrico,
+            'alfaEnrico' => $alfaEnrico === null ? null : (array) $alfaEnrico,
             'periodi' => $this->periodiInNomadelfia($persona, $periodiPopolazione),
             'timeline' => $buildTimeline->execute($persona),
             'dateCollegate' => $dateCollegate,

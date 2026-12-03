@@ -1061,6 +1061,22 @@ it('shows in the profile the name FOTO of the person when no photo is linked to 
         ->assertSee('Nessuna foto: nome FOTO mancante');
 });
 
+it('shows under the biografia of the profile the fields of the file ALFA of the person, with the name FOTO', function (): void {
+    login();
+    $idAlfa = fake()->unique()->numberBetween(100000, 999999);
+    DB::connection('db_nomadelfia')->table('alfa_enrico_15_feb_23')->insert([
+        'id' => $idAlfa,
+        'FOTO' => 'PERSONA '.$idAlfa,
+        'FAMIGLIA' => 'ROSSI MARIO',
+        'CIMITERO' => 'GROSSETO',
+    ]);
+    $persona = Persona::factory()->maggiorenne()->maschio()->withIdEnrico($idAlfa)->create();
+
+    $this->get(route('nomadelfia.person.profile', $persona->id))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['ALFA Enrico', 'FOTO:', 'PERSONA '.$idAlfa, 'Famiglia Rossi Mario', 'CIMITERO', 'GROSSETO', 'Percorso in Nomadelfia']);
+});
+
 it('does not show the photos in the profile to a user who cannot see the photos', function (): void {
     $user = User::query()->create(['username' => 'senza-foto', 'email' => 'senza-foto@email.it', 'password' => 'secret', 'persona_id' => 0]);
     $user->givePermissionTo('popolazione.persona.visualizza');
