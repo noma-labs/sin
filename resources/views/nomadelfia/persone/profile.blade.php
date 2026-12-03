@@ -314,6 +314,48 @@
               @endif
             </div>
           @endif
+          {{-- Temporary: the row of the file ALFA di Enrico, to rebuild the history of the persona --}}
+          @if ($alfaEnrico)
+            <div
+              class="dropdown alert alert-warning d-inline-flex flex-wrap align-items-center column-gap-2 py-1 px-2 small mb-2"
+            >
+              <span>
+                <strong>ALFA Enrico</strong>
+                · FOTO:
+                <strong
+                  class="font-monospace"
+                  >{{ $alfaEnrico["FOTO"] ?: "—" }}</strong
+                >
+                @if ($alfaEnrico["FAMIGLIA"])
+                  · Famiglia {{ Illuminate\Support\Str::headline($alfaEnrico["FAMIGLIA"]) }}
+                @endif
+              </span>
+              <button
+                class="btn btn-link btn-sm p-0 dropdown-toggle"
+                type="button"
+                data-bs-toggle="dropdown"
+                data-bs-auto-close="outside"
+                aria-expanded="false"
+              >
+                Tutti i campi
+              </button>
+              <div
+                class="dropdown-menu p-3 small overflow-auto"
+                style="width: min(36rem, 90vw); max-height: 60vh"
+              >
+                <dl class="row mb-0">
+                  @foreach ($alfaEnrico as $campo => $valore)
+                    <dt class="col-5 col-sm-3 fw-normal text-body-secondary">
+                      {{ $campo }}
+                    </dt>
+                    <dd class="col-7 col-sm-3 mb-0 font-monospace">
+                      {{ $valore === null || $valore === "" ? "—" : $valore }}
+                    </dd>
+                  @endforeach
+                </dl>
+              </div>
+            </div>
+          @endif
         </div>
         <div class="d-flex flex-wrap gap-2">
           <div class="dropdown">
@@ -652,13 +694,6 @@
             @include("nomadelfia.persone.partials.parentele-aggiungi", ["stileBottone" => "btn btn-sm profile-btn rounded-pill", "titoloBottone" => "Aggiungi"])
           @endif
         </div>
-
-        @if ($famigliaEnrico)
-          <div class="alert alert-warning py-2 small" role="alert">
-            <strong>ALFA Enrico:</strong>
-            {{ Illuminate\Support\Str::headline($famigliaEnrico->famiglia) }}
-          </div>
-        @endif
 
         <div
           class="profile-parentele-intestazione d-flex flex-wrap justify-content-between align-items-baseline gap-2"
