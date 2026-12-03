@@ -166,7 +166,7 @@ it('does not go to the photos before and after when the photo is opened without 
         ->assertDontSee('foto-navigazione');
 });
 
-it('links the people of a photo to their photos by persona and to their profile when they are linked to a persona', function (): void {
+it('links the people of a photo to their photos, by persona when they are linked to one, not to their profile', function (): void {
     $persona = Persona::factory()->create();
     $photo = Photo::factory()->create();
     $photo->persone()->attach($persona->id, ['persona_nome' => 'ANNA V']);
@@ -178,7 +178,7 @@ it('links the people of a photo to their photos by persona and to their profile 
 
     $response->assertSuccessful()
         ->assertSee(route('photos.index', ['persona' => $persona->id]))
-        ->assertSee(route('nomadelfia.person.profile', $persona->id))
+        ->assertDontSee(route('nomadelfia.person.profile', $persona->id))
         ->assertSee(route('photos.index', ['name' => 'SCONOSCIUTO']));
 });
 
@@ -220,8 +220,8 @@ it('shows the nome, cognome and age of the people of a photo, the nominativo on 
     login();
 
     $response = get(route('photos.show', $photo->id))->assertSuccessful()
-        ->assertSeeHtml('title="A FUORI"')
-        ->assertSeeHtml('title="B NON NATO'."\n".'Foto prima della nascita"')
+        ->assertSeeHtml('title="Mario '.Str::title($fuori->cognome)."\n".'A FUORI'."\n".'27 anni"')
+        ->assertSeeHtml('title="'.Str::title($nonNato->nome).' '.Str::title($nonNato->cognome)."\n".'B NON NATO'."\n".'Foto prima della nascita"')
         ->assertSeeInOrder(['Mario '.Str::title($fuori->cognome), '27 anni', 'Foto prima della nascita', 'Foto dopo il decesso'])
         ->assertDontSee('Nomadelfia:')
         ->assertDontSee('Non in Nomadelfia');
@@ -231,6 +231,25 @@ it('shows the nome, cognome and age of the people of a photo, the nominativo on 
         ->and(mb_substr_count($html, 'profile-persona-incongruente'))->toBe(2)
         ->and(mb_substr_count($html, 'profile-person-avviso-segno'))->toBe(2);
 });
+
+it('shows the people first, before the details of the photo, as smaller tiles without the age beyond six people', function (int $persone, bool $compatte): void {
+    $photo = Photo::factory()->create(['taken_at' => '2012-05-01 10:00:00']);
+    $photo->persone()->attach(Persona::factory()->create(['data_nascita' => '2000-03-10'])->id, ['persona_nome' => 'PERSONA 0']);
+    DB::connection('db_foto')->table('photos_people')->insert(
+        collect(range(2, $persone))->map(fn (int $numero): array => ['photo_id' => $photo->id, 'persona_id' => null, 'persona_nome' => 'PERSONA '.$numero])->all(),
+    );
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    $response = get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeInOrder(['Persone', '('.$persone.')', 'Dettagli', 'Percorso'])->assertSeeHtml("\n".'12 anni"');
+
+    $html = (string) $response->getContent();
+    expect(str_contains($html, 'foto-persone-compatte'))->toBe($compatte)
+        ->and(str_contains($html, 'profile-person-dettagli'))->toBe(! $compatte);
+})->with([
+    'six people as tiles' => [6, false],
+    'seven people as smaller tiles' => [7, true],
+]);
 
 it('does not show the periods in Nomadelfia of the people of a photo to who cannot see the persone', function (): void {
     $persona = Persona::factory()->create(['data_nascita' => '1950-04-02', 'data_decesso' => null]);
