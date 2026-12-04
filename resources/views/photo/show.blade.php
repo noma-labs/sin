@@ -220,21 +220,113 @@
       <div class="card">
         <div class="card-header fw-semibold">Dettagli</div>
         <div class="card-body p-0">
-          <dl class="row g-0 mb-0 px-3 py-2">
-            <dt class="col-5 text-muted small py-1">Data</dt>
-            <dd class="col-7 py-1 mb-0">
-              {{ $photo->taken_at ? $photo->taken_at->format("d/m/Y") : "—" }}
-            </dd>
-            <dt class="col-5 text-muted small py-1">File</dt>
-            <dd class="col-7 py-1 mb-0">
-              <span class="text-break small"> {{ $photo->file_name }} </span>
-            </dd>
-            <dt class="col-5 text-muted small py-1">Percorso</dt>
-            <dd class="col-7 py-1 mb-0">
-              <span class="text-break small text-muted">
-                {{ $photo->source_file }}
-              </span>
-            </dd>
+          {{-- as the photo apps show them: an icon, the main value and below it the details, each row only when the photo has it --}}
+          <dl class="foto-scatto">
+            <div class="foto-scatto-riga">
+              <dt>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"
+                  />
+                </svg>
+                <span class="visually-hidden">Data</span>
+              </dt>
+              <dd>
+                @if ($filtraPer["giorno"])
+                  <a
+                    href="{{ $filtraPer["giorno"] }}"
+                    title="Le foto di questo giorno"
+                  >
+                    {{ $scatto->giorno }}
+                  </a>
+                @else
+                  {{ $scatto->giorno ?? "Senza data" }}
+                @endif
+                @if ($scatto->ora)
+                  <small>{{ $scatto->ora }}</small>
+                @endif
+              </dd>
+            </div>
+            <div class="foto-scatto-riga">
+              <dt>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"
+                  />
+                </svg>
+                <span class="visually-hidden">File</span>
+              </dt>
+              <dd>
+                <span class="text-break">{{ $photo->file_name }}</span>
+                @if ($scatto->immagine !== [])
+                  <small>{{ implode(" · ", $scatto->immagine) }}</small>
+                @endif
+                <small class="text-break">{{ $photo->source_file }}</small>
+              </dd>
+            </div>
+            @if ($scatto->fotocamera || $scatto->esposizione !== [])
+              <div class="foto-scatto-riga">
+                <dt>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3.2" />
+                    <path
+                      d="M9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"
+                    />
+                  </svg>
+                  <span class="visually-hidden">Fotocamera</span>
+                </dt>
+                <dd>
+                  @if ($filtraPer["fotocamera"] && $scatto->fotocamera)
+                    <a
+                      href="{{ $filtraPer["fotocamera"] }}"
+                      title="Le foto di questa fotocamera"
+                    >
+                      {{ $scatto->fotocamera }}
+                    </a>
+                  @else
+                    {{ $scatto->fotocamera ?? implode(" · ", $scatto->esposizione) }}
+                  @endif
+                  @if ($scatto->fotocamera && $scatto->esposizione !== [])
+                    <small>{{ implode(" · ", $scatto->esposizione) }}</small>
+                  @endif
+                </dd>
+              </div>
+            @endif
+
+            @if ($scatto->apertura !== [] || $scatto->obiettivo)
+              <div class="foto-scatto-riga">
+                <dt>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M9.4 10.5l4.77-8.26A10 10 0 0 0 5.68 4.25l3.66 6.35.06-.1zM21.54 9a10.03 10.03 0 0 0-6-6.34L11.88 9h9.66zm.26 1h-7.49l.29.5 4.76 8.25A9.96 9.96 0 0 0 22 12c0-.69-.07-1.35-.2-2zM8.54 12l-3.9-6.75A9.96 9.96 0 0 0 2 12c0 .69.07 1.35.2 2h7.49l-1.15-2zm-6.08 3a10.03 10.03 0 0 0 6 6.34L12.12 15H2.46zm11.27 0-3.9 6.76A10 10 0 0 0 18.32 19.75l-3.66-6.35-.93 1.6z"
+                    />
+                  </svg>
+                  <span class="visually-hidden">Obiettivo</span>
+                </dt>
+                <dd>
+                  @if ($scatto->apertura !== [])
+                    {{ implode(" · ", $scatto->apertura) }}
+                  @else
+                    <a
+                      href="{{ $filtraPer["obiettivo"] }}"
+                      title="Le foto di questo obiettivo"
+                    >
+                      {{ $scatto->obiettivo }}
+                    </a>
+                  @endif
+                  @if ($scatto->apertura !== [] && $scatto->obiettivo)
+                    <small>
+                      <a
+                        href="{{ $filtraPer["obiettivo"] }}"
+                        title="Le foto di questo obiettivo"
+                      >
+                        {{ $scatto->obiettivo }}
+                      </a>
+                    </small>
+                  @endif
+                </dd>
+              </div>
+            @endif
           </dl>
 
           @if ($stripe)

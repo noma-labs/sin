@@ -99,3 +99,50 @@
     }
   }
 }
+
+// the details of the shot, as the photo apps show them: an icon, the main value and below it the details in grey
+.foto-scatto {
+  margin: 0;
+  padding: 0.75rem 1rem;
+
+  .foto-scatto-riga {
+    display: flex;
+    gap: 1rem;
+    padding: 0.4rem 0;
+  }
+
+  dt {
+    flex: none;
+    width: 1.5rem;
+    padding-top: 0.1rem;
+
+    svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      fill: var(--bs-secondary-color);
+    }
+  }
+
+  dd {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.35;
+
+    small {
+      color: var(--bs-secondary-color);
+    }
+  }
+}
+
+// the details that open the timeline filtered by them: links that look like the text until hovered
+.foto-scatto dd a {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}

@@ -46,7 +46,7 @@
         </div>
       </header>
 
-      {{-- The filters by the camera and the lens, as the search of Immich: chosen in a dialog, each one active shown as a chip that removes it --}}
+      {{-- The filters by the camera and the lens, as the search of Immich: chosen in a dialog or from the details of a photo with the day, each one active shown as a chip that removes it --}}
       <div class="foto-filtri d-print-none">
         <button
           type="button"
@@ -55,22 +55,20 @@
           aria-haspopup="dialog"
         >
           Filtri
-          @if ($fotocamera !== [])
-            <span class="badge text-bg-secondary">
-              {{ count($fotocamera) }}
-            </span>
+          @if ($filtri !== [])
+            <span class="badge text-bg-secondary"> {{ count($filtri) }} </span>
           @endif
         </button>
-        @foreach ($fotocamera as $colonna => $valore)
+        @foreach ($filtri as $colonna => $valore)
           <a
             class="foto-filtro-attivo"
             href="{{ request()->fullUrlWithoutQuery([$colonna, "page"]) }}"
-            aria-label="Togli il filtro {{ $filtriFotocamera[$colonna] }} {{ $valore }}"
+            aria-label="Togli il filtro {{ $etichetteFiltri[$colonna] }} {{ $colonna === "giorno" ? \Illuminate\Support\Facades\Date::parse($valore)->translatedFormat("j M Y") : $valore }}"
           >
             <span class="text-body-secondary">
-              {{ $filtriFotocamera[$colonna] }}:
+              {{ $etichetteFiltri[$colonna] }}:
             </span>
-            {{ $valore }}
+            {{ $colonna === "giorno" ? \Illuminate\Support\Facades\Date::parse($valore)->translatedFormat("j M Y") : $valore }}
             <span aria-hidden="true">&times;</span>
           </a>
         @endforeach
@@ -85,8 +83,8 @@
         <search>
           <form method="GET" action="{{ route("photos.index") }}">
             <h1 id="foto-filtri-titolo" class="h5 mb-3">Filtri</h1>
-            {{-- the person and the year of the timeline stay when the filters change --}}
-            @foreach (array_filter(request()->only(["persona", "name", "year"]), fn ($valore) => is_string($valore) && $valore !== "") as $chiave => $valore)
+            {{-- the person, the year and the day of the timeline stay when the filters of the camera change --}}
+            @foreach (array_filter(request()->only(["persona", "name", "year", "giorno"]), fn ($valore) => is_string($valore) && $valore !== "") as $chiave => $valore)
               <input type="hidden" name="{{ $chiave }}" value="{{ $valore }}" />
             @endforeach
 
@@ -105,7 +103,7 @@
                   @foreach ($opzioniFotocamera["produttori"] as $produttore)
                     <option
                       value="{{ $produttore["valore"] }}"
-                      @selected(($fotocamera["camera_make"] ?? null) === $produttore["valore"])
+                      @selected(($filtri["camera_make"] ?? null) === $produttore["valore"])
                     >
                       {{ $produttore["valore"] }} ({{ $produttore["foto"] }})
                     </option>
@@ -126,7 +124,7 @@
                     <option
                       value="{{ $modello["valore"] }}"
                       data-produttore="{{ $modello["produttore"] }}"
-                      @selected(($fotocamera["camera_model"] ?? null) === $modello["valore"])
+                      @selected(($filtri["camera_model"] ?? null) === $modello["valore"])
                     >
                       {{ $modello["valore"] }} ({{ $modello["foto"] }})
                     </option>
@@ -147,7 +145,7 @@
                     <option
                       value="{{ $obiettivo["valore"] }}"
                       data-fotocamere="{{ json_encode($obiettivo["fotocamere"]) }}"
-                      @selected(($fotocamera["lens_model"] ?? null) === $obiettivo["valore"])
+                      @selected(($filtri["lens_model"] ?? null) === $obiettivo["valore"])
                     >
                       {{ $obiettivo["valore"] }} ({{ $obiettivo["foto"] }})
                     </option>
@@ -159,7 +157,7 @@
             <div class="d-flex justify-content-end align-items-center gap-2">
               <a
                 class="btn btn-link me-auto"
-                href="{{ request()->fullUrlWithoutQuery([...array_keys($filtriFotocamera), "page"]) }}"
+                href="{{ request()->fullUrlWithoutQuery([...array_keys($etichetteFiltri), "page"]) }}"
               >
                 Azzera
               </a>
