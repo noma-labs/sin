@@ -1,18 +1,43 @@
-// The page of a photo (photos.show): the faces of the region info drawn over the photo, shown when the photo is hovered and
-// spotlit when their person is hovered in the list (the rules per face are written in the page)
-.foto-dettaglio {
+// The page of a photo (photos.show), as in the photo apps: the photo on the whole screen on black, the actions above it, the
+// photo before and after on its sides and the information in a panel on the right. The faces of the region info are drawn
+// over the photo, shown when the photo is hovered and spotlit when their person is hovered in the panel (the rules per face
+// are written in the page)
+.foto-visore {
+  --foto-info-larghezza: 360px;
+  position: fixed;
+  inset: 0;
+  z-index: 1030;
+  display: flex;
+  background: #000;
+
+  .foto-visore-palco {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: #fff;
+  }
+
+  // the photo as large as the screen lets it, without enlarging it: the box of the faces is the box of the photo
+  .foto-visore-area {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-width: 0;
+    padding: 0 4.5rem;
+    container-type: size;
+  }
+
   .foto-immagine {
     position: relative;
-    display: inline-block;
-    max-width: 100%;
-    overflow: hidden;
-    border-radius: var(--bs-border-radius);
-    vertical-align: top;
 
     img {
       display: block;
-      max-width: 100%;
+      width: auto;
+      max-width: 100cqw;
       height: auto;
+      max-height: 100cqh;
     }
 
     &:hover .foto-volto {
@@ -20,82 +45,296 @@
     }
   }
 
-  .foto-volto {
-    position: absolute;
-    display: none;
-    box-sizing: border-box;
-    border: 2px solid rgba(255, 255, 255, 0.75);
-    border-radius: 6px;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
-    transition: box-shadow 0.15s;
+  // all the faces with their name, chosen in the bar
+  &.foto-visore-volti .foto-volto {
+    display: block;
 
-    // the name under the face, shown when the face is spotlit
     &::after {
-      content: attr(data-nome);
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 50%;
-      display: none;
-      transform: translateX(-50%);
-      padding: 0.1rem 0.45rem;
-      background: rgba(0, 0, 0, 0.75);
-      border-radius: 999px;
-      color: #fff;
-      font-size: 0.75rem;
-      white-space: nowrap;
-    }
-
-    &:hover {
-      border-color: #fff;
-
-      &::after {
-        display: block;
-      }
+      display: block;
     }
   }
-}
 
-// the bar above the photo opened from the photos of a person: back to their timeline, and the photo before and after
-.foto-navigazione {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin: 0.75rem 0 0.25rem;
+  // the round buttons of the actions, white on the photo
+  .foto-visore-pulsante {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding: 0 0.625rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.15s;
 
-  .foto-navigazione-indietro {
-    color: $nomadelfia-azzurro;
+    svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      fill: currentColor;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    &[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.25);
+    }
+  }
+
+  // the bar above the photo: back on the left, the actions on the right, on a shade so they read on a white photo
+  .foto-visore-barra {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem;
+    background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
+  }
+
+  .foto-visore-azioni {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .foto-visore-indietro-testo {
+    overflow: hidden;
+    max-width: 40vw;
+    font-size: 0.9375rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // the photo before and after on the sides, and where the photo is among them in the middle of the bar
+  .foto-navigazione {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+
+    > * {
+      pointer-events: auto;
+    }
+  }
+
+  .foto-navigazione-precedente,
+  .foto-navigazione-successiva {
+    position: absolute;
+    top: 50%;
+    width: 3rem;
+    height: 3rem;
+    transform: translateY(-50%);
+    background: rgba(0, 0, 0, 0.35);
+
+    svg {
+      width: 2rem;
+      height: 2rem;
+    }
+  }
+
+  .foto-navigazione-precedente {
+    left: 0.75rem;
+  }
+
+  .foto-navigazione-successiva {
+    right: 0.75rem;
+  }
+
+  .foto-navigazione-posizione {
+    position: absolute;
+    top: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  // the information of the photo, closed with its button or the key i
+  .foto-visore-info {
+    flex: none;
+    width: var(--foto-info-larghezza);
+    overflow-y: auto;
+    padding: 0.5rem 1.25rem 2rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+
+    .foto-visore-pulsante:hover,
+    .foto-visore-pulsante:focus-visible {
+      background: var(--bs-secondary-bg);
+    }
+
+    // the people in the panel, that scrolls as a whole
+    .foto-persone {
+      max-height: none;
+      overflow: visible;
+    }
+
+    .foto-scatto {
+      padding: 0;
+    }
+  }
+
+  &[data-info="chiusa"] .foto-visore-info {
+    display: none;
+  }
+
+  .foto-info-testata {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0 0 0.5rem -0.625rem;
+  }
+
+  .foto-info-descrizione {
+    margin: 0.5rem 0 1rem;
+    white-space: pre-line;
+  }
+
+  .foto-info-sezione {
+    padding: 1rem 0 0.5rem;
+  }
+
+  .foto-info-sezione-titolo {
+    margin-bottom: 0.75rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  // the folder and the striscia of the photo, as the albums in the photo apps
+  .foto-info-raccolte {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .foto-info-raccolta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: inherit;
     text-decoration: none;
 
-    &:hover {
+    &:hover .foto-info-raccolta-testo > span:first-child,
+    &:focus-visible .foto-info-raccolta-testo > span:first-child {
       text-decoration: underline;
     }
   }
 
-  .foto-navigazione-scorri {
+  .foto-info-raccolta-icona {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 0.5rem;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: var(--bs-border-radius-lg);
+    background: var(--bs-secondary-bg);
+
+    svg {
+      width: 1.75rem;
+      height: 1.75rem;
+      fill: var(--bs-secondary-color);
+    }
   }
 
-  .foto-navigazione-posizione {
-    min-width: 6rem;
-    color: var(--bs-secondary-color);
-    font-variant-numeric: tabular-nums;
-    text-align: center;
+  .foto-info-raccolta-testo {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.35;
+
+    small {
+      color: var(--bs-secondary-color);
+    }
   }
 
-  .foto-navigazione-tasti {
-    color: var(--bs-secondary-color);
-    font-size: 0.8125rem;
+  // on a phone the information goes under the photo, that keeps the upper part of the screen
+  @media (max-width: 767.98px) {
+    flex-direction: column;
 
-    kbd {
-      padding: 0.05rem 0.35rem;
-      background: var(--bs-secondary-bg);
-      border: 1px solid var(--bs-border-color);
-      color: var(--bs-body-color);
-      font-size: 0.75rem;
+    .foto-visore-area {
+      padding: 5rem 0.5rem 1rem;
+    }
+
+    .foto-visore-indietro-testo {
+      display: none;
+    }
+
+    // under the bar, which has no room for it beside the actions
+    .foto-navigazione-posizione {
+      top: 3.5rem;
+    }
+
+    .foto-visore-info {
+      width: auto;
+      max-height: 50dvh;
+    }
+
+    .foto-navigazione-precedente,
+    .foto-navigazione-successiva {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+
+    .foto-navigazione-precedente {
+      left: 0.25rem;
+    }
+
+    .foto-navigazione-successiva {
+      right: 0.25rem;
+    }
+  }
+}
+
+// the page under the photo does not scroll
+body:has(.foto-visore) {
+  overflow: hidden;
+}
+
+.foto-dettaglio .foto-volto {
+  position: absolute;
+  display: none;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  transition: box-shadow 0.15s;
+
+  // the name under the face, shown when the face is spotlit
+  &::after {
+    content: attr(data-nome);
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    display: none;
+    transform: translateX(-50%);
+    padding: 0.1rem 0.45rem;
+    background: rgba(0, 0, 0, 0.75);
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    border-color: #fff;
+
+    &::after {
+      display: block;
     }
   }
 }

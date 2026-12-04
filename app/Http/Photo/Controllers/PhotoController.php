@@ -21,10 +21,12 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use stdClass;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final class PhotoController
 {
@@ -145,6 +147,8 @@ final class PhotoController
             ])
             ->values();
 
+        $navigazione = $this->navigazione($photo, $persona, $nome, $filtri);
+
         return view('photo.show', [
             'photo' => $photo,
             'stripe' => $photo->strip,
@@ -156,7 +160,8 @@ final class PhotoController
             }, ...$filtri]),
             'people' => $people,
             'volti' => $volti,
-            'navigazione' => $this->navigazione($photo, $persona, $nome, $filtri),
+            'navigazione' => $navigazione,
+            'indietro' => $this->indietro($navigazione),
         ]);
     }
 
@@ -433,6 +438,35 @@ final class PhotoController
             'modelli' => $modelli,
             'obiettivi' => array_map(fn (array $obiettivo): array => [...$obiettivo, 'fotocamere' => array_values($obiettivo['fotocamere'])], $obiettivi),
         ];
+    }
+
+    /**
+     * Where the photo goes back to: the page of this site it was opened from (a folder, a striscia, the faces), or the
+     * timeline it is among, at the photo, when it was opened from the timeline or from another photo with the arrows.
+     *
+     * @param  array{titolo: string, timeline: string}|null  $navigazione
+     * @return array{url: string, titolo: string}
+     */
+    private function indietro(?array $navigazione): array
+    {
+        // without a page before, the fallback is the timeline, as from the timeline
+        $precedente = url()->previous(route('photos.index'));
+        if (Str::startsWith($precedente, url('/').'/') && ! in_array($this->nomeDellaPagina($precedente), [null, 'photos.index', 'photos.show'], true)) {
+            return ['url' => $precedente, 'titolo' => 'Indietro'];
+        }
+
+        return $navigazione === null
+            ? ['url' => route('photos.index'), 'titolo' => 'Tutte le foto']
+            : ['url' => $navigazione['timeline'], 'titolo' => $navigazione['titolo']];
+    }
+
+    private function nomeDellaPagina(string $url): ?string
+    {
+        try {
+            return Route::getRoutes()->match(Request::create($url))->getName();
+        } catch (HttpException) {
+            return null;
+        }
     }
 
     private function idOppureNull(mixed $id): ?int
