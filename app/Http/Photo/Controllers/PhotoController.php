@@ -32,14 +32,24 @@ final class PhotoController
      */
     private const FOTO_PER_PAGINA_TIMELINE = 200;
 
+    /**
+     * The filters of the photos by the camera and the lens: the column and its label.
+     */
+    private const FILTRI_FOTOCAMERA = [
+        'camera_make' => 'Produttore',
+        'camera_model' => 'Modello',
+        'lens_model' => 'Obiettivo',
+    ];
+
     public function index(Request $request): View
     {
         $filterYear = $request->string('year');
         $filterPersonName = $request->string('name');
         $persona = $request->filled('persona') ? Persona::query()->findOrFail($request->integer('persona')) : null;
+        $fotocamera = $this->filtriFotocamera($request);
 
         // the photos start from the newest, the undated last
-        $q = $this->fotoDelSoggetto($persona, $filterPersonName->toString())
+        $q = $this->fotoDelSoggetto($persona, $filterPersonName->toString(), $fotocamera)
             ->orderByRaw('ISNULL(taken_at), taken_at DESC')
             ->orderBy('id', 'desc');
 
@@ -47,7 +57,7 @@ final class PhotoController
             $q->whereRaw('YEAR(taken_at)= ?', [$filterYear]);
         }
 
-        $years = $this->fotoDelSoggetto($persona, $filterPersonName->toString())
+        $years = $this->fotoDelSoggetto($persona, $filterPersonName->toString(), $fotocamera)
             ->toBase()
             ->selectRaw('YEAR(taken_at) as year, count(*) as `count` ')
             ->groupByRaw('YEAR(taken_at)')
@@ -57,7 +67,7 @@ final class PhotoController
         // filtered by a year, the timeline has only that year: its pages start from it
         $anniTimeline = $filterYear->isEmpty() ? $years : $years->where('year', $filterYear->toInteger())->values();
 
-        return $this->timeline($q->paginate(self::FOTO_PER_PAGINA_TIMELINE)->withQueryString(), $anniTimeline, $persona, $filterPersonName->toString());
+        return $this->timeline($q->paginate(self::FOTO_PER_PAGINA_TIMELINE)->withQueryString(), $anniTimeline, $persona, $filterPersonName->toString(), $fotocamera);
     }
 
     public function update(Request $request, int $id): RedirectResponse
@@ -92,6 +102,7 @@ final class PhotoController
         $photo = Photo::query()->with('strip')->findOrFail($id);
         $persona = $request->filled('persona') ? Persona::query()->findOrFail($request->integer('persona')) : null;
         $nome = $request->string('name')->toString();
+        $fotocamera = $this->filtriFotocamera($request);
 
         if (! Storage::disk('photos')->exists($photo->source_file)) {
             abort(404, 'File not found.');
@@ -134,7 +145,7 @@ final class PhotoController
             'stripe' => $photo->strip,
             'people' => $people,
             'volti' => $volti,
-            'navigazione' => $this->navigazione($photo, $persona, $nome),
+            'navigazione' => $this->navigazione($photo, $persona, $nome, $fotocamera),
         ]);
     }
 
@@ -232,11 +243,15 @@ final class PhotoController
      * The photos of a persona (the people recognised as them and their name in the file ALFA), or with the name in the
      * subjects, or all the photos when neither is given.
      *
+     * @param  array<string, string>  $fotocamera  the filters by the camera and the lens, by column
      * @return EloquentBuilder<Photo>
      */
-    private function fotoDelSoggetto(?Persona $persona, string $nome): EloquentBuilder
+    private function fotoDelSoggetto(?Persona $persona, string $nome, array $fotocamera = []): EloquentBuilder
     {
         $query = Photo::query();
+        if ($fotocamera !== []) {
+            $query->where($fotocamera);
+        }
         if ($nome !== '') {
             $query->where('subjects', 'like', '%'.$nome.'%');
         }
@@ -252,11 +267,12 @@ final class PhotoController
      * the order of their timeline (from the newest, the undated last, the highest id first when taken at the same time),
      * and where the photo is among them; null when the photo is not one of them.
      *
+     * @param  array<string, string>  $fotocamera  the filters by the camera and the lens, by column
      * @return array{titolo: string, precedente: int|null, successiva: int|null, posizione: int, totale: int, contesto: array<string, int|string>, timeline: string}|null
      */
-    private function navigazione(Photo $photo, ?Persona $persona, string $nome): ?array
+    private function navigazione(Photo $photo, ?Persona $persona, string $nome, array $fotocamera): ?array
     {
-        $foto = $this->fotoDelSoggetto($persona, $nome);
+        $foto = $this->fotoDelSoggetto($persona, $nome, $fotocamera);
         if (! $foto->clone()->whereKey($photo->id)->exists()) {
             return null;
         }
@@ -283,11 +299,11 @@ final class PhotoController
         });
 
         $posizione = $prima->clone()->count() + 1;
-        $contesto = match (true) {
+        $contesto = [...match (true) {
             $persona instanceof Persona => ['persona' => $persona->id],
             $nome !== '' => ['name' => $nome],
             default => [],
-        };
+        }, ...$fotocamera];
         $pagina = intdiv($posizione - 1, self::FOTO_PER_PAGINA_TIMELINE) + 1;
 
         return [
@@ -305,6 +321,70 @@ final class PhotoController
         ];
     }
 
+    /**
+     * The filters by the camera and the lens chosen in the request, by column, without the empty ones.
+     *
+     * @return array<string, string>
+     */
+    private function filtriFotocamera(Request $request): array
+    {
+        return collect(self::FILTRI_FOTOCAMERA)
+            ->keys()
+            ->mapWithKeys(fn (string $colonna): array => [$colonna => $request->string($colonna)->trim()->toString()])
+            ->filter(fn (string $valore): bool => $valore !== '')
+            ->all();
+    }
+
+    /**
+     * The makers, the models and the lenses of the photos with how many photos each, for the filters: a model knows
+     * its maker and a lens the cameras it was used with, so the filters show only the models of the chosen maker
+     * and the lenses of the chosen camera.
+     *
+     * @return array{produttori: list<array{valore: string, foto: int}>, modelli: list<array{valore: string, produttore: string, foto: int}>, obiettivi: list<array{valore: string, fotocamere: list<array{0: string, 1: string}>, foto: int}>}
+     */
+    private function opzioniFotocamera(): array
+    {
+        $righe = Photo::query()->toBase()
+            ->selectRaw('camera_make, camera_model, lens_model, count(*) as foto')
+            ->where(fn (Builder $query): Builder => $query->whereNotNull('camera_make')->orWhereNotNull('camera_model')->orWhereNotNull('lens_model'))
+            ->groupBy('camera_make', 'camera_model', 'lens_model')
+            ->get();
+
+        $produttori = [];
+        $modelli = [];
+        $obiettivi = [];
+        foreach ($righe as $riga) {
+            $produttore = is_string($riga->camera_make) ? $riga->camera_make : '';
+            $modello = is_string($riga->camera_model) ? $riga->camera_model : '';
+            $obiettivo = is_string($riga->lens_model) ? $riga->lens_model : '';
+            $foto = is_numeric($riga->foto) ? (int) $riga->foto : 0;
+
+            if ($produttore !== '') {
+                $produttori[$produttore] = ['valore' => $produttore, 'foto' => ($produttori[$produttore]['foto'] ?? 0) + $foto];
+            }
+            if ($modello !== '') {
+                $fotocamera = $produttore."\0".$modello;
+                $modelli[$fotocamera] = ['valore' => $modello, 'produttore' => $produttore, 'foto' => ($modelli[$fotocamera]['foto'] ?? 0) + $foto];
+            }
+            if ($obiettivo !== '') {
+                $obiettivi[$obiettivo] ??= ['valore' => $obiettivo, 'fotocamere' => [], 'foto' => 0];
+                $obiettivi[$obiettivo]['fotocamere'][$produttore."\0".$modello] = [$produttore, $modello];
+                $obiettivi[$obiettivo]['foto'] += $foto;
+            }
+        }
+
+        $perNome = fn (array $prima, array $dopo): int => strnatcasecmp($prima['valore'], $dopo['valore']);
+        usort($produttori, $perNome);
+        usort($modelli, $perNome);
+        usort($obiettivi, $perNome);
+
+        return [
+            'produttori' => $produttori,
+            'modelli' => $modelli,
+            'obiettivi' => array_map(fn (array $obiettivo): array => [...$obiettivo, 'fotocamere' => array_values($obiettivo['fotocamere'])], $obiettivi),
+        ];
+    }
+
     private function idOppureNull(mixed $id): ?int
     {
         return is_numeric($id) ? (int) $id : null;
@@ -316,8 +396,9 @@ final class PhotoController
      *
      * @param  LengthAwarePaginator<int, Photo>  $photos
      * @param  Collection<int, stdClass>  $years  the count of the photos of each year (`year` null for the undated ones)
+     * @param  array<string, string>  $fotocamera  the filters by the camera and the lens, by column
      */
-    private function timeline(LengthAwarePaginator $photos, Collection $years, ?Persona $persona, string $nome): View
+    private function timeline(LengthAwarePaginator $photos, Collection $years, ?Persona $persona, string $nome, array $fotocamera): View
     {
         $giorni = $photos->getCollection()
             ->groupBy(fn (Photo $photo): string => $photo->taken_at?->format('Y-m-d') ?? 'senza-data')
@@ -372,11 +453,14 @@ final class PhotoController
             'persona' => $persona,
             'soggetto' => $soggetto,
             'nome' => $persona instanceof Persona ? Str::title($persona->nome).' '.Str::title($persona->cognome) : $nome,
-            'contesto' => match (true) {
+            'contesto' => [...match (true) {
                 $persona instanceof Persona => ['persona' => $persona->id],
                 $nome !== '' => ['name' => $nome],
                 default => [],
-            },
+            }, ...$fotocamera],
+            'fotocamera' => $fotocamera,
+            'filtriFotocamera' => self::FILTRI_FOTOCAMERA,
+            'opzioniFotocamera' => $this->opzioniFotocamera(),
             'anniPersona' => $persona instanceof Persona
                 ? AnniPersona::daDate($persona->data_nascita, $persona->data_decesso, $this->periodiInNomadelfia(collect([$persona->id]))?->get($persona->id, []))
                 : null,

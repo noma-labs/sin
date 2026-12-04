@@ -343,3 +343,59 @@ it('shows also the photos with the name of the persona in the file ALFA not yet 
         ->assertDontSee(route('photos.show', $diUnAltro->id))
         ->assertDontSee(route('photos.show', $nomeSimile->id));
 });
+
+it('shows only the photos of the chosen maker, model and lens, each filter as a chip that removes it', function (): void {
+    $produttore = 'Produttore '.Str::random(8);
+    $scelta = Photo::factory()->create(['camera_make' => $produttore, 'camera_model' => 'ZV-1', 'lens_model' => '9.4-25.7 mm f/1.8-2.8']);
+    $altroModello = Photo::factory()->create(['camera_make' => $produttore, 'camera_model' => 'RX100']);
+    login();
+
+    get(route('photos.index', ['camera_make' => $produttore, 'camera_model' => 'ZV-1', 'lens_model' => '9.4-25.7 mm f/1.8-2.8']))
+        ->assertSuccessful()
+        ->assertSee('1 foto')
+        ->assertSeeHtml('href="'.e(route('photos.show', ['id' => $scelta->id, 'camera_make' => $produttore, 'camera_model' => 'ZV-1', 'lens_model' => '9.4-25.7 mm f/1.8-2.8'])).'"')
+        ->assertDontSeeHtml('id="foto-'.$altroModello->id.'"')
+        ->assertSeeHtml('aria-label="Togli il filtro Modello ZV-1"');
+});
+
+it('lists in the filters the makers, models and lenses with their photos, each model with its maker and each lens with its cameras', function (): void {
+    $produttore = 'Produttore '.Str::random(8);
+    $obiettivo = 'Obiettivo '.Str::random(8);
+    Photo::factory()->count(2)->create(['camera_make' => $produttore, 'camera_model' => 'Z 6_2', 'lens_model' => $obiettivo]);
+    login();
+
+    get(route('photos.index'))
+        ->assertSuccessful()
+        ->assertSeeHtml('value="'.e($produttore).'"')
+        ->assertSee($produttore.' (2)')
+        ->assertSeeHtml('data-produttore="'.e($produttore).'"')
+        ->assertSeeHtml('data-fotocamere="'.e(json_encode([[$produttore, 'Z 6_2']])).'"')
+        ->assertSee($obiettivo.' (2)');
+});
+
+it('ignores the empty filters of the camera', function (): void {
+    // the newest date of the database: on the first page of all the photos whatever the other tests leave
+    $photo = Photo::factory()->create(['taken_at' => '9997-12-31 23:59:59']);
+    login();
+
+    get(route('photos.index', ['camera_make' => '', 'camera_model' => ' ', 'lens_model' => '']))
+        ->assertSuccessful()
+        ->assertSeeHtml('id="foto-'.$photo->id.'"')
+        ->assertDontSee('Togli il filtro');
+});
+
+it('goes from a photo to the one before and after among the photos of the chosen camera', function (): void {
+    $modello = 'Modello '.Str::random(8);
+    // the newest dates of the database, apart from the other tests
+    Photo::factory()->create(['taken_at' => '9996-12-31 23:59:59', 'camera_model' => 'Altro modello']);
+    $prima = Photo::factory()->create(['taken_at' => '9996-12-31 23:59:58', 'camera_model' => $modello]);
+    $photo = Photo::factory()->create(['taken_at' => '9996-12-31 23:59:57', 'camera_model' => $modello]);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', ['id' => $photo->id, 'camera_model' => $modello]))
+        ->assertSuccessful()
+        ->assertSeeHtml('href="'.e(route('photos.show', ['id' => $prima->id, 'camera_model' => $modello])).'"')
+        ->assertSeeHtml('href="'.e(route('photos.index', ['camera_model' => $modello])).'#foto-'.$photo->id.'"')
+        ->assertSee('2 di 2');
+});
