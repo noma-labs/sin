@@ -30,23 +30,25 @@ final class BuildPersonTimelineAction
      */
     public function execute(Persona $persona): Collection
     {
-        $nascita = Date::parse($persona->data_nascita);
+        $nascita = $persona->data_nascita ? Date::parse($persona->data_nascita) : null;
         $decesso = $persona->data_decesso ? Date::parse($persona->data_decesso) : null;
 
         $evento = fn (Carbon $data, string $categoria, string $etichetta, string $titolo, ?string $dettaglio = null, ?Persona $altraPersona = null, bool $importante = false, ?Famiglia $famiglia = null, bool $dataRegistrata = true, ?PopolazioneNomadelfia $periodo = null, ?string $confinePeriodo = null): TimelineEvent => new TimelineEvent(
-            $data, (int) $nascita->diffInYears($data), $categoria, $etichetta, $titolo, $dettaglio, $altraPersona, $importante, $famiglia, $dataRegistrata, $periodo, $confinePeriodo
+            $data, $nascita instanceof Carbon ? (int) $nascita->diffInYears($data) : null, $categoria, $etichetta, $titolo, $dettaglio, $altraPersona, $importante, $famiglia, $dataRegistrata, $periodo, $confinePeriodo
         );
 
         /** @var Collection<int, Famiglia&object{pivot: FamigliaPersona}> $percorsoFamiliare */
         $percorsoFamiliare = $persona->percorsoFamiliare()->get();
         $famigliaNascita = $percorsoFamiliare->first(fn ($famiglia): bool => $famiglia->pivot->posizione_famiglia === 'FIGLIO NATO');
 
+        // without the data di nascita the nascita stays the first event of the life, without a date
         $eventi = collect([$evento(
-            $nascita,
+            $nascita ?? Date::parse('0001-01-01'),
             TimelineEvent::CATEGORIA_ANAGRAFE,
             'Nascita',
             $persona->provincia_nascita ?: 'Luogo non indicato',
-            $famigliaNascita ? 'Nella famiglia '.$famigliaNascita->nome_famiglia : null,
+            collect([$nascita instanceof Carbon ? null : 'Data di nascita mancante', $famigliaNascita ? 'Nella famiglia '.$famigliaNascita->nome_famiglia : null])->filter()->implode(' · ') ?: null,
+            dataRegistrata: $nascita instanceof Carbon,
         )]);
         $eventi = $eventi->merge($this->eventiPercorsoFamiliare($persona, $percorsoFamiliare, $evento));
 
@@ -254,14 +256,15 @@ final class BuildPersonTimelineAction
     {
         $maschio = $persona->isMaschio();
         $primaFamiglia = $percorsoFamiliare->first();
-        $dataPrecedente = Date::parse($persona->data_nascita);
+        $nascita = $persona->data_nascita ? Date::parse($persona->data_nascita) : null;
+        $dataPrecedente = $nascita ?? Date::parse('0001-01-01');
         $eventi = collect();
 
         foreach ($percorsoFamiliare as $famiglia) {
             $posizione = $famiglia->pivot->posizione_famiglia;
             $isConiuge = in_array($posizione, ['CAPO FAMIGLIA', 'MOGLIE'], true);
             $data = match (true) {
-                $posizione === 'FIGLIO NATO' => Date::parse($persona->data_nascita),
+                $posizione === 'FIGLIO NATO' => $nascita,
                 $isConiuge => $famiglia->data_creazione ? Date::parse($famiglia->data_creazione) : null,
                 $famiglia->pivot->data_entrata !== null => Date::parse($famiglia->pivot->data_entrata),
                 $famiglia->is($primaFamiglia) => $this->primaEntrata($persona),

@@ -4,7 +4,7 @@
 
 @section("content")
   @php
-    $nascita = Carbon::parse($persona->data_nascita);
+    $nascita = $persona->data_nascita ? Carbon::parse($persona->data_nascita) : null;
     $ultimoPeriodo = $periodi->last();
     $anniInNomadelfia = $periodi->sum(fn ($p) => $p["entrata"]->diffInDays($p["uscita"] ?? now())) / 365;
     $puoModificare = auth()->user()?->can("popolazione.persona.modifica") ?? false;
@@ -226,14 +226,19 @@
             </span>
             <span>
               <span class="profile-label">Nascita</span>
-              {{ $nascita->translatedFormat("j M Y") }} &middot; {{ $persona->provincia_nascita }}
+              @if ($nascita)
+                {{ $nascita->translatedFormat("j M Y") }}
+              @else
+                <span class="text-danger">Data di nascita mancante</span>
+              @endif
+              &middot; {{ $persona->provincia_nascita }}
             </span>
             @if ($persona->isDeceduta())
               <span>
                 <span class="profile-label">Decesso</span>
                 {{ Carbon::parse($persona->data_decesso)->translatedFormat("j M Y") }}
               </span>
-            @else
+            @elseif ($nascita)
               <span>
                 <span class="profile-label">Età</span>
                 {{ $nascita->age }} anni
@@ -515,7 +520,9 @@
       @if ($periodi->isNotEmpty())
         <div class="mt-2">
           <div class="d-flex justify-content-between profile-muted small mb-1">
-            <span>{{ $nascita->year }}</span>
+            <span
+              >{{ $nascita?->year ?? $periodi->first()["entrata"]->year }}</span
+            >
             <span>
               In Nomadelfia: {{ (int) $anniInNomadelfia }} anni
               @if ($periodi->count() > 1)
@@ -580,7 +587,7 @@
           <li class="profile-event profile-event-oggi">
             <div class="profile-event-when">
               <b>{{ $persona->isDeceduta() ? "" : "Oggi" }}</b>
-              <small>{{ $persona->isDeceduta() ? "" : $nascita->age }}</small>
+              <small>{{ $persona->isDeceduta() ? "" : $nascita?->age }}</small>
             </div>
             <div class="profile-event-rail"></div>
             <div class="profile-event-card">

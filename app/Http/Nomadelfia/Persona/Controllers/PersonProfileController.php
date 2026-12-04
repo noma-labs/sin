@@ -152,13 +152,15 @@ final class PersonProfileController
 
     /**
      * The periods spent in Nomadelfia, positioned as percentages of the life of the person (from birth to today or death).
+     * Without the data di nascita the life starts at the first entrata.
      *
      * @param  Collection<int, PopolazioneNomadelfia>  $periodiPopolazione
      * @return Collection<int, array{entrata: Carbon, uscita: ?Carbon, left: float, width: float}>
      */
     private function periodiInNomadelfia(Persona $persona, Collection $periodiPopolazione): Collection
     {
-        $nascita = Date::parse($persona->data_nascita);
+        $primaEntrata = $periodiPopolazione->min('data_entrata');
+        $nascita = Date::parse($persona->data_nascita ?: (is_string($primaEntrata) ? $primaEntrata : null));
         $fine = $persona->data_decesso ? Date::parse($persona->data_decesso) : Date::now();
         $vita = max(1, $nascita->diffInDays($fine));
 
