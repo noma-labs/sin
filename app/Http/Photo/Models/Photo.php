@@ -40,6 +40,13 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $description Description of the photo.
  * @property string|null $location Location where the photo was taken.
  * @property DateTime|null $taken_at Date and time when the photo was taken (set by the camera).
+ * @property string|null $camera_make Maker of the camera (exif Make).
+ * @property string|null $camera_model Model of the camera (exif Model).
+ * @property string|null $lens_model Model of the lens (exif LensModel), null for the cameras with a fixed lens that don't write it.
+ * @property float|null $focal_length Focal length of the lens, in mm.
+ * @property float|null $f_number Aperture (f-number).
+ * @property float|null $exposure_time Exposure time, in seconds.
+ * @property int|null $iso ISO sensitivity.
  * @property DateTime|string $created_at Timestamp when the photo record was created.
  * @property DateTime|string $updated_at Timestamp when the photo record was last updated.
  * @property-read DbfAll|null $strip Loaded stripe relationship when eager loaded.
@@ -113,6 +120,10 @@ final class Photo extends Model
         return [
             'taken_at' => 'datetime',
             'region_info' => RegionInfoCast::class,
+            'focal_length' => 'float',
+            'f_number' => 'float',
+            'exposure_time' => 'float',
+            'iso' => 'integer',
         ];
     }
 }

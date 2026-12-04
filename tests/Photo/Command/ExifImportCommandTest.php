@@ -112,24 +112,34 @@ it('reads the json and import into the db', function (): void {
 });
 
 /**
+ * Import one photo with these exif tags and return it.
+ *
+ * @param  array<string, mixed>  $tags
+ */
+function importPhotoWithExif(string $sha, array $tags): Photo
+{
+    Storage::fake('local');
+    Storage::disk('local')->put('exif/photo.json', json_encode([[
+        'SourceFile' => "/photos/$sha.jpg",
+        'System:FileName' => "$sha.jpg",
+        'System:Directory' => '/photos',
+        'File:ImageDataHash' => $sha,
+        ...$tags,
+    ]]));
+
+    test()->artisan('exif:import', ['file' => Storage::disk('local')->path('exif/photo.json')])->assertSuccessful();
+
+    return Photo::query()->where('sha', $sha)->sole();
+}
+
+/**
  * Import one photo with these exif dates and return its taken_at.
  *
  * @param  array<string, string>  $dates
  */
 function importPhotoWithDates(string $sha, array $dates): ?string
 {
-    Storage::fake('local');
-    Storage::disk('local')->put('exif/dates.json', json_encode([[
-        'SourceFile' => "/photos/$sha.jpg",
-        'System:FileName' => "$sha.jpg",
-        'System:Directory' => '/photos',
-        'File:ImageDataHash' => $sha,
-        ...$dates,
-    ]]));
-
-    test()->artisan('exif:import', ['file' => Storage::disk('local')->path('exif/dates.json')])->assertSuccessful();
-
-    return Photo::query()->where('sha', $sha)->sole()->taken_at?->format('Y-m-d H:i:s');
+    return importPhotoWithExif($sha, $dates)->taken_at?->format('Y-m-d H:i:s');
 }
 
 it('reads the date the photo was taken without the fractions of a second and the time zone', function (string $createDate, string $takenAt): void {
@@ -162,4 +172,57 @@ it('prefers the xmp date to the date of the camera', function (): void {
 
 it('leaves the date empty when the photo has no date', function (): void {
     expect(importPhotoWithDates(md5('no date'), []))->toBeNull();
+});
+
+it('reads the camera, the lens and the exposure of the photo', function (): void {
+    $photo = importPhotoWithExif(md5('camera'), [
+        'IFD0:Make' => 'SONY',
+        'IFD0:Model' => 'ZV-1',
+        'ExifIFD:LensModel' => '9.4-25.7 mm f/1.8-2.8',
+        'ExifIFD:FocalLength' => 9.4,
+        'ExifIFD:FNumber' => 2.8,
+        'ExifIFD:ExposureTime' => 0.0001129943503,
+        'ExifIFD:ISO' => 125,
+    ]);
+
+    expect($photo)
+        ->camera_make->toBe('SONY')
+        ->camera_model->toBe('ZV-1')
+        ->lens_model->toBe('9.4-25.7 mm f/1.8-2.8')
+        ->focal_length->toBe(9.4)
+        ->f_number->toBe(2.8)
+        ->exposure_time->toEqualWithDelta(1 / 8850, 1e-9)
+        ->iso->toBe(125);
+});
+
+it('leaves the camera, the lens and the exposure empty when the photo has no exif', function (): void {
+    $photo = importPhotoWithExif(md5('no camera'), []);
+
+    expect($photo)
+        ->camera_make->toBeNull()
+        ->camera_model->toBeNull()
+        ->lens_model->toBeNull()
+        ->focal_length->toBeNull()
+        ->f_number->toBeNull()
+        ->exposure_time->toBeNull()
+        ->iso->toBeNull();
+});
+
+it('imports the photo without the values that do not fit their column', function (): void {
+    $photo = importPhotoWithExif(md5('wrong values'), [
+        'IFD0:Make' => '   ',
+        'IFD0:Model' => str_repeat('X', 256),
+        'ExifIFD:FocalLength' => 0,
+        'ExifIFD:FNumber' => 128,
+        'ExifIFD:ExposureTime' => -1,
+        'ExifIFD:ISO' => 'unknown',
+    ]);
+
+    expect($photo)
+        ->camera_make->toBeNull()
+        ->camera_model->toBeNull()
+        ->focal_length->toBeNull()
+        ->f_number->toBeNull()
+        ->exposure_time->toBeNull()
+        ->iso->toBeNull();
 });
