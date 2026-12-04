@@ -8,12 +8,14 @@ use App\Admin\Models\User;
 use App\Anagrafe\Persona\Models\Persona;
 use App\Nomadelfia\PopolazioneNomadelfia\Models\PopolazioneNomadelfia;
 use App\Photo\Controllers\PhotoController;
+use App\Photo\Models\DbfAll;
 use App\Photo\Models\Photo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
+use function Pest\Laravel\from;
 use function Pest\Laravel\get;
 
 it('shows all the photos as a timeline grouped by the day they were taken, from the newest', function (): void {
@@ -169,6 +171,44 @@ it('goes from a photo opened without a person to the one before and after among 
         ->assertSeeHtml('href="'.e(route('photos.index')).'#foto-'.$photo->id.'"')
         ->assertSee('Tutte le foto')
         ->assertSeeHtml('href="'.e(route('photos.show', $piuRecente->id)).'"');
+});
+
+it('goes back from a photo to the folder it was opened from', function (): void {
+    $photo = Photo::factory()->inFolder('Feste/1975')->create();
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    $cartella = route('photos.folders.show', ['path' => 'Feste/1975']);
+    login();
+
+    from($cartella)->get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSeeHtmlInOrder(['foto-visore-indietro', 'href="'.e($cartella).'"', 'title="Indietro (Esc)"']);
+});
+
+it('goes back from a photo to the timeline at the photo, not to another site or to the photo before', function (string $precedente): void {
+    $photo = Photo::factory()->create(['taken_at' => '9997-12-31 23:59:59']);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    from($precedente === 'altra foto' ? route('photos.show', Photo::factory()->create()->id) : $precedente)->get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSeeHtmlInOrder(['foto-visore-indietro', 'href="'.e(route('photos.index')).'#foto-'.$photo->id.'"', 'title="Tutte le foto (Esc)"'])
+        ->assertDontSee('Indietro');
+})->with([
+    'from another site' => ['https://example.com/photos/folders/Feste'],
+    'from another photo' => ['altra foto'],
+]);
+
+it('shows the description and the place of the photo, and the folder and the striscia it is in linked to them', function (): void {
+    $striscia = DbfAll::factory()->create(['datnum' => 'ZZ123', 'argomento' => 'Festa della mamma', 'localita' => 'Grosseto']);
+    $photo = Photo::factory()->inFolder('Feste/1975')->create(['dbf_id' => $striscia->id, 'description' => 'La torta', 'location' => 'Sala da pranzo']);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['La torta', 'Dettagli', 'Sala da pranzo', 'Si trova in', '1975', 'Cartella · Feste/1975', 'Striscia ZZ123', 'Festa della mamma', 'Grosseto'])
+        ->assertSeeHtml('href="'.e(route('photos.folders.show', ['path' => 'Feste/1975'])).'"')
+        ->assertSeeHtml('href="'.e(route('photos.stripes.show', $striscia->id)).'"');
 });
 
 it('does not go to the photos before and after when the photo is not one of the person it is opened from', function (): void {
