@@ -36,9 +36,26 @@ final class ExifJsonImportCommand extends Command
 
         $this->info("Reading $file");
 
-        $num = (new StoreExifIntoDBAction)->execute($file, $removePrefix);
+        $result = (new StoreExifIntoDBAction)->execute($file, $removePrefix);
 
-        $this->info("Inserted $num photos");
+        $this->info("Inserted $result->inserted photos");
+        if ($result->updated > 0) {
+            $this->info("Updated $result->updated photos with a more tagged copy");
+        }
+
+        if ($result->duplicates !== []) {
+            $this->warn(count($result->duplicates).' copies of a photo not imported, the more tagged file is kept:');
+            foreach ($result->duplicates as $duplicate) {
+                $this->line("  {$duplicate['skipped']} (copy of {$duplicate['kept']})");
+            }
+        }
+
+        if ($result->withoutHash !== []) {
+            $this->warn(count($result->withoutHash).' files without the hash of the image (not a JPEG) not imported:');
+            foreach ($result->withoutHash as $fileWithoutHash) {
+                $this->line("  $fileWithoutHash");
+            }
+        }
 
         return Command::SUCCESS;
     }
