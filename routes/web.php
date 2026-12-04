@@ -80,6 +80,8 @@ use App\Patente\Controllers\PatenteCQCController;
 use App\Patente\Controllers\PatenteElenchiController;
 use App\Patente\Controllers\PatenteSearchController;
 use App\Patente\Controllers\PatenteTrashedController;
+use App\Photo\Controllers\AlbumController;
+use App\Photo\Controllers\AlbumPhotoController;
 use App\Photo\Controllers\FaceController;
 use App\Photo\Controllers\FavouritesController;
 use App\Photo\Controllers\LegendController;
@@ -474,6 +476,15 @@ Route::prefix('photos')->middleware('auth')->group(function () {
         ->name('photos.folders.show');
     Route::get('/stripes', [StripesController::class, 'index'])->middleware('can:photo.view')->name('photos.stripes.index');
     Route::get('/stripes/{stripe}', [StripesController::class, 'show'])->middleware('can:photo.view')->name('photos.stripes.show');
+    Route::get('/albums', [AlbumController::class, 'index'])->middleware('can:photo.view')->name('photos.albums.index');
+    Route::get('/albums/create', [AlbumController::class, 'create'])->middleware('can:photo.store')->name('photos.albums.create');
+    Route::post('/albums', [AlbumController::class, 'store'])->middleware('can:photo.store')->name('photos.albums.store');
+    Route::get('/albums/{album}', [AlbumController::class, 'show'])->middleware('can:photo.view')->name('photos.albums.show');
+    Route::get('/albums/{album}/edit', [AlbumController::class, 'edit'])->middleware('can:photo.update')->name('photos.albums.edit');
+    Route::put('/albums/{album}', [AlbumController::class, 'update'])->middleware('can:photo.update')->name('photos.albums.update');
+    Route::delete('/albums/{album}', [AlbumController::class, 'destroy'])->middleware('can:photo.update')->name('photos.albums.destroy');
+    Route::delete('/albums/{album}/photos/{photo}', [AlbumPhotoController::class, 'destroy'])->middleware('can:photo.update')->name('photos.albums.photos.destroy');
+    Route::post('/{id}/albums', [AlbumPhotoController::class, 'store'])->middleware('can:photo.update')->name('photos.albums.photos.store');
     Route::get('/slideshow', [SlideshowController::class, 'index'])->middleware('can:photo.view')->name('photos.slideshow');
 
     Route::get('/reconciliation', [ReconciliationController::class, 'index'])->middleware('can:photo.view')->name('photos.reconciliation');

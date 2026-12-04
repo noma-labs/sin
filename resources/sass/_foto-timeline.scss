@@ -48,6 +48,13 @@
     color: var(--bs-secondary-color);
   }
 
+  // the description of an album, under its title
+  .foto-album-descrizione {
+    max-width: 60rem;
+    margin: -0.75rem 0 1.5rem;
+    white-space: pre-line;
+  }
+
   // the button of the filters and the active ones, each a chip that removes it
   .foto-filtri {
     display: flex;
