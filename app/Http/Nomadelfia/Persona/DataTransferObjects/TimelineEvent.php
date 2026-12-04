@@ -11,7 +11,8 @@ use Carbon\Carbon;
 
 /**
  * An important event in the life of a person inside Nomadelfia, shown in the timeline of the person profile.
- * An event without a registered date keeps its place in the timeline through $data, which is not shown.
+ * An event without a registered date keeps its place in the timeline through $data, which is not shown. $eta is how
+ * old the person was at the event, null without their data di nascita.
  * The entrata and the uscita of a period in Nomadelfia (also the decesso that closes it) carry the $periodo and which of
  * its dates they show ($confinePeriodo), so that the date can be corrected from the timeline.
  */
@@ -29,7 +30,7 @@ final readonly class TimelineEvent
 
     public function __construct(
         public Carbon $data,
-        public int $eta,
+        public ?int $eta,
         public string $categoria,
         public string $etichetta,
         public string $titolo,
