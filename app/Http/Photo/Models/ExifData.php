@@ -227,9 +227,49 @@ final class ExifData
         return $exif;
     }
 
+    /**
+     * How much the photo is tagged: the faces with a name, then the subjects. Of two files with
+     * the same image (a copy made by Lightroom or by hand), the import keeps the more tagged one.
+     *
+     * @param  array<int, string>  $subjects
+     * @return array{int, int}
+     */
+    public static function tagWeight(?string $regionInfo, array $subjects): array
+    {
+        $regions = $regionInfo !== null ? json_decode($regionInfo, true) : null;
+        $regionList = is_array($regions) && is_array($regions['RegionList'] ?? null) ? $regions['RegionList'] : [];
+        $namedFaces = count(array_filter($regionList, fn (mixed $region): bool => is_array($region) && ($region['Name'] ?? '') !== ''));
+
+        return [$namedFaces, count(array_filter($subjects, fn (string $subject): bool => $subject !== ''))];
+    }
+
     public function getSubjects(): string
     {
         return implode(',', $this->subjects);
+    }
+
+    /**
+     * @return array{int, int}
+     */
+    public function getTagWeight(): array
+    {
+        return self::tagWeight($this->regionInfo, $this->subjects);
+    }
+
+    /**
+     * The path of the file as stored in photos.source_file: without the prefix to remove.
+     */
+    public function relativeSourceFile(?string $prefixPathToRemove): string
+    {
+        if ($prefixPathToRemove === null) {
+            return $this->sourceFile;
+        }
+
+        if (! str_starts_with($this->sourceFile, $prefixPathToRemove)) {
+            throw new Exception("Prefix '$prefixPathToRemove' not found in source_file: $this->sourceFile");
+        }
+
+        return mb_substr($this->sourceFile, mb_strlen($prefixPathToRemove));
     }
 
     /**
@@ -237,15 +277,10 @@ final class ExifData
      */
     public function toModelAttrs(?string $prefixPathToRemove): array
     {
-        $sourceFile = $this->sourceFile;
+        $sourceFile = $this->relativeSourceFile($prefixPathToRemove);
         $directory = $this->directory;
 
         if ($prefixPathToRemove !== null) {
-            if (str_starts_with($sourceFile, $prefixPathToRemove)) {
-                $sourceFile = mb_substr($sourceFile, mb_strlen($prefixPathToRemove));
-            } else {
-                throw new Exception("Prefix '$prefixPathToRemove' not found in source_file: $sourceFile");
-            }
             if (! empty($directory)) {
                 if (str_starts_with($directory, $prefixPathToRemove)) {
                     $directory = mb_substr($directory, mb_strlen($prefixPathToRemove));

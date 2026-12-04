@@ -7412,12 +7412,6 @@ parameters:
 			path: app/Http/Patente/Models/ViewClientiConSenzaPatente.php
 
 		-
-			message: '#^Method App\\Photo\\Actions\\StoreExifIntoDBAction\:\:insertBatch\(\) has parameter \$exifsData with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Http/Photo/Actions/StoreExifIntoDBAction.php
-
-		-
 			message: '#^Parameter \#1 \$info of static method App\\Photo\\Models\\ExifData\:\:fromArray\(\) expects array\{SourceFile\?\: string, FileName\?\: string, Directory\?\: string, FileSize\?\: int, FileType\?\: string, FileTypeExtension\?\: string, MIMEType\?\: string, CreateDate\?\: string, \.\.\.\}, mixed given\.$#'
 			identifier: argument.type
 			count: 1
