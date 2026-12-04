@@ -26,7 +26,27 @@ final class ExifData
         'XMP-dc:Subject',
         'XMP-mwg-rs:RegionInfo',
         'XMP-xmp:CreateDate',
+        'ExifIFD:DateTimeOriginal',
     ];
+
+    /**
+     * The tags with the date the photo was taken, the first one with a date wins: with -G1
+     * (exif:extract) and without (older JSON).
+     *
+     * @var array<int, string>
+     */
+    private const TAKEN_AT_TAGS = [
+        'XMP-xmp:CreateDate',
+        'CreateDate',
+        'ExifIFD:DateTimeOriginal',
+        'DateTimeOriginal',
+    ];
+
+    /**
+     * The date and time an exif date starts with, before the fractions of a second and the
+     * time zone that Lightroom and the phones add (2023:04:16 16:05:12.761+03:00).
+     */
+    private const EXIF_DATE_TIME = '/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/';
 
     public string $sha = '';
 
@@ -76,7 +96,10 @@ final class ExifData
      *     "File:ImageWidth"?: int,
      *     "File:ImageHeight"?: int,
      *     "File:ImageDataHash"?: string,
-     *     "XMP-dc:Subject"?: array<int, string>
+     *     "XMP-dc:Subject"?: array<int, string>,
+     *     "XMP-xmp:CreateDate"?: string,
+     *     "DateTimeOriginal"?: string,
+     *     "ExifIFD:DateTimeOriginal"?: string
      * } $info
      */
     public static function fromArray(array $info): self
@@ -145,28 +168,11 @@ final class ExifData
             }
         }
 
-        // Date handling
-        if (isset($info['XMP-xmp:CreateDate'])) {
-            $dateString = $info['XMP-xmp:CreateDate'];
-            try {
-                $exif->takenAt = \Illuminate\Support\Facades\Date::createFromFormat('Y:m:d H:i:s', $dateString);
-            } catch (Exception) {
-                $exif->takenAt = null;
+        foreach (self::TAKEN_AT_TAGS as $tag) {
+            $exif->takenAt = self::parseDateTime($info[$tag] ?? null);
+            if ($exif->takenAt instanceof Carbon) {
+                break;
             }
-        } elseif (isset($info['CreateDate'])) {
-            $dateString = $info['CreateDate'];
-            try {
-                // Try with timezone
-                $exif->takenAt = \Illuminate\Support\Facades\Date::createFromFormat('Y:m:d H:i:sP', $dateString);
-            } catch (Exception) {
-                try {
-                    $exif->takenAt = \Illuminate\Support\Facades\Date::createFromFormat('Y:m:d H:i:s', $dateString);
-                } catch (Exception) {
-                    $exif->takenAt = null;
-                }
-            }
-        } else {
-            $exif->takenAt = null;
         }
 
         return $exif;
@@ -213,5 +219,23 @@ final class ExifData
             'image_width' => $this->imageWidth,
             'taken_at' => $this->takenAt,
         ];
+    }
+
+    /**
+     * The date and time the camera showed, without the fractions of a second and the time
+     * zone; null when the value is not a valid exif date (empty, 0000:00:00 00:00:00).
+     */
+    private static function parseDateTime(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || preg_match(self::EXIF_DATE_TIME, $value, $parts) !== 1) {
+            return null;
+        }
+
+        [, $year, $month, $day, $hour, $minute, $second] = array_map(intval(...), $parts);
+        if (! checkdate($month, $day, $year) || $hour > 23 || $minute > 59 || $second > 59) {
+            return null;
+        }
+
+        return \Illuminate\Support\Facades\Date::create($year, $month, $day, $hour, $minute, $second);
     }
 }

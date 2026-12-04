@@ -7568,12 +7568,6 @@ parameters:
 			path: app/Http/Photo/Models/ExifData.php
 
 		-
-			message: '#^Offset ''XMP\-xmp\:CreateDate'' on array\{SourceFile\: string, FileName\?\: string, Directory\?\: string, FileSize\?\: int, FileType\?\: string, FileTypeExtension\?\: string, MIMEType\?\: string, CreateDate\?\: string, \.\.\.\} in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Http/Photo/Models/ExifData.php
-
-		-
 			message: '#^Property App\\Photo\\Models\\ExifData\:\:\$regionInfo \(string\|null\) does not accept string\|false\.$#'
 			identifier: assign.propertyType
 			count: 1

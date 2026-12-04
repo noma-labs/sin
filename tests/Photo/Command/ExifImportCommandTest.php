@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Photo\Models\Photo;
 use App\Photo\Models\RegionInfo;
 use App\Photo\Models\RegionInfoRegion;
+use Illuminate\Support\Facades\Storage;
 
 it('reads the json and import into the db', function (): void {
     $this->artisan('exif:import', ['file' => 'tests/Photo/Command/testfile/photos.json'])
@@ -108,4 +109,57 @@ it('reads the json and import into the db', function (): void {
             ),
         ]
     ));
+});
+
+/**
+ * Import one photo with these exif dates and return its taken_at.
+ *
+ * @param  array<string, string>  $dates
+ */
+function importPhotoWithDates(string $sha, array $dates): ?string
+{
+    Storage::fake('local');
+    Storage::disk('local')->put('exif/dates.json', json_encode([[
+        'SourceFile' => "/photos/$sha.jpg",
+        'System:FileName' => "$sha.jpg",
+        'System:Directory' => '/photos',
+        'File:ImageDataHash' => $sha,
+        ...$dates,
+    ]]));
+
+    test()->artisan('exif:import', ['file' => Storage::disk('local')->path('exif/dates.json')])->assertSuccessful();
+
+    return Photo::query()->where('sha', $sha)->sole()->taken_at?->format('Y-m-d H:i:s');
+}
+
+it('reads the date the photo was taken without the fractions of a second and the time zone', function (string $createDate, string $takenAt): void {
+    $sha = md5($createDate);
+
+    expect(importPhotoWithDates($sha, ['XMP-xmp:CreateDate' => $createDate]))->toBe($takenAt);
+})->with([
+    'milliseconds' => ['2019:11:21 07:13:00.690', '2019-11-21 07:13:00'],
+    'hundredths' => ['2023:01:08 14:07:47.76', '2023-01-08 14:07:47'],
+    'microseconds' => ['2023:08:22 14:41:11.199739', '2023-08-22 14:41:11'],
+    'time zone' => ['2023:04:16 16:05:12.761+03:00', '2023-04-16 16:05:12'],
+]);
+
+it('falls back to the date of the camera when the xmp date is missing or invalid', function (array $xmpDate): void {
+    $sha = md5('fallback'.json_encode($xmpDate));
+
+    expect(importPhotoWithDates($sha, [...$xmpDate, 'ExifIFD:DateTimeOriginal' => '2019:11:20 06:37:26']))->toBe('2019-11-20 06:37:26');
+})->with([
+    'missing' => [[]],
+    'zero date' => [['XMP-xmp:CreateDate' => '0000:00:00 00:00:00']],
+    'empty' => [['XMP-xmp:CreateDate' => '']],
+]);
+
+it('prefers the xmp date to the date of the camera', function (): void {
+    expect(importPhotoWithDates(md5('both dates'), [
+        'XMP-xmp:CreateDate' => '2023:04:16 16:05:12.761+03:00',
+        'ExifIFD:DateTimeOriginal' => '2023:04:16 13:05:12',
+    ]))->toBe('2023-04-16 16:05:12');
+});
+
+it('leaves the date empty when the photo has no date', function (): void {
+    expect(importPhotoWithDates(md5('no date'), []))->toBeNull();
 });
