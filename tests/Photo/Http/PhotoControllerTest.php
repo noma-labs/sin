@@ -257,7 +257,7 @@ it('shows the people first, before the details of the photo, as smaller tiles wi
     Storage::fake('photos')->put($photo->source_file, 'image');
     login();
 
-    $response = get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeInOrder(['Persone', '('.$persone.')', 'Dettagli', 'Percorso'])->assertSeeHtml("\n".'12 anni"');
+    $response = get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeInOrder(['Persone', '('.$persone.')', 'Dettagli', $photo->source_file])->assertSeeHtml("\n".'12 anni"');
 
     $html = (string) $response->getContent();
     expect(str_contains($html, 'foto-persone-compatte'))->toBe($compatte)
@@ -342,4 +342,161 @@ it('shows also the photos with the name of the persona in the file ALFA not yet 
     $response->assertSuccessful()->assertSeeHtml('href="'.e(route('photos.show', ['id' => $nonCollegata->id, 'persona' => $persona->id])).'"')
         ->assertDontSee(route('photos.show', $diUnAltro->id))
         ->assertDontSee(route('photos.show', $nomeSimile->id));
+});
+
+it('shows only the photos of the chosen maker, model and lens, each filter as a chip that removes it', function (): void {
+    $produttore = 'Produttore '.Str::random(8);
+    $scelta = Photo::factory()->create(['camera_make' => $produttore, 'camera_model' => 'ZV-1', 'lens_model' => '9.4-25.7 mm f/1.8-2.8']);
+    $altroModello = Photo::factory()->create(['camera_make' => $produttore, 'camera_model' => 'RX100']);
+    login();
+
+    get(route('photos.index', ['camera_make' => $produttore, 'camera_model' => 'ZV-1', 'lens_model' => '9.4-25.7 mm f/1.8-2.8']))
+        ->assertSuccessful()
+        ->assertSee('1 foto')
+        ->assertSeeHtml('href="'.e(route('photos.show', ['id' => $scelta->id, 'camera_make' => $produttore, 'camera_model' => 'ZV-1', 'lens_model' => '9.4-25.7 mm f/1.8-2.8'])).'"')
+        ->assertDontSeeHtml('id="foto-'.$altroModello->id.'"')
+        ->assertSeeHtml('aria-label="Togli il filtro Modello ZV-1"');
+});
+
+it('lists in the filters the makers, models and lenses with their photos, each model with its maker and each lens with its cameras', function (): void {
+    $produttore = 'Produttore '.Str::random(8);
+    $obiettivo = 'Obiettivo '.Str::random(8);
+    Photo::factory()->count(2)->create(['camera_make' => $produttore, 'camera_model' => 'Z 6_2', 'lens_model' => $obiettivo]);
+    login();
+
+    get(route('photos.index'))
+        ->assertSuccessful()
+        ->assertSeeHtml('value="'.e($produttore).'"')
+        ->assertSee($produttore.' (2)')
+        ->assertSeeHtml('data-produttore="'.e($produttore).'"')
+        ->assertSeeHtml('data-fotocamere="'.e(json_encode([[$produttore, 'Z 6_2']])).'"')
+        ->assertSee($obiettivo.' (2)');
+});
+
+it('ignores the empty filters of the camera', function (): void {
+    // the newest date of the database: on the first page of all the photos whatever the other tests leave
+    $photo = Photo::factory()->create(['taken_at' => '9997-12-31 23:59:59']);
+    login();
+
+    get(route('photos.index', ['camera_make' => '', 'camera_model' => ' ', 'lens_model' => '']))
+        ->assertSuccessful()
+        ->assertSeeHtml('id="foto-'.$photo->id.'"')
+        ->assertDontSee('Togli il filtro');
+});
+
+it('goes from a photo to the one before and after among the photos of the chosen camera', function (): void {
+    $modello = 'Modello '.Str::random(8);
+    // the newest dates of the database, apart from the other tests
+    Photo::factory()->create(['taken_at' => '9996-12-31 23:59:59', 'camera_model' => 'Altro modello']);
+    $prima = Photo::factory()->create(['taken_at' => '9996-12-31 23:59:58', 'camera_model' => $modello]);
+    $photo = Photo::factory()->create(['taken_at' => '9996-12-31 23:59:57', 'camera_model' => $modello]);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', ['id' => $photo->id, 'camera_model' => $modello]))
+        ->assertSuccessful()
+        ->assertSeeHtml('href="'.e(route('photos.show', ['id' => $prima->id, 'camera_model' => $modello])).'"')
+        ->assertSeeHtml('href="'.e(route('photos.index', ['camera_model' => $modello])).'#foto-'.$photo->id.'"')
+        ->assertSee('2 di 2');
+});
+
+it('shows the details of the shot as the photo apps: the day and time, the size of the image, the camera with the exposure and the aperture with the lens', function (): void {
+    $photo = Photo::factory()->create([
+        'taken_at' => '2025-04-27 11:22:02',
+        'image_width' => 4132,
+        'image_height' => 6198,
+        'file_size' => 4_300_000,
+        'camera_make' => 'NIKON CORPORATION',
+        'camera_model' => 'NIKON Z 6_2',
+        'lens_model' => 'NIKKOR Z 24-70mm f/4 S',
+        'exposure_time' => 0.0008,
+        'iso' => 320,
+        'f_number' => 5.0,
+        'focal_length' => 56.0,
+    ]);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSeeInOrder([
+            '27 apr 2025', 'Dom, 11:22:02',
+            $photo->file_name, '26 MP · 4132 × 6198 · 4.3 MB',
+            'NIKON Z 6_2', '1/1250 s · ISO 320',
+            'ƒ/5 · 56 mm', 'NIKKOR Z 24-70mm f/4 S',
+        ])
+        ->assertDontSee('NIKON CORPORATION NIKON Z 6_2');
+});
+
+it('shows the exposure longer than a fraction of a second in seconds, and the maker before the model that does not start with it', function (): void {
+    $photo = Photo::factory()->create(['camera_make' => 'SONY', 'camera_model' => 'ZV-1', 'exposure_time' => 2.5, 'f_number' => 2.8, 'focal_length' => 9.4]);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSee('SONY ZV-1')
+        ->assertSee('2.5 s')
+        ->assertSee('ƒ/2.8 · 9.4 mm');
+});
+
+it('shows only the year of the photos dated by the year, and not the camera and the lens of the photos without them', function (): void {
+    $photo = Photo::factory()->create(['taken_at' => '1985-01-01 00:00:00']);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSee('1985')
+        ->assertDontSee('1 gen 1985')
+        ->assertDontSeeHtml('<span class="visually-hidden">Fotocamera</span>')
+        ->assertDontSeeHtml('<span class="visually-hidden">Obiettivo</span>');
+});
+
+it('shows only the photos of the chosen day, the day as a chip, and ignores the day that is not a date', function (): void {
+    $delGiorno = Photo::factory()->create(['taken_at' => '9995-06-15 10:00:00']);
+    $altroGiorno = Photo::factory()->create(['taken_at' => '9995-06-16 10:00:00']);
+    login();
+
+    get(route('photos.index', ['giorno' => '9995-06-15']))
+        ->assertSuccessful()
+        ->assertSeeHtml('id="foto-'.$delGiorno->id.'"')
+        ->assertDontSeeHtml('id="foto-'.$altroGiorno->id.'"')
+        ->assertSeeHtml('aria-label="Togli il filtro Giorno 15 giu 9995"');
+
+    get(route('photos.index', ['giorno' => '9995-02-30']))
+        ->assertSuccessful()
+        ->assertSeeHtml('id="foto-'.$altroGiorno->id.'"')
+        ->assertDontSee('Togli il filtro');
+});
+
+it('links the day, the camera and the lens of a photo to the photos with them, among the photos of the person it is opened from', function (): void {
+    $persona = Persona::factory()->create();
+    $photo = Photo::factory()->create(['taken_at' => '2025-04-27 11:22:02', 'camera_make' => 'SONY', 'camera_model' => 'ZV-1', 'lens_model' => 'Obiettivo ZV', 'f_number' => 2.8]);
+    $photo->persone()->attach($persona->id, ['persona_nome' => 'PERSONA']);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', ['id' => $photo->id, 'persona' => $persona->id]))
+        ->assertSuccessful()
+        ->assertSeeHtml('href="'.e(route('photos.index', ['persona' => $persona->id, 'giorno' => '2025-04-27'])).'#foto-'.$photo->id.'"')
+        ->assertSeeHtml('href="'.e(route('photos.index', ['persona' => $persona->id, 'camera_make' => 'SONY', 'camera_model' => 'ZV-1'])).'#foto-'.$photo->id.'"')
+        ->assertSeeHtml('href="'.e(route('photos.index', ['persona' => $persona->id, 'lens_model' => 'Obiettivo ZV'])).'#foto-'.$photo->id.'"');
+});
+
+it('links the photo dated only by the year to the photos of that year, and not the photo without a date', function (): void {
+    $diUnAnno = Photo::factory()->create(['taken_at' => '1985-01-01 00:00:00']);
+    $senzaData = Photo::factory()->create(['taken_at' => null]);
+    Storage::fake('photos')->put($diUnAnno->source_file, 'image');
+    Storage::disk('photos')->put($senzaData->source_file, 'image');
+    login();
+
+    get(route('photos.show', $diUnAnno->id))
+        ->assertSuccessful()
+        ->assertSeeHtml('href="'.e(route('photos.index', ['year' => '1985'])).'#foto-'.$diUnAnno->id.'"');
+
+    get(route('photos.show', $senzaData->id))
+        ->assertSuccessful()
+        ->assertSee('Senza data')
+        ->assertDontSeeHtml('title="Le foto di questo giorno"');
 });

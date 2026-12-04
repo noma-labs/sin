@@ -27,6 +27,13 @@ final class ExifData
         'XMP-mwg-rs:RegionInfo',
         'XMP-xmp:CreateDate',
         'ExifIFD:DateTimeOriginal',
+        'IFD0:Make',
+        'IFD0:Model',
+        'ExifIFD:LensModel',
+        'ExifIFD:FocalLength',
+        'ExifIFD:FNumber',
+        'ExifIFD:ExposureTime',
+        'ExifIFD:ISO',
     ];
 
     /**
@@ -47,6 +54,9 @@ final class ExifData
      * time zone that Lightroom and the phones add (2023:04:16 16:05:12.761+03:00).
      */
     private const EXIF_DATE_TIME = '/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/';
+
+    /** The longest text the varchar columns of the camera and the lens hold. */
+    private const MAX_TEXT_LENGTH = 255;
 
     public string $sha = '';
 
@@ -72,6 +82,22 @@ final class ExifData
     public array $subjects = [];
 
     public ?string $regionInfo = null;
+
+    public ?string $cameraMake = null;
+
+    public ?string $cameraModel = null;
+
+    public ?string $lensModel = null;
+
+    /** In mm. */
+    public ?float $focalLength = null;
+
+    public ?float $fNumber = null;
+
+    /** In seconds. */
+    public ?float $exposureTime = null;
+
+    public ?int $iso = null;
 
     /**
      * @param array{
@@ -99,7 +125,21 @@ final class ExifData
      *     "XMP-dc:Subject"?: array<int, string>,
      *     "XMP-xmp:CreateDate"?: string,
      *     "DateTimeOriginal"?: string,
-     *     "ExifIFD:DateTimeOriginal"?: string
+     *     "ExifIFD:DateTimeOriginal"?: string,
+     *     "Make"?: string,
+     *     "Model"?: string,
+     *     "LensModel"?: string,
+     *     "FocalLength"?: float|int,
+     *     "FNumber"?: float|int,
+     *     "ExposureTime"?: float|int,
+     *     "ISO"?: int,
+     *     "IFD0:Make"?: string,
+     *     "IFD0:Model"?: string,
+     *     "ExifIFD:LensModel"?: string,
+     *     "ExifIFD:FocalLength"?: float|int,
+     *     "ExifIFD:FNumber"?: float|int,
+     *     "ExifIFD:ExposureTime"?: float|int,
+     *     "ExifIFD:ISO"?: int
      * } $info
      */
     public static function fromArray(array $info): self
@@ -175,6 +215,15 @@ final class ExifData
             }
         }
 
+        $exif->cameraMake = self::text($info, 'IFD0:Make', 'Make');
+        $exif->cameraModel = self::text($info, 'IFD0:Model', 'Model');
+        $exif->lensModel = self::text($info, 'ExifIFD:LensModel', 'LensModel');
+        $exif->focalLength = self::number($info, 'ExifIFD:FocalLength', 'FocalLength', 9999.99);
+        $exif->fNumber = self::number($info, 'ExifIFD:FNumber', 'FNumber', 99.99);
+        $exif->exposureTime = self::number($info, 'ExifIFD:ExposureTime', 'ExposureTime', PHP_FLOAT_MAX);
+        $iso = self::number($info, 'ExifIFD:ISO', 'ISO', 4294967295);
+        $exif->iso = $iso === null ? null : (int) $iso;
+
         return $exif;
     }
 
@@ -218,6 +267,13 @@ final class ExifData
             'image_height' => $this->imageHeight,
             'image_width' => $this->imageWidth,
             'taken_at' => $this->takenAt,
+            'camera_make' => $this->cameraMake,
+            'camera_model' => $this->cameraModel,
+            'lens_model' => $this->lensModel,
+            'focal_length' => $this->focalLength,
+            'f_number' => $this->fNumber,
+            'exposure_time' => $this->exposureTime,
+            'iso' => $this->iso,
         ];
     }
 
@@ -237,5 +293,40 @@ final class ExifData
         }
 
         return \Illuminate\Support\Facades\Date::create($year, $month, $day, $hour, $minute, $second);
+    }
+
+    /**
+     * The text of the tag with -G1 or without; null when it is empty or longer than the column.
+     *
+     * @param  array<string, mixed>  $info
+     */
+    private static function text(array $info, string $groupTag, string $tag): ?string
+    {
+        $value = $info[$groupTag] ?? $info[$tag] ?? null;
+        if (! is_string($value) && ! is_int($value) && ! is_float($value)) {
+            return null;
+        }
+
+        $text = mb_trim((string) $value);
+
+        return $text === '' || mb_strlen($text) > self::MAX_TEXT_LENGTH ? null : $text;
+    }
+
+    /**
+     * The number of the tag with -G1 or without; null when it is missing, not positive or
+     * larger than the column holds (one wrong value would fail the insert of the whole batch).
+     *
+     * @param  array<string, mixed>  $info
+     */
+    private static function number(array $info, string $groupTag, string $tag, float $max): ?float
+    {
+        $value = $info[$groupTag] ?? $info[$tag] ?? null;
+        if (! is_numeric($value)) {
+            return null;
+        }
+
+        $number = (float) $value;
+
+        return $number > 0 && $number <= $max ? $number : null;
     }
 }
