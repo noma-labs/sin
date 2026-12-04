@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 final class PhotoController
 {
     /**
-     * The photos of a page of the timeline of a person: many, since a page is scrolled and not looked at photo by photo.
+     * The photos of a page of the timeline: many, since a page is scrolled and not looked at photo by photo.
      */
     private const FOTO_PER_PAGINA_TIMELINE = 200;
 
@@ -37,12 +37,11 @@ final class PhotoController
         $filterYear = $request->string('year');
         $filterPersonName = $request->string('name');
         $persona = $request->filled('persona') ? Persona::query()->findOrFail($request->integer('persona')) : null;
-        $isTimeline = $persona instanceof Persona || ! $filterPersonName->isEmpty();
 
-        // the timeline of a person starts from the newest photo, all the photos from the oldest: the undated last in both
+        // the photos start from the newest, the undated last
         $q = $this->fotoDelSoggetto($persona, $filterPersonName->toString())
-            ->orderByRaw($isTimeline ? 'ISNULL(taken_at), taken_at DESC' : 'ISNULL(taken_at), taken_at')
-            ->orderBy('id', $isTimeline ? 'desc' : 'asc');
+            ->orderByRaw('ISNULL(taken_at), taken_at DESC')
+            ->orderBy('id', 'desc');
 
         if (! $filterYear->isEmpty()) {
             $q->whereRaw('YEAR(taken_at)= ?', [$filterYear]);
@@ -55,20 +54,10 @@ final class PhotoController
             ->orderByRaw('YEAR(taken_at)')
             ->get();
 
-        if ($isTimeline) {
-            // filtered by a year, the timeline has only that year: its pages start from it
-            $anniTimeline = $filterYear->isEmpty() ? $years : $years->where('year', $filterYear->toInteger())->values();
+        // filtered by a year, the timeline has only that year: its pages start from it
+        $anniTimeline = $filterYear->isEmpty() ? $years : $years->where('year', $filterYear->toInteger())->values();
 
-            return $this->timeline($q->paginate(self::FOTO_PER_PAGINA_TIMELINE)->withQueryString(), $anniTimeline, $persona, $filterPersonName->toString());
-        }
-
-        $photos = $q->paginate(50);
-
-        return view('photo.index', [
-            'photos' => $photos,
-            'photos_count' => $photos->total(),
-            'years' => $years,
-        ]);
+        return $this->timeline($q->paginate(self::FOTO_PER_PAGINA_TIMELINE)->withQueryString(), $anniTimeline, $persona, $filterPersonName->toString());
     }
 
     public function update(Request $request, int $id): RedirectResponse
@@ -145,7 +134,7 @@ final class PhotoController
             'stripe' => $photo->strip,
             'people' => $people,
             'volti' => $volti,
-            'navigazione' => $persona instanceof Persona || $nome !== '' ? $this->navigazione($photo, $persona, $nome) : null,
+            'navigazione' => $this->navigazione($photo, $persona, $nome),
         ]);
     }
 
@@ -259,11 +248,11 @@ final class PhotoController
     }
 
     /**
-     * The photo before and the one after among the photos of the person, in the order of their timeline (from the
-     * newest, the undated last, the highest id first when taken at the same time), and where the photo is among them; null when the
-     * photo is not one of them.
+     * The photo before and the one after among the photos of the person, or among all the photos without a person, in
+     * the order of their timeline (from the newest, the undated last, the highest id first when taken at the same time),
+     * and where the photo is among them; null when the photo is not one of them.
      *
-     * @return array{nome: string, precedente: int|null, successiva: int|null, posizione: int, totale: int, contesto: array<string, int|string>, timeline: string}|null
+     * @return array{titolo: string, precedente: int|null, successiva: int|null, posizione: int, totale: int, contesto: array<string, int|string>, timeline: string}|null
      */
     private function navigazione(Photo $photo, ?Persona $persona, string $nome): ?array
     {
@@ -294,11 +283,19 @@ final class PhotoController
         });
 
         $posizione = $prima->clone()->count() + 1;
-        $contesto = $persona instanceof Persona ? ['persona' => $persona->id] : ['name' => $nome];
+        $contesto = match (true) {
+            $persona instanceof Persona => ['persona' => $persona->id],
+            $nome !== '' => ['name' => $nome],
+            default => [],
+        };
         $pagina = intdiv($posizione - 1, self::FOTO_PER_PAGINA_TIMELINE) + 1;
 
         return [
-            'nome' => $persona instanceof Persona ? Str::title($persona->nome).' '.Str::title($persona->cognome) : $nome,
+            'titolo' => match (true) {
+                $persona instanceof Persona => 'Foto di '.Str::title($persona->nome).' '.Str::title($persona->cognome),
+                $nome !== '' => 'Foto di '.$nome,
+                default => 'Tutte le foto',
+            },
             'precedente' => $this->idOppureNull($prima->orderByRaw('ISNULL(taken_at) DESC, taken_at')->orderBy('id')->value('id')),
             'successiva' => $this->idOppureNull($dopo->orderByRaw('ISNULL(taken_at), taken_at DESC')->orderByDesc('id')->value('id')),
             'posizione' => $posizione,
@@ -314,8 +311,8 @@ final class PhotoController
     }
 
     /**
-     * The photos of a person as a timeline: grouped by the day they were taken, from the newest, with the years on the
-     * side to jump to. Each year knows the page of its first photo, so it can be reached also when it is on another page.
+     * The photos, of a person or all of them, as a timeline: grouped by the day they were taken, from the newest, with the
+     * years on the side to jump to. Each year knows the page of its first photo, so it can be reached also when it is on another page.
      *
      * @param  LengthAwarePaginator<int, Photo>  $photos
      * @param  Collection<int, stdClass>  $years  the count of the photos of each year (`year` null for the undated ones)
@@ -375,7 +372,11 @@ final class PhotoController
             'persona' => $persona,
             'soggetto' => $soggetto,
             'nome' => $persona instanceof Persona ? Str::title($persona->nome).' '.Str::title($persona->cognome) : $nome,
-            'contesto' => $persona instanceof Persona ? ['persona' => $persona->id] : ['name' => $nome],
+            'contesto' => match (true) {
+                $persona instanceof Persona => ['persona' => $persona->id],
+                $nome !== '' => ['name' => $nome],
+                default => [],
+            },
             'anniPersona' => $persona instanceof Persona
                 ? AnniPersona::daDate($persona->data_nascita, $persona->data_decesso, $this->periodiInNomadelfia(collect([$persona->id]))?->get($persona->id, []))
                 : null,

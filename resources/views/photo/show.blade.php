@@ -25,17 +25,14 @@
     </style>
   @endif
 
-  {{-- Opened from the photos of a person: the photo before and after among them, also with the arrows of the keyboard --}}
+  {{-- The photo before and after among the photos of the person it was opened from, or among all the photos, also with the arrows of the keyboard --}}
   @if ($navigazione)
-    <nav
-      class="foto-navigazione"
-      aria-label="Foto di {{ $navigazione["nome"] }}"
-    >
+    <nav class="foto-navigazione" aria-label="{{ $navigazione["titolo"] }}">
       <a
         class="foto-navigazione-indietro"
         href="{{ $navigazione["timeline"] }}"
       >
-        &larr; Foto di {{ $navigazione["nome"] }}
+        &larr; {{ $navigazione["titolo"] }}
       </a>
       <div class="foto-navigazione-scorri">
         <span class="foto-navigazione-tasti d-none d-md-inline">

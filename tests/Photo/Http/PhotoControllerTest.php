@@ -16,16 +16,16 @@ use Spatie\Permission\Models\Role;
 
 use function Pest\Laravel\get;
 
-it('index photos', function (): void {
-    // the oldest date of the database: the index lists the photos from the oldest, so this one is on the first page
-    // whatever the other tests leave in the database shared by the suite
-    $photo = Photo::factory()->create(['taken_at' => '1000-01-01 00:00:00', 'file_name' => 'indice-'.fake()->uuid().'.jpg']);
+it('shows all the photos as a timeline grouped by the day they were taken, from the newest', function (): void {
+    // the newest date of the database: the photos start from the newest, so this one is on the first page whatever the
+    // other tests leave in the database shared by the suite
+    $photo = Photo::factory()->create(['taken_at' => '9999-12-31 23:59:59']);
 
     login();
 
     get(action([PhotoController::class, 'index']))
         ->assertSuccessful()
-        ->assertSeeInOrder([$photo->file_name, '01/01/1000']);
+        ->assertSeeHtmlInOrder(['Tutte le foto', 'id="anno-9999"', 'Ven 31 dic 9999', 'href="'.e(route('photos.show', $photo->id)).'"']);
 });
 
 it('a photo-ope roel can see only the photo card in the home page', function (): void {
@@ -157,15 +157,25 @@ it('goes from a photo of a persona to the one before and after among their photo
     get(route('photos.show', ['id' => $senzaData->id, 'persona' => $persona->id]))->assertSuccessful()->assertSeeHtml('href="'.e(route('photos.show', ['id' => $primo->id, 'persona' => $persona->id])).'"')->assertSee('4 di 4')->assertDontSeeHtml('rel="next"');
 });
 
-it('does not go to the photos before and after when the photo is opened without a person, or is not one of theirs', function (): void {
-    $persona = Persona::factory()->create();
-    $photo = Photo::factory()->create();
+it('goes from a photo opened without a person to the one before and after among all the photos, from the newest', function (): void {
+    // the newest dates of the database, apart from the other tests: the photos before and after are these ones
+    $piuRecente = Photo::factory()->create(['taken_at' => '9998-12-31 23:59:59']);
+    $photo = Photo::factory()->create(['taken_at' => '9998-12-31 23:59:58']);
     Storage::fake('photos')->put($photo->source_file, 'image');
     login();
 
     get(route('photos.show', $photo->id))
         ->assertSuccessful()
-        ->assertDontSee('foto-navigazione');
+        ->assertSeeHtml('href="'.e(route('photos.index')).'#foto-'.$photo->id.'"')
+        ->assertSee('Tutte le foto')
+        ->assertSeeHtml('href="'.e(route('photos.show', $piuRecente->id)).'"');
+});
+
+it('does not go to the photos before and after when the photo is not one of the person it is opened from', function (): void {
+    $persona = Persona::factory()->create();
+    $photo = Photo::factory()->create();
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
 
     get(route('photos.show', ['id' => $photo->id, 'persona' => $persona->id]))
         ->assertSuccessful()

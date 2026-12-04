@@ -1,16 +1,18 @@
 @extends("photo.main")
 
-@section("title", "Foto di " . $nome)
+@section("title", $nome !== "" ? "Foto di " . $nome : "Foto")
 
 @section("content")
   <div class="foto-timeline">
     <div class="foto-timeline-corpo">
       <header class="foto-timeline-intestazione">
-        <x-persona-avatar
-          :persona="$soggetto"
-          size="lg"
-          class="foto-timeline-avatar"
-        />
+        @if ($nome !== "")
+          <x-persona-avatar
+            :persona="$soggetto"
+            size="lg"
+            class="foto-timeline-avatar"
+          />
+        @endif
         <div class="foto-timeline-chi">
           <h1 class="foto-timeline-nome">
             @if ($persona)
@@ -23,7 +25,7 @@
                 {{ $nome }}
               @endcan
             @else
-              {{ $nome }}
+              {{ $nome !== "" ? $nome : "Tutte le foto" }}
             @endif
           </h1>
           <p class="foto-timeline-totale">
@@ -42,13 +44,6 @@
             </p>
           @endif
         </div>
-        <a
-          href="{{ route("photos.slideshow", request()->except("page")) }}"
-          class="btn btn-sm btn-outline-secondary ms-auto d-print-none"
-          target="_blank"
-        >
-          Slideshow
-        </a>
       </header>
 
       @if ($giorni->isEmpty())
