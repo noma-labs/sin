@@ -60,37 +60,60 @@
   }
 
   // A classe of the anno on one row: its name and coordinatori, then its alunni, then its actions
+  // A classe in a row: its name, its coordinatori on a tinted column, its alunni in a grid, the menu
   .scuola-anni-classe {
     display: grid;
-    grid-template-columns: 13rem minmax(0, 1fr) auto;
-    column-gap: 1.5rem;
-    row-gap: 0.5rem;
+    grid-template-columns: 9rem 15rem minmax(0, 1fr) auto;
+    column-gap: 1.25rem;
+    row-gap: 0.75rem;
     align-items: start;
-    padding: 0.6rem 0.5rem 0.6rem 1rem;
+    padding: 0.85rem 0.5rem 0.85rem 1rem;
 
-    @include media-breakpoint-down(md) {
+    @include media-breakpoint-down(lg) {
       grid-template-columns: minmax(0, 1fr) auto;
 
-      .scuola-anni-alunni {
+      .scuola-anni-coordinatori,
+      .scuola-anni-alunni-blocco {
         grid-column: 1 / -1;
-        grid-row: 2;
       }
     }
   }
 
-  // The alunni side by side, wrapping on more lines
-  .scuola-anni-alunni {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 1.25rem;
-    row-gap: 0.4rem;
-    padding-top: 0.1rem;
+  .scuola-anni-etichetta {
+    margin-bottom: 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+  }
 
-    > li {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
+  .scuola-anni-coordinatori {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-self: stretch;
+    padding: 0.6rem 0.75rem;
+    background: var(--bs-tertiary-bg);
+    border-radius: var(--bs-border-radius);
+
+    .scuola-anni-etichetta {
+      margin-bottom: 0;
     }
+  }
+
+  .scuola-anni-persona {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    line-height: 1.25;
+  }
+
+  // The alunni in columns of the same width, so names and years line up
+  .scuola-anni-alunni {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 0.6rem 1rem;
   }
 }
 
