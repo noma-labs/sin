@@ -128,59 +128,71 @@
             @foreach ($classiDelCiclo as $classe)
               <li class="list-group-item scuola-anni-classe">
                 <div class="scuola-anni-classe-nome">
-                  <div class="d-flex align-items-baseline gap-2">
-                    <a
-                      class="fw-semibold link-body-emphasis"
-                      href="{{ route("scuola.classi.show", $classe->id) }}"
-                    >
-                      {{ $classe->tipo->nome }}
-                    </a>
-                    @if ($classe->alunni->isNotEmpty())
-                      <span class="small text-body-secondary">
-                        {{ $classe->alunni->count() }}
-                      </span>
-                    @endif
-                  </div>
+                  <a
+                    class="fw-semibold link-body-emphasis"
+                    href="{{ route("scuola.classi.show", $classe->id) }}"
+                  >
+                    {{ $classe->tipo->nome }}
+                  </a>
                   <div class="small text-body-secondary">
-                    @forelse ($classe->coordinatori as $coordinatore)
-                      <div class="d-flex align-items-center gap-1">
-                        <x-persona-avatar :persona="$coordinatore" size="xs" />
-                        @include("scuola.templates.student", ["persona" => $coordinatore])
-                      </div>
-                    @empty
-                      <span class="text-warning-emphasis">
-                        Nessun coordinatore
-                      </span>
-                    @endforelse
+                    {{ trans_choice("{1} :count alunno|[0,*] :count alunni", $classe->alunni->count(), ["count" => $classe->alunni->count()]) }}
                   </div>
                 </div>
 
-                <ul class="list-unstyled mb-0 scuola-anni-alunni">
-                  @forelse ($classe->alunni->take($alunniNellaCard) as $alunno)
-                    <li>
-                      <x-persona-avatar :persona="$alunno" size="xs" />
-                      @include("scuola.templates.student", ["persona" => $alunno])
-                      @if ($alunno->data_nascita)
-                        <span class="text-body-secondary">
-                          {{ Carbon::parse($alunno->data_nascita)->year }}
-                        </span>
-                      @endif
-                      @if ($alunniARoma->contains($alunno->id))
-                        <span class="badge text-bg-warning">Roma</span>
-                      @endif
-                    </li>
+                <div class="scuola-anni-coordinatori">
+                  <h3 class="scuola-anni-etichetta">Coordinatori</h3>
+                  @forelse ($classe->coordinatori as $coordinatore)
+                    <div class="scuola-anni-persona">
+                      <x-persona-avatar :persona="$coordinatore" size="sm" />
+                      <div class="min-w-0">
+                        @include("scuola.templates.student", ["persona" => $coordinatore])
+                        @if ($coordinatore->pivot->tipo)
+                          <div class="small text-body-secondary">
+                            {{ ucfirst($coordinatore->pivot->tipo) }}
+                          </div>
+                        @endif
+                      </div>
+                    </div>
                   @empty
-                    <li class="text-body-secondary">Nessun alunno</li>
+                    <p class="small text-warning-emphasis mb-0">Nessun coordinatore</p>
                   @endforelse
-                  @if ($classe->alunni->count() > $alunniNellaCard)
-                    @php($altriAlunni = $classe->alunni->count() - $alunniNellaCard)
-                    <li>
-                      <a href="{{ route("scuola.classi.show", $classe->id) }}">
-                        {{ trans_choice("{1} + :count altro alunno|[2,*] + :count altri alunni", $altriAlunni, ["count" => $altriAlunni]) }}
-                      </a>
-                    </li>
+                </div>
+
+                <div class="scuola-anni-alunni-blocco">
+                  <h3 class="scuola-anni-etichetta">Alunni</h3>
+                  @if ($classe->alunni->isEmpty())
+                    <p class="small text-body-secondary mb-0">Nessun alunno</p>
+                  @else
+                    <ul class="list-unstyled mb-0 scuola-anni-alunni">
+                      @foreach ($classe->alunni->take($alunniNellaCard) as $alunno)
+                        <li class="scuola-anni-persona">
+                          <x-persona-avatar :persona="$alunno" size="sm" />
+                          <div class="min-w-0">
+                            @include("scuola.templates.student", ["persona" => $alunno])
+                            <div class="small text-body-secondary">
+                              @if ($alunno->data_nascita)
+                                {{ Carbon::parse($alunno->data_nascita)->year }}
+                              @endif
+                              @if ($alunniARoma->contains($alunno->id))
+                                <span class="badge text-bg-warning">Roma</span>
+                              @endif
+                            </div>
+                          </div>
+                        </li>
+                      @endforeach
+                      @if ($classe->alunni->count() > $alunniNellaCard)
+                        @php($altriAlunni = $classe->alunni->count() - $alunniNellaCard)
+                        <li class="scuola-anni-persona">
+                          <a
+                            href="{{ route("scuola.classi.show", $classe->id) }}"
+                          >
+                            {{ trans_choice("{1} + :count altro alunno|[2,*] + :count altri alunni", $altriAlunni, ["count" => $altriAlunni]) }}
+                          </a>
+                        </li>
+                      @endif
+                    </ul>
                   @endif
-                </ul>
+                </div>
 
                 <div class="dropdown">
                   <button

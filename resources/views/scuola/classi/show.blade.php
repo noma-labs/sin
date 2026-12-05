@@ -147,8 +147,8 @@
                     @foreach ($classe->alunni as $alunno)
                       <tr>
                         <td class="ps-3">
-                          <div class="d-flex align-items-center gap-2">
-                            <x-persona-avatar :persona="$alunno" size="sm" />
+                          <div class="d-flex align-items-center gap-3">
+                            <x-persona-avatar :persona="$alunno" size="md" />
                             @include("scuola.templates.student", ["persona" => $alunno])
                             @if ($alunniARoma->contains($alunno->id))
                               <span class="badge text-bg-warning">Roma</span>
@@ -233,8 +233,8 @@
           @else
             <ul class="list-group">
               @foreach ($classe->coordinatori as $coord)
-                <li class="list-group-item d-flex align-items-center gap-2">
-                  <x-persona-avatar :persona="$coord" size="sm" />
+                <li class="list-group-item d-flex align-items-center gap-3">
+                  <x-persona-avatar :persona="$coord" size="md" />
                   <div class="flex-grow-1 min-w-0">
                     @include("scuola.templates.student", ["persona" => $coord])
                     <div class="small text-body-secondary">

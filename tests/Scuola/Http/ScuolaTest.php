@@ -197,7 +197,7 @@ it('lists on the card of a classe only the first alunni, and links the others to
     $response = $this->get(route('scuola.anno.show', $anno->id));
 
     $response->assertOk()->assertSee('+ 2 altri alunni');
-    expect(mb_substr_count($response->getContent(), 'persona-avatar-xs'))->toBe(AnnoScolasticoController::ALUNNI_NELLA_CARD);
+    expect(mb_substr_count($response->getContent(), 'persona-avatar-sm'))->toBe(AnnoScolasticoController::ALUNNI_NELLA_CARD);
 });
 
 it('lists all the alunni on the card of a classe that has no more than the limit', function (): void {
