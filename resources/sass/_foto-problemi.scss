@@ -1,0 +1,61 @@
+// The bulk update of the issues of the photos by striscia (photos.issues.bulk.*): the striscia, its problem and the
+// navigation in a panel kept on the side while scrolling its photos
+.foto-problemi {
+  .foto-problemi-pannello {
+    @include media-breakpoint-up(lg) {
+      position: sticky;
+      top: 4.5rem;
+      max-height: calc(100vh - 5.5rem);
+      overflow-y: auto;
+    }
+  }
+
+  .foto-problemi-descrizione mark {
+    padding: 0 0.15em;
+    border-radius: 0.2em;
+    background-color: var(--bs-warning-bg-subtle);
+    font-weight: $font-weight-semibold;
+  }
+
+  .foto-problemi-campi {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0.15rem;
+
+    dt {
+      font-weight: $font-weight-normal;
+      color: var(--bs-secondary-color);
+    }
+
+    dd {
+      margin: 0;
+    }
+  }
+
+  .foto-problemi-foto {
+    cursor: pointer;
+    overflow: hidden;
+    transition: box-shadow 0.15s ease-in-out;
+
+    img {
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+    }
+
+    .photo-checkbox {
+      position: absolute;
+      top: 0.5rem;
+      left: 0.5rem;
+      width: 1.35rem;
+      height: 1.35rem;
+      margin: 0;
+      box-shadow: 0 0 0 2px rgba($white, 0.85);
+    }
+
+    &:has(.photo-checkbox:checked) {
+      border-color: var(--bs-primary);
+      box-shadow: 0 0 0 2px var(--bs-primary);
+    }
+  }
+}

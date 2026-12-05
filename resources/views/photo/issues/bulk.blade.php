@@ -8,269 +8,284 @@
         "year_like_number_in_description" => "Numero simile all'anno nella descrizione",
     ];
 
+    $issueExplanations = [
+        "not_yet_born" => "La data della foto è precedente alla nascita di una persona riconosciuta nella foto.",
+        "already_deceased" => "La data della foto è successiva alla morte di una persona riconosciuta nella foto.",
+        "year_mismatch_description" => "L'anno della foto è diverso dall'anno scritto nella descrizione della striscia.",
+        "year_like_number_in_description" => "La descrizione della striscia contiene un numero che potrebbe essere un anno: controlla la data della foto.",
+    ];
+
+    /** The years (or the numbers that look like years) of the description that the issue is about */
+    $yearPatterns = [
+        "year_mismatch_description" => '/\d{1,2}\.\d{1,2}\.\d{2}|\b(?:19\d{2}|20[0-2]\d)\b/',
+        "year_like_number_in_description" => '/\d{1,2}\.\d{1,2}\.\d{2}|\b\d{2}(?:\d{2})?\b/',
+    ];
+
     $currentGroup = $datnumGroups->first();
     $suggestedDate = $currentGroup?->strip_date
         ? \Illuminate\Support\Carbon::parse($currentGroup->strip_date)->format("Y-m-d")
         : "";
     $editDateModalId = "edit-bulk-taken-at-modal";
+
+    $descriptionHtml = $currentGroup?->dbf_descrizione ? e($currentGroup->dbf_descrizione) : "";
+    if ($descriptionHtml !== "" && isset($yearPatterns[$currentGroup->issue_type])) {
+        $descriptionHtml = preg_replace($yearPatterns[$currentGroup->issue_type], '<mark>$0</mark>', $descriptionHtml);
+    }
+
+    $formatDate = fn (?string $date): ?string => $date ? \Illuminate\Support\Carbon::parse($date)->format("Y-m-d") : null;
 @endphp
 
 @section("title", "Aggiornamento Foto Per Striscia")
 
 @section("content")
-  <div class="d-flex justify-content-between align-items-center my-3">
-    <h5 class="mb-0">Aggiornamento Foto Per Striscia</h5>
-  </div>
-  <div class="row g-2 mb-3">
-    <div class="col-md-6">
-      <div class="card bg-light border-0">
-        <div
-          class="card-body py-2 d-flex justify-content-between align-items-center"
+  <div class="foto-problemi my-3">
+    <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+      <h5 class="mb-0">Aggiornamento Foto Per Striscia</h5>
+      <small class="text-muted">
+        <span
+          class="text-danger fw-semibold"
+          >{{ $photosWithIssuesCount }}</span
         >
-          <p class="small text-muted mb-0">Foto con problemi aperti</p>
-          <p class="h5 mb-0 text-danger">{{ $photosWithIssuesCount }}</p>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-6">
-      <div class="card bg-light border-0">
-        <div
-          class="card-body py-2 d-flex justify-content-between align-items-center"
+        foto e
+        <span
+          class="text-danger fw-semibold"
+          >{{ $stripesWithIssuesCount }}</span
         >
-          <p class="small text-muted mb-0">Strisce con problemi aperti</p>
-          <p class="h5 mb-0 text-danger">{{ $stripesWithIssuesCount }}</p>
-        </div>
-      </div>
+        strisce con problemi aperti
+      </small>
     </div>
-  </div>
-  @if ($datnumGroups->total() > 0 && $currentGroup)
-    <div class="card border-danger">
-      <div class="card-header bg-danger text-white">
-        <div class="d-flex justify-content-between align-items-center">
-          <div>
-            Striscia
-            <strong>{{ $currentGroup->datnum }}</strong>
-            &mdash;
-            <span class="badge text-bg-light text-danger ms-1">
-              {{ $issueLabels[$currentGroup->issue_type] ?? $currentGroup->issue_type }}
-            </span>
-            <small class="ms-2 opacity-75">
-              striscia {{ $datnumGroups->currentPage() }} di {{ $datnumGroups->lastPage() }}
-            </small>
-          </div>
-          <span class="badge text-bg-light text-danger">
-            {{ $stripesWithIssuesCount }} strisce con problemi
-          </span>
-        </div>
-      </div>
 
+    @if ($datnumGroups->total() > 0 && $currentGroup)
       <form
         method="POST"
         action="{{ route("photos.issues.bulk.update") }}"
         id="bulk-update-form"
+        class="row g-3"
       >
         @csrf
         @method("PUT")
 
-        <div class="card-body">
-          {{-- Strip metadata --}}
-          <dl class="row mb-3">
-            <dt class="col-sm-3">Tipo Problema</dt>
-            <dd class="col-sm-9">
-              <span class="badge text-bg-warning fs-6">
-                {{ $issueLabels[$currentGroup->issue_type] ?? $currentGroup->issue_type }}
-              </span>
-            </dd>
+        {{-- The striscia and its problem, with the navigation, kept on the side while scrolling the photos --}}
+        <aside class="col-lg-4 col-xxl-3">
+          <div class="foto-problemi-pannello card border-danger">
+            <div
+              class="card-header bg-danger-subtle d-flex justify-content-between align-items-center gap-2 py-2"
+            >
+              @if ($datnumGroups->onFirstPage())
+                <button type="button" class="btn btn-sm btn-secondary" disabled>
+                  ← Indietro
+                </button>
+              @else
+                <a
+                  href="{{ $datnumGroups->previousPageUrl() }}"
+                  class="btn btn-sm btn-outline-primary"
+                >
+                  ← Indietro
+                </a>
+              @endif
 
-            <dt class="col-sm-3">Striscia (DATNUM)</dt>
-            <dd class="col-sm-9">
+              <small class="text-nowrap">
+                striscia {{ $datnumGroups->currentPage() }} di {{ $datnumGroups->lastPage() }}
+              </small>
+
+              @if ($datnumGroups->hasMorePages())
+                <a
+                  href="{{ $datnumGroups->nextPageUrl() }}"
+                  class="btn btn-sm btn-primary"
+                >
+                  Avanti →
+                </a>
+              @else
+                <button type="button" class="btn btn-sm btn-secondary" disabled>
+                  Avanti →
+                </button>
+              @endif
+            </div>
+
+            <div class="card-body py-2">
+              <div class="foto-problemi-tipo mb-2">
+                <span class="badge text-bg-danger">
+                  {{ $issueLabels[$currentGroup->issue_type] ?? $currentGroup->issue_type }}
+                </span>
+                @isset($issueExplanations[$currentGroup->issue_type])
+                  <p class="small mb-0 mt-1">
+                    {{ $issueExplanations[$currentGroup->issue_type] }}
+                  </p>
+                @endisset
+              </div>
+
               <a
                 href="{{ route("photos.stripes.show", $currentGroup->dbf_id) }}"
-                class="text-decoration-none"
+                class="foto-problemi-striscia text-decoration-none fw-semibold"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {{ $currentGroup->datnum }} – {{ $currentGroup->anum }} ↗
+                Striscia {{ $currentGroup->datnum }} – {{ $currentGroup->anum }} ↗
               </a>
-            </dd>
 
-            @if ($currentGroup->dbf_descrizione)
-              <dt class="col-sm-3">Descrizione</dt>
-              <dd class="col-sm-9">{{ $currentGroup->dbf_descrizione }}</dd>
-            @endif
+              @if ($descriptionHtml !== "")
+                <p class="foto-problemi-descrizione small mb-2 mt-1">
+                  {!! $descriptionHtml !!}
+                </p>
+              @endif
 
-            @if ($currentGroup->localita)
-              <dt class="col-sm-3">Località</dt>
-              <dd class="col-sm-9">{{ $currentGroup->localita }}</dd>
-            @endif
+              <dl class="foto-problemi-campi small mb-0">
+                @if ($currentGroup->localita)
+                  <dt>Località</dt>
+                  <dd>{{ $currentGroup->localita }}</dd>
+                @endif
 
-            @if ($currentGroup->argomento)
-              <dt class="col-sm-3">Argomento</dt>
-              <dd class="col-sm-9">{{ $currentGroup->argomento }}</dd>
-            @endif
+                @if ($currentGroup->argomento)
+                  <dt>Argomento</dt>
+                  <dd>{{ $currentGroup->argomento }}</dd>
+                @endif
 
-            @if ($currentGroup->strip_date)
-              <dt class="col-sm-3">Data Striscia</dt>
-              <dd class="col-sm-9">
-                <span class="badge text-bg-info">
-                  {{ \Illuminate\Support\Carbon::parse($currentGroup->strip_date)->format("Y-m-d") }}
-                </span>
-                <small class="text-muted ms-1">
-                  (usata come suggerimento per la data foto)
-                </small>
-              </dd>
-            @endif
-          </dl>
-
-          <hr />
-
-          {{-- Bulk controls toolbar --}}
-          <div
-            class="d-flex align-items-center gap-3 mb-3 p-2 bg-light rounded"
-          >
-            <div class="form-check mb-0">
-              <input
-                type="checkbox"
-                id="selectAll"
-                class="form-check-input"
-                onchange="toggleAll(this)"
-              />
-              <label for="selectAll" class="form-check-label fw-semibold">
-                Seleziona tutte
-              </label>
+                @if ($currentGroup->strip_date)
+                  <dt>Data striscia</dt>
+                  <dd>
+                    <span class="badge text-bg-info">
+                      {{ $formatDate($currentGroup->strip_date) }}
+                    </span>
+                  </dd>
+                @endif
+              </dl>
             </div>
 
-            <div class="d-flex align-items-center gap-2">
-              <label class="form-label mb-0 text-nowrap">Data foto:</label>
-              <span id="taken_at_bulk_display" class="fw-semibold">
-                {{ old("taken_at", $suggestedDate) !== "" ? old("taken_at", $suggestedDate) : "N/A" }}
-              </span>
-              <input
-                type="hidden"
-                id="taken_at_bulk"
-                name="taken_at"
-                value="{{ old("taken_at", $suggestedDate) }}"
-              />
-              <input
-                type="hidden"
-                id="description_bulk"
-                name="description"
-                value="{{ old("description", "") }}"
-              />
-              <button
-                type="button"
-                class="btn btn-sm btn-outline-primary"
-                data-bs-toggle="modal"
-                data-bs-target="#{{ $editDateModalId }}"
-                onclick="
-                  event.preventDefault();
-                  event.stopPropagation();
-                  syncTakenAtModalInput();
-                "
+            {{-- Bulk controls --}}
+            <div class="card-body border-top bg-body-tertiary py-2">
+              <div
+                class="d-flex justify-content-between align-items-center mb-2"
               >
-                ✏️ Modifica
-              </button>
+                <div class="form-check mb-0">
+                  <input
+                    type="checkbox"
+                    id="selectAll"
+                    class="form-check-input"
+                    onchange="toggleAll(this)"
+                  />
+                  <label for="selectAll" class="form-check-label fw-semibold">
+                    Seleziona tutte
+                  </label>
+                </div>
+                <small>
+                  Selezionate
+                  <span id="selected-count" class="badge text-bg-primary ms-1"
+                    >0</span
+                  >
+                  / {{ $issues->count() }}
+                </small>
+              </div>
+
+              <div class="d-flex align-items-center gap-2">
+                <span class="small text-nowrap">Data foto:</span>
+                <span id="taken_at_bulk_display" class="fw-semibold">
+                  {{ old("taken_at", $suggestedDate) !== "" ? old("taken_at", $suggestedDate) : "N/A" }}
+                </span>
+                <input
+                  type="hidden"
+                  id="taken_at_bulk"
+                  name="taken_at"
+                  value="{{ old("taken_at", $suggestedDate) }}"
+                />
+                <input
+                  type="hidden"
+                  id="description_bulk"
+                  name="description"
+                  value="{{ old("description", "") }}"
+                />
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary ms-auto"
+                  data-bs-toggle="modal"
+                  data-bs-target="#{{ $editDateModalId }}"
+                  onclick="
+                    event.preventDefault();
+                    event.stopPropagation();
+                    syncTakenAtModalInput();
+                  "
+                >
+                  ✏️ Modifica
+                </button>
+              </div>
               @error("taken_at")
                 <div class="invalid-feedback d-block">{{ $message }}</div>
               @enderror
+              @error("issue_ids")
+                <div class="invalid-feedback d-block">{{ $message }}</div>
+              @enderror
             </div>
-
-            <p class="mb-0 fw-semibold">
-              Foto selezionate:
-              <span id="selected-count" class="badge text-bg-primary ms-1"
-                >0</span
-              >
-            </p>
           </div>
+        </aside>
 
-          @error("issue_ids")
-            <div class="alert alert-danger py-2">{{ $message }}</div>
-          @enderror
-
-          {{-- Photo grid with checkboxes --}}
-          <div class="row g-3">
+        {{-- Photo grid with checkboxes --}}
+        <div class="col-lg-8 col-xxl-9">
+          <div class="row row-cols-2 row-cols-md-3 row-cols-xxl-4 g-2">
             @foreach ($issues as $issue)
-              <div class="col-md-6 col-xl-4">
+              @php
+                  $takenAt = $formatDate($issue->taken_at);
+                  $birthDate = $formatDate($issue->data_nascita);
+                  $deathDate = $formatDate($issue->data_decesso);
+              @endphp
+
+              <div class="col">
                 <label
-                  class="card h-100 list-group-item-action"
+                  class="foto-problemi-foto card h-100"
                   for="issue-{{ $issue->id }}"
                 >
-                  <div class="card-body p-2">
-                    <div
-                      class="d-flex justify-content-between align-items-start mb-2"
-                    >
-                      <input
-                        type="checkbox"
-                        class="form-check-input photo-checkbox"
-                        id="issue-{{ $issue->id }}"
-                        name="issue_ids[]"
-                        value="{{ $issue->id }}"
-                        onchange="updateCounts()"
-                        @if (is_array(old("issue_ids")) && in_array((string) $issue->id, old("issue_ids"))) checked @endif
-                      />
-                      {{ $issue->file_name }}
-                    </div>
-
+                  <div class="position-relative">
                     <a
                       href="{{ route("photos.show", ["id" => $issue->photo_id, "striscia" => $issue->dbf_id]) }}"
                     >
                       <img
                         src="{{ route("photos.preview", [$issue->photo_id]) }}"
                         alt="{{ $issue->file_name }}"
-                        class="w-100 rounded mb-2"
-                        style="height: 220px; object-fit: cover"
+                        class="card-img-top"
                         loading="lazy"
                       />
                     </a>
+                    <input
+                      type="checkbox"
+                      class="form-check-input photo-checkbox"
+                      id="issue-{{ $issue->id }}"
+                      name="issue_ids[]"
+                      value="{{ $issue->id }}"
+                      onchange="updateCounts()"
+                      @if (is_array(old("issue_ids")) && in_array((string) $issue->id, old("issue_ids"))) checked @endif
+                    />
+                  </div>
 
+                  <div class="card-body p-2 small">
                     <div
-                      class="d-flex gap-2 flex-wrap mt-1"
-                      style="font-size: 0.75rem"
+                      class="text-truncate text-muted"
+                      title="{{ $issue->file_name }}"
                     >
-                      <span>
-                        📅 {{ $issue->taken_at ? \Illuminate\Support\Carbon::parse($issue->taken_at)->format("Y-m-d") : "N/A" }}
-                      </span>
-
-                      @if ($issue->photo_persona_name)
-                        <span class="text-muted">
-                          👤 {{ $issue->photo_persona_name }}
-                          @if ($issue->nome)
-                            ({{ $issue->nome }} {{ $issue->cognome }})
-                          @endif
-                        </span>
-                      @endif
+                      {{ $issue->file_name }}
                     </div>
+                    <div class="fw-semibold text-danger">
+                      📅 {{ $takenAt ?? "N/A" }}
+                    </div>
+
+                    @if ($issue->photo_persona_name)
+                      <div class="text-truncate">
+                        👤 {{ $issue->photo_persona_name }}
+                        @if ($issue->nome)
+                          <span class="text-muted">
+                            ({{ $issue->nome }} {{ $issue->cognome }})
+                          </span>
+                        @endif
+                      </div>
+                    @endif
+
+                    @if ($issue->issue_type === "not_yet_born")
+                      <div>nascita: {{ $birthDate ?? "N/A" }}</div>
+                    @elseif ($issue->issue_type === "already_deceased")
+                      <div>decesso: {{ $deathDate ?? "N/A" }}</div>
+                    @endif
                   </div>
                 </label>
               </div>
             @endforeach
           </div>
-        </div>
-
-        <div
-          class="card-footer d-flex justify-content-between align-items-center"
-        >
-          @if ($datnumGroups->onFirstPage())
-            <button class="btn btn-secondary" disabled>← Indietro</button>
-          @else
-            <a
-              href="{{ $datnumGroups->previousPageUrl() }}"
-              class="btn btn-primary"
-            >
-              ← Indietro
-            </a>
-          @endif
-
-          @if ($datnumGroups->hasMorePages())
-            <a
-              href="{{ $datnumGroups->nextPageUrl() }}"
-              class="btn btn-primary"
-            >
-              Avanti →
-            </a>
-          @else
-            <button class="btn btn-secondary" disabled>Avanti →</button>
-          @endif
         </div>
       </form>
 
@@ -324,13 +339,13 @@
           </button>
         </x-slot:footer>
       </x-modal>
-    </div>
-  @else
-    <div class="alert alert-success">
-      <strong>Nessun problema rilevato!</strong>
-      Non ci sono strisce con problemi aperti da aggiornare in blocco.
-    </div>
-  @endif
+    @else
+      <div class="alert alert-success">
+        <strong>Nessun problema rilevato!</strong>
+        Non ci sono strisce con problemi aperti da aggiornare in blocco.
+      </div>
+    @endif
+  </div>
 @endsection
 
 <script>
