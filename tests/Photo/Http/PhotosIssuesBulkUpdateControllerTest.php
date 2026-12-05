@@ -16,7 +16,7 @@ beforeEach(function (): void {
     PhotoIssue::query()->update(['resolved_at' => now()]);
 });
 
-it('renders the bulk update index page with grouped issues', function (): void {
+it('renders the bulk update index page with grouped issues, each photo opened in the viewer among its striscia', function (): void {
     $strip = DbfAll::factory()->create(['datnum' => '01234', 'anum' => '01236']);
     $photo = Photo::factory()->create(['dbf_id' => $strip->id]);
     PhotoIssue::factory()->create(['photo_id' => $photo->id, 'issue_type' => 'not_yet_born']);
@@ -27,8 +27,7 @@ it('renders the bulk update index page with grouped issues', function (): void {
         ->assertSuccessful()
         ->assertSee('01234')
         ->assertSee($photo->file_name)
-        ->assertSee('data-bs-target="#photo-preview-modal"', false)
-        ->assertSee('id="photo-preview-modal"', false);
+        ->assertSee(route('photos.show', ['id' => $photo->id, 'striscia' => $strip->id]), false);
 });
 
 it('shows the strip date as a suggestion in the date input', function (): void {
