@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Scuola\Controllers;
 
+use App\Anagrafe\Persona\Models\Persona;
 use App\Biblioteca\Models\Autore;
 use App\Biblioteca\Models\Editore;
 use App\Biblioteca\Models\Libro;
@@ -14,6 +15,7 @@ use App\Scuola\Exceptions\BadYearException;
 use App\Scuola\Models\Elaborato;
 use App\Scuola\Models\Studente;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -52,23 +54,40 @@ final class ElaboratiController
         $order = $request->query('order') === 'collocazione' ? 'collocazione' : 'anno_scolastico';
         $filterYear = $request->string('year');
         $search = $request->string('q')->trim();
+        $studente = $request->filled('studente') ? Persona::query()->with('avatar')->findOrFail($request->integer('studente')) : null;
         $by = $request->query('by', $order === 'collocazione' ? 'ASC' : 'DESC');
         $view = $request->input('view', 'cards');
 
-        $years = Elaborato::query()
-            ->selectRaw('anno_scolastico as year, count(*) as `count` ')
-            ->groupByRaw('anno_scolastico')
-            ->orderByRaw('anno_scolastico DESC')
-            ->get();
+        // with a studente, the years and their counts are only of the elaborati of the studente
+        $delloStudente = function (Builder $elaborati) use ($studente): void {
+            if ($studente instanceof Persona) {
+                $elaborati->whereIn('elaborati.id', fn ($studenti) => $studenti
+                    ->select('db_scuola.elaborati_studenti.elaborato_id')
+                    ->from('db_scuola.elaborati_studenti')
+                    ->where('db_scuola.elaborati_studenti.studente_id', $studente->id));
+            }
+        };
 
-        $query = Elaborato::query()
-            ->leftjoin('archivio_biblioteca.libro', 'elaborati.libro_id', '=', 'libro.id')
+        $yearsQuery = Elaborato::query();
+        $yearsQuery->selectRaw('anno_scolastico as year, count(*) as `count` ')
+            ->groupByRaw('anno_scolastico')
+            ->orderByRaw('anno_scolastico DESC');
+        $delloStudente($yearsQuery);
+        $years = $yearsQuery->toBase()->get();
+        // the chosen year stays in the menu, with no elaborati, when the studente has none in it: it is still the active filter
+        if (! $filterYear->isEmpty() && $years->doesntContain('year', $filterYear->toString())) {
+            $years = $years->push((object) ['year' => $filterYear->toString(), 'count' => 0])->sortByDesc('year')->values();
+        }
+
+        $query = Elaborato::query();
+        $query->leftjoin('archivio_biblioteca.libro', 'elaborati.libro_id', '=', 'libro.id')
             ->select('elaborati.*')
             ->orderBy('elaborati.'.$order, $by)
             ->orderBy('elaborati.collocazione', 'desc');
         if (! $filterYear->isEmpty()) {
             $query->where('elaborati.anno_scolastico', $filterYear);
         }
+        $delloStudente($query);
         if ($search->isMatch('/^SP[A-Z]\d{0,3}$/i')) {
             $query->where('elaborati.collocazione', 'like', $search->upper().'%');
         } elseif (! $search->isEmpty()) {
@@ -87,14 +106,17 @@ final class ElaboratiController
         }
         $elaborati = $query->get();
         $total = Elaborato::query()->count();
+        $totaleAnni = $years->sum('count');
 
         return view('scuola.elaborati.index', [
             'elaborati' => $elaborati,
             'view' => $view,
             'years' => $years,
             'total' => $total,
+            'totaleAnni' => $totaleAnni,
             'order' => $order,
             'search' => $search->toString(),
+            'studente' => $studente,
         ]);
     }
 

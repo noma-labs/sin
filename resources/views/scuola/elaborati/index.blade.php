@@ -7,7 +7,7 @@
     $link = fn (array $params = []) => route(
       "scuola.elaborati.index",
       array_filter(
-        array_merge(["year" => request("year"), "order" => $order, "view" => $view, "q" => $search], $params),
+        array_merge(["year" => request("year"), "order" => $order, "view" => $view, "q" => $search, "studente" => $studente?->id], $params),
         fn ($value) => $value !== null && $value !== "",
       ),
     );
@@ -18,12 +18,36 @@
     <div
       class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3"
     >
-      <div>
-        <h1 class="h3 mb-1">Elaborati</h1>
-        <p class="text-body-secondary mb-0">
-          {{ $total }} elaborati in archivio
-        </p>
-      </div>
+      @if ($studente)
+        <div class="d-flex align-items-center gap-3">
+          <x-persona-avatar :persona="$studente" size="lg" />
+          <div>
+            <h1 class="h3 mb-1">
+              Elaborati di
+              @can("popolazione.persona.visualizza")
+                <a
+                  href="{{ route("nomadelfia.person.profile", $studente->id) }}"
+                  class="link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover"
+                  >{{ App\View\Components\PersonaNome::testo($studente) }}</a
+                >
+              @else
+                {{ App\View\Components\PersonaNome::testo($studente) }}
+              @endcan
+            </h1>
+            <p class="text-body-secondary mb-0">
+              {{ $elaborati->count() }} {{ $elaborati->count() === 1 ? "elaborato" : "elaborati" }} su {{ $total }} in
+              archivio
+            </p>
+          </div>
+        </div>
+      @else
+        <div>
+          <h1 class="h3 mb-1">Elaborati</h1>
+          <p class="text-body-secondary mb-0">
+            {{ $total }} elaborati in archivio
+          </p>
+        </div>
+      @endif
       <a
         class="btn btn-primary d-inline-flex align-items-center gap-2"
         href="{{ route("scuola.elaborati.create") }}"
@@ -40,6 +64,9 @@
     >
       <input type="hidden" name="year" value="{{ request("year") }}" />
       <input type="hidden" name="view" value="{{ $view }}" />
+      @if ($studente)
+        <input type="hidden" name="studente" value="{{ $studente->id }}" />
+      @endif
       <div class="input-group flex-grow-1" style="flex-basis: 320px">
         <span class="input-group-text bg-body">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -56,6 +83,31 @@
           value="{{ $search }}"
           placeholder="Cerca per titolo, collocazione, studente o note"
         />
+      </div>
+      {{-- the elaborati of one studente, chosen with their avatar: the link of the profile lands here with ?studente= --}}
+      <div class="flex-grow-1" style="flex-basis: 260px">
+        @if ($studente)
+          <div class="form-control h-auto">
+            <div class="autocomplete-campo">
+              <span class="selected-option">
+                <x-persona-avatar :persona="$studente" size="xs" />
+                {{ App\View\Components\PersonaNome::testo($studente) }}
+                <a
+                  href="{{ $link(["studente" => null]) }}"
+                  class="deselect-option link-body-emphasis text-decoration-none"
+                  aria-label="Togli il filtro per {{ App\View\Components\PersonaNome::testo($studente) }}"
+                  >&times;</a
+                >
+              </span>
+            </div>
+          </div>
+        @else
+          <livewire:search-studente-elaborati
+            :filtri="array_filter(['year' => request('year'), 'order' => $order, 'view' => $view, 'q' => $search], fn ($value) => $value !== null && $value !== '')"
+            name_input="studente"
+            placeholder="Filtra per studente"
+          />
+        @endif
       </div>
       <label for="order" class="text-body-secondary small">Ordina per</label>
       <select
@@ -98,7 +150,7 @@
             class="list-group-item list-group-item-action d-flex justify-content-between {{ request("year") ? "" : "active" }}"
           >
             Tutti
-            <span>{{ $total }}</span>
+            <span>{{ $totaleAnni }}</span>
           </a>
           @foreach ($years as $year)
             <a
