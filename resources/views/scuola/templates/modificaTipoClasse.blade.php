@@ -1,7 +1,8 @@
 <x-modal
   modal-title="Modifica Classe"
-  button-title="Modifica Classe"
-  button-style="btn-primary my-2"
+  :button-title="$buttonTitle ?? 'Modifica Classe'"
+  :button-style="$buttonStyle ?? 'btn-primary my-2'"
+  :modal-id="$modalId ?? null"
 >
   <x-slot:body>
     <form

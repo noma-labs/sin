@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Http\Scuola;
 
 use App\Admin\Models\User;
+use App\Anagrafe\Persona\Models\Persona;
+use App\Nomadelfia\GruppoFamiliare\Models\GruppoFamiliare;
 use App\Scuola\Controllers\AnnoScolasticoController;
 use App\Scuola\Controllers\ScuolaController;
 use App\Scuola\Models\Anno;
@@ -47,9 +49,6 @@ it('can list classi in anno scolastico', function (): void {
 
     login();
     $this->get(action([AnnoScolasticoController::class, 'show'], ['id' => $a->id]))
-        ->assertSuccessful();
-
-    $this->get(action([AnnoScolasticoController::class, 'showNew'], ['id' => $a->id]))
         ->assertSuccessful()
         ->assertSee($c->tipo->nome)
         ->assertSee($c->alunni()->first()->nominativo);
@@ -67,10 +66,6 @@ it('links the alunni of the elenchi to the profile of the person', function (): 
     $this->get(action([AnnoScolasticoController::class, 'show'], ['id' => $anno->id]))
         ->assertSuccessful()
         ->assertSee($linkProfilo, false);
-
-    $this->get(action([AnnoScolasticoController::class, 'showNew'], ['id' => $anno->id]))
-        ->assertSuccessful()
-        ->assertSee($linkProfilo, false);
 });
 
 it('does not link the alunni to the profile for a user who cannot see the popolazione', function (): void {
@@ -81,7 +76,7 @@ it('does not link the alunni to the profile for a user who cannot see the popola
     $user = User::query()->create(['username' => 'solo-scuola', 'email' => 'solo-scuola@email.it', 'password' => 'secret', 'persona_id' => 0]);
 
     login($user);
-    $this->get(action([AnnoScolasticoController::class, 'showNew'], ['id' => $anno->id]))
+    $this->get(action([AnnoScolasticoController::class, 'show'], ['id' => $anno->id]))
         ->assertSuccessful()
         ->assertSee($alunno->nome)
         ->assertDontSee(route('nomadelfia.person.profile', $alunno->id), false);
@@ -121,4 +116,98 @@ it('returns not found when printing an anno scolastico that does not exist', fun
 
     $this->get(route('scuola.anno.stampa', 0))
         ->assertNotFound();
+});
+
+it('lists the anni scolastici with the alunni of each ciclo', function (): void {
+    $anno = Anno::createAnno(2161);
+    $elementare = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_ELEMENTARE)->firstOrFail());
+    $media = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_MEDIA)->firstOrFail());
+    $elementare->aggiungiAlunno(Studente::factory()->minorenne()->maschio()->create(), Carbon::now());
+    $elementare->aggiungiAlunno(Studente::factory()->minorenne()->femmina()->create(), Carbon::now());
+    $media->aggiungiAlunno(Studente::factory()->minorenne()->maschio()->create(), Carbon::now());
+
+    login();
+    $response = $this->get(route('scuola.summary'));
+
+    $response->assertOk()->assertSee('2161/2162');
+    $response->assertViewHas('alunniPerCiclo', fn ($alunniPerCiclo): bool => $alunniPerCiclo->get($anno->id)->all() === ['elementari' => 2, 'medie' => 1]);
+});
+
+it('shows a classe without alunni in the anno, with the link to its page and its delete', function (): void {
+    $anno = Anno::createAnno(2162);
+    $classe = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::TERZA_MEDIA)->firstOrFail());
+
+    login();
+    $response = $this->get(route('scuola.anno.show', $anno->id));
+
+    $response->assertOk()
+        ->assertSee(route('scuola.classi.show', $classe->id), false)
+        ->assertSee(route('scuola.classi.rimuovi', $classe->id), false)
+        ->assertSee('Nessun alunno');
+});
+
+it('offers to add only the tipi of classe the anno does not have yet', function (): void {
+    $anno = Anno::createAnno(2163);
+    $tipo = ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_ELEMENTARE)->firstOrFail();
+    $anno->aggiungiClasse($tipo);
+
+    login();
+    $response = $this->get(route('scuola.anno.show', $anno->id));
+
+    $response->assertOk();
+    $response->assertViewHas('tipiDisponibili', fn ($tipi): bool => ! $tipi->contains('id', $tipo->id) && $tipi->count() === ClasseTipo::query()->count() - 1);
+});
+
+it('marks the alunni of the anno that live now in the centro di spirito', function (): void {
+    $anno = Anno::createAnno(2164);
+    $classe = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_MEDIA)->firstOrFail());
+    $centroDiSpirito = GruppoFamiliare::query()->firstOrCreate(['nome' => 'GIOVANNI PAOLO II']);
+    $aRoma = Studente::factory()->minorenne()->maschio()->create();
+    $uscitoDaRoma = Studente::factory()->minorenne()->femmina()->create();
+    $aRoma->gruppifamiliari()->attach($centroDiSpirito->id, ['stato' => '1', 'data_entrata_gruppo' => '2024-09-01']);
+    $uscitoDaRoma->gruppifamiliari()->attach($centroDiSpirito->id, ['stato' => '0', 'data_entrata_gruppo' => '2020-09-01', 'data_uscita_gruppo' => '2023-06-30']);
+    $classe->aggiungiAlunno($aRoma, Carbon::now());
+    $classe->aggiungiAlunno($uscitoDaRoma, Carbon::now());
+
+    login();
+    $response = $this->get(route('scuola.anno.show', $anno->id));
+
+    $response->assertOk()->assertSee('1 a Roma');
+    $response->assertViewHas('alunniARoma', fn ($ids): bool => $ids->all() === [$aRoma->id]);
+});
+
+it('shows in the storico only the anni scolastici that contain the year searched', function (): void {
+    $cercato = Anno::createAnno(2181);
+    $altro = Anno::createAnno(2185);
+
+    login();
+    $response = $this->get(route('scuola.summary', ['cerca' => '2182']));
+
+    $response->assertOk();
+    $response->assertViewHas('anni', fn ($anni): bool => $anni->contains('id', $cercato->id) && ! $anni->contains('id', $altro->id));
+});
+
+it('lists on the card of a classe only the first alunni, and links the others to the page of the classe', function (): void {
+    $anno = Anno::createAnno(2191);
+    $classe = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_MEDIA)->firstOrFail());
+    $alunni = Studente::factory()->count(AnnoScolasticoController::ALUNNI_NELLA_CARD + 2)->minorenne()->maschio()->create();
+    $alunni->each(fn (Persona $alunno) => $classe->aggiungiAlunno($alunno, Carbon::now()));
+
+    login();
+    $response = $this->get(route('scuola.anno.show', $anno->id));
+
+    $response->assertOk()->assertSee('+ 2 altri alunni');
+    expect(mb_substr_count($response->getContent(), 'persona-avatar-xs'))->toBe(AnnoScolasticoController::ALUNNI_NELLA_CARD);
+});
+
+it('lists all the alunni on the card of a classe that has no more than the limit', function (): void {
+    $anno = Anno::createAnno(2192);
+    $classe = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_MEDIA)->firstOrFail());
+    $alunni = Studente::factory()->count(AnnoScolasticoController::ALUNNI_NELLA_CARD)->minorenne()->maschio()->create();
+    $alunni->each(fn (Persona $alunno) => $classe->aggiungiAlunno($alunno, Carbon::now()));
+
+    login();
+    $response = $this->get(route('scuola.anno.show', $anno->id));
+
+    $response->assertOk()->assertDontSee('altri alunni')->assertDontSee('altro alunno');
 });

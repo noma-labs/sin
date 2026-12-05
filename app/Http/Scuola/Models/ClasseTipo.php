@@ -45,6 +45,19 @@ final class ClasseTipo extends Model
 
     public const TERZA_MEDIA = '3a media';
 
+    /**
+     * The cicli of the scuola, in their order, with the name to show.
+     *
+     * @var array<string, string>
+     */
+    public const CICLI = [
+        'prescuola' => 'Prescuola',
+        'elementari' => 'Elementari',
+        'medie' => 'Medie',
+        'superiori' => 'Superiori',
+        'universita' => 'Università',
+    ];
+
     public $timestamps = true;
 
     protected $connection = 'db_scuola';

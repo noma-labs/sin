@@ -14,6 +14,7 @@ use Database\Factories\GruppoFamiliareFactory;
 use Exception;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -48,6 +49,30 @@ final class GruppoFamiliare extends Model
         return DB::connection('db_nomadelfia')->select(
             $expression->getValue(DB::connection()->getQueryGrammar()),
         );
+    }
+
+    /**
+     * Which of the persone live now in the centro di spirito (Roma), in one query instead of one for each persona.
+     *
+     * @param  iterable<int, int>  $personeIds
+     * @return Collection<int, int> the ids of the persone that live there
+     */
+    public static function personeNelCentroDiSpirito(iterable $personeIds): Collection
+    {
+        $ids = collect($personeIds)->unique()->values();
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        return DB::connection('db_nomadelfia')->table('gruppi_persone')
+            ->join('gruppi_familiari', 'gruppi_familiari.id', '=', 'gruppi_persone.gruppo_famigliare_id')
+            ->where('gruppi_persone.stato', '1')
+            ->whereRaw('LOWER(gruppi_familiari.nome) = ?', [Str::lower('GIOVANNI PAOLO II')])
+            ->whereIn('gruppi_persone.persona_id', $ids)
+            ->pluck('gruppi_persone.persona_id')
+            ->map(fn (mixed $numero): int => is_numeric($numero) ? (int) $numero : 0)
+            ->unique()
+            ->values();
     }
 
     public function newEloquentBuilder($query): GruppoFamiliareQueryBuilder

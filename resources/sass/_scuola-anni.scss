@@ -1,0 +1,155 @@
+// Pages of the anni scolastici, of an anno and of a classe (scuola.summary, scuola.anno.show, scuola.classi.show)
+
+.scuola-anni {
+  // Links are underlined only on hover, so the lists of names stay readable
+  a:not(.btn) {
+    text-decoration: none;
+  }
+
+  a:not(.btn):hover {
+    text-decoration: underline;
+  }
+
+  .min-w-0 {
+    min-width: 0;
+  }
+
+  // The alunni of the last anno: the total and the count of each ciclo, side by side
+  .scuola-anni-cicli {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 2.5rem;
+    row-gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: var(--bs-border-width) solid var(--bs-border-color-translucent);
+
+    dt {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--bs-secondary-color);
+    }
+
+    dd {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 600;
+      line-height: 1.2;
+
+      span {
+        font-size: 0.8rem;
+        font-weight: 400;
+        color: var(--bs-secondary-color);
+      }
+    }
+  }
+
+  // The headings of the tables: small and grey, so the numbers stand out
+  .table thead th {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+    background: var(--bs-tertiary-bg);
+  }
+
+  // The note of the anno or of the classe, written by hand: kept on more lines
+  .scuola-anni-note {
+    white-space: pre-line;
+    background: var(--bs-tertiary-bg);
+    border-radius: var(--bs-border-radius-lg);
+    padding: 0.75rem 1rem;
+  }
+
+  // A classe of the anno on one row: its name and coordinatori, then its alunni, then its actions
+  .scuola-anni-classe {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr) auto;
+    column-gap: 1.5rem;
+    row-gap: 0.5rem;
+    align-items: start;
+    padding: 0.6rem 0.5rem 0.6rem 1rem;
+
+    @include media-breakpoint-down(md) {
+      grid-template-columns: minmax(0, 1fr) auto;
+
+      .scuola-anni-alunni {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+    }
+  }
+
+  // The alunni side by side, wrapping on more lines
+  .scuola-anni-alunni {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+    row-gap: 0.4rem;
+    padding-top: 0.1rem;
+
+    > li {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+  }
+}
+
+// The persone still to assign to a classe, in the modal Aggiungi alunni: a long list to scroll, grouped by year of birth
+.alunni-da-assegnare {
+  [x-cloak] {
+    display: none;
+  }
+
+  .min-w-0 {
+    min-width: 0;
+  }
+
+  .alunni-da-assegnare-elenco {
+    max-height: 55vh;
+    overflow-y: auto;
+  }
+
+  .alunni-da-assegnare-anno {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: var(--bs-tertiary-bg);
+    border-bottom: var(--bs-border-width) solid
+      var(--bs-border-color-translucent);
+  }
+
+  // The persone of a year in columns, so a long year needs little scrolling
+  .alunni-da-assegnare-persone {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.15rem 0.5rem;
+    padding: 0.4rem 0.5rem 0.6rem;
+  }
+
+  .alunni-da-assegnare-persona {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.4rem;
+    border-radius: var(--bs-border-radius);
+    font-size: 0.9rem;
+    line-height: 1.2;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--bs-tertiary-bg);
+    }
+
+    &:has(input:checked) {
+      background: var(--bs-primary-bg-subtle);
+    }
+  }
+
+  .alunni-da-assegnare-elenco section {
+    scroll-margin-top: 0;
+  }
+}

@@ -1,7 +1,9 @@
 <x-modal
   modal-title="Rimuovi Coordinatore"
-  button-title="Rimuovi"
-  button-style="btn-danger my-1"
+  :button-title="$buttonTitle ?? 'Rimuovi'"
+  :button-style="$buttonStyle ?? 'btn-danger my-1'"
+  :modal-id="$modalId ?? null"
+  :button-icon="$buttonIcon ?? null"
 >
   <x-slot:body>
     <form
@@ -16,7 +18,6 @@
       </div>
     </form>
   </x-slot:body>
-  \
   <x-slot:footer>
     <button
       class="btn btn-danger btn-sm"

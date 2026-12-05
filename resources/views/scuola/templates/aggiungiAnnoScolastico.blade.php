@@ -1,7 +1,7 @@
 <x-modal
-  modal-title="Aggiungi Anno"
-  button-title="Aggiungi Anno"
-  button-style="btn-primary my-2"
+  modal-title="Aggiungi anno scolastico"
+  :button-title="$buttonTitle ?? 'Aggiungi Anno'"
+  :button-style="$buttonStyle ?? 'btn-primary my-2'"
 >
   <x-slot:body>
     <form

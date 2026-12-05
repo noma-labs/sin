@@ -270,11 +270,9 @@ Route::prefix('nomadelfia')->group(function () {
 
 Route::prefix('scuola')->middleware('auth')->group(function () {
     Route::get('/', [ScuolaController::class, 'summary'])->name('scuola.summary');
-    Route::get('/anni/storico', [ScuolaController::class, 'storico'])->name('scuola.anno.storico');
     Route::post('stampa', [ScuolaController::class, 'print'])->name('scuola.stampa');
 
     Route::get('/anno/{id}', [AnnoScolasticoController::class, 'show'])->name('scuola.anno.show');
-    Route::get('/anno/{id}/new', [AnnoScolasticoController::class, 'showNew'])->name('scuola.anno.show.new');
     Route::post('/anno/{id}/clone', [AnnoScolasticoController::class, 'clone'])->name('scuola.anno.clone');
     Route::put('/anno/{id}/note', AnnoScolasticoNoteController::class)->name('scuola.anno.note.update');
     Route::get('/anno/{id}/stampa', AnnoScolasticoStampaController::class)->name('scuola.anno.stampa');

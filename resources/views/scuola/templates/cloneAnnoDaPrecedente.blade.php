@@ -1,7 +1,8 @@
 <x-modal
   modal-title="Clona anno"
-  button-title="Clona anno"
-  button-style="btn-warning my-2"
+  :button-title="$buttonTitle ?? 'Clona anno'"
+  :button-style="$buttonStyle ?? 'btn-warning my-2'"
+  :modal-id="$modalId ?? null"
 >
   <x-slot:body>
     <form
@@ -24,7 +25,6 @@
       />
     </form>
   </x-slot:body>
-  s
   <x-slot:footer>
     <button class="btn btn-danger" form="cloneAnno">Crea</button>
   </x-slot:footer>

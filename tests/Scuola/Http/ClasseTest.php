@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Http\Scuola;
 
+use App\Livewire\AlunniDaAssegnare;
+use App\Livewire\SearchCoordinatoreClasse;
 use App\Scuola\Controllers\AnnoScolasticoController;
 use App\Scuola\Controllers\ClassiController;
 use App\Scuola\Controllers\ClassiTipoController;
@@ -34,6 +36,17 @@ it('can delete classe', function (): void {
     $this->get(action([AnnoScolasticoController::class, 'show'], ['id' => $a->id]))
         ->assertSuccessful()
         ->assertDontSee($s->nominativo);
+});
+
+it('goes back to the anno after deleting a classe', function (): void {
+    $anno = Anno::createAnno(2041);
+    $classe = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_MEDIA)->firstOrFail());
+
+    login();
+    $response = $this->delete(route('scuola.classi.rimuovi', $classe->id));
+
+    $response->assertRedirect(route('scuola.anno.show', $anno->id));
+    $this->assertModelMissing($classe);
 });
 
 it('update the tipo of a classe', function (): void {
@@ -83,3 +96,15 @@ it('shows only nome and cognome of an alunno when the nominativo repeats them', 
     'nome cognome' => ['Giovanni Rossi', 2062],
     'cognome nome' => ['Rossi Giovanni', 2063],
 ]);
+
+it('lists the persone to assign as alunni and searches the coordinatori to add', function (): void {
+    $anno = Anno::createAnno(2242);
+    $classe = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_MEDIA)->firstOrFail());
+
+    login();
+    $response = $this->get(route('scuola.classi.show', $classe->id));
+
+    $response->assertOk()
+        ->assertSeeLivewire(AlunniDaAssegnare::class)
+        ->assertSeeLivewire(SearchCoordinatoreClasse::class);
+});

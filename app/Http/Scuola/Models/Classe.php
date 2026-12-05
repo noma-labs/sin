@@ -7,12 +7,17 @@ namespace App\Scuola\Models;
 use App\Anagrafe\Persona\Models\Persona;
 use App\Nomadelfia\PopolazioneNomadelfia\Models\PopolazioneNomadelfia;
 use App\Scuola\Exceptions\GeneralException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
+ * @property int $anno_id
  * @property int $ord
+ * @property string|null $note
+ * @property-read Collection<int, Persona> $alunni
+ * @property-read Collection<int, Persona> $coordinatori
  * @property-read Anno $anno
  * @property-read ClasseTipo $tipo
  */
@@ -107,14 +112,20 @@ final class Classe extends Model
         }
     }
 
-    public function coordinatoriPossibili()
+    /**
+     * The adults present in Nomadelfia at the start of the anno that are not coordinatori of the classe yet,
+     * with their avatar; only those whose name matches `$cerca`, when given.
+     */
+    public function coordinatoriPossibili(?string $cerca = null)
     {
         $anno = $this->anno()->first();
         $as = $anno->annoSolareInizio();
 
         $q = PopolazioneNomadelfia::PresentAt(\Illuminate\Support\Facades\Date::parse($anno->data_inizio))
-            ->select('persone.id', 'persone.data_nascita', 'persone.nome', 'persone.cognome', 'persone.nominativo', 'popolazione.data_entrata', 'popolazione.data_uscita')
-            ->leftJoin('persone', 'persone.id', '=', 'popolazione.persona_id');
+            ->select('persone.id', 'persone.data_nascita', 'persone.nome', 'persone.cognome', 'persone.nominativo', 'persone.sesso', 'popolazione.data_entrata', 'popolazione.data_uscita', 'persone_avatar.avatar_path', 'persone_avatar.updated_at as avatar_aggiornato_il')
+            ->leftJoin('persone', 'persone.id', '=', 'popolazione.persona_id')
+            ->leftJoin('persone_avatar', 'persone_avatar.persona_id', '=', 'persone.id')
+            ->when($cerca !== null && mb_trim($cerca) !== '', fn ($query) => $query->where(Persona::cercaNomeCompleto((string) $cerca)));
 
         $date = \Illuminate\Support\Facades\Date::now()->setYear($as);
 
@@ -157,6 +168,9 @@ final class Classe extends Model
         }
     }
 
+    /**
+     * The persone of the age of the classe that are not alunni of the anno yet, with their avatar.
+     */
     public function alunniPossibili()
     {
         $anno = $this->anno()->first();
@@ -183,7 +197,8 @@ final class Classe extends Model
 
         }
 
-        $all = Persona::query()->select('persone.id', 'persone.data_nascita', 'persone.nome', 'persone.cognome', 'persone.nominativo', 'alfa_enrico_15_feb_23.famiglia as famigliaEnrico')
+        $all = Persona::query()->with('avatar')
+            ->select('persone.id', 'persone.data_nascita', 'persone.nome', 'persone.cognome', 'persone.nominativo', 'persone.sesso', 'alfa_enrico_15_feb_23.famiglia as famigliaEnrico')
             ->leftJoin('alfa_enrico_15_feb_23', 'persone.id_alfa_enrico', '=', 'alfa_enrico_15_feb_23.id')
             ->where('persone.data_nascita', '<=', $end)
             ->where('persone.data_nascita', '>=', $start)

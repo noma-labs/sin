@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Scuola\Controllers;
 
 use App\Scuola\Models\Anno;
+use App\Scuola\Models\ClasseTipo;
 use App\Scuola\Models\Studente;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
@@ -16,28 +20,46 @@ use PhpOffice\PhpWord\SimpleType\VerticalJc;
 
 final class ScuolaController
 {
-    public function summary()
+    /**
+     * The anni scolastici, the last first, with the alunni of each ciclo and the number of classi.
+     * The storico shows only the anni whose scolastico contains the year searched (`cerca`), the last anno always.
+     */
+    public function summary(Request $request): View
     {
-        $lastAnno = Anno::getLastAnno();
-        $alunni = Studente::InAnnoScolastico($lastAnno)->count();
-        $cicloAlunni = Studente::InAnnoScolasticoPerCiclo($lastAnno)->get();
+        $cerca = mb_trim($request->string('cerca')->toString());
 
-        $resp = $lastAnno->responsabile;
-
-        return view('scuola.summary', compact('lastAnno', 'alunni', 'cicloAlunni', 'resp'));
-    }
-
-    public function storico()
-    {
-        $anni = Anno::leftJoin('classi', 'classi.anno_id', '=', 'anno.id')
-            ->leftJoin('alunni_classi', 'alunni_classi.classe_id', '=', 'classi.id')
-            ->select('anno.id', 'anno.scolastico', DB::raw('COUNT(alunni_classi.persona_id) as alunni_count'))
-            ->groupBy('anno.id', 'anno.scolastico')
-            ->orderBy('anno.scolastico', 'DESC')
+        $anni = Anno::query()
             ->withoutGlobalScope('order')
+            ->with('responsabile.avatar')
+            ->withCount('classi')
+            ->when($cerca !== '', fn (Builder $query) => $query->where('scolastico', 'like', '%'.addcslashes($cerca, '%_\\').'%'))
+            ->orderByDesc('scolastico')
             ->get();
 
-        return view('scuola.anno.storico', compact('anni'));
+        $annoCorrente = $cerca === '' ? $anni->first() : Anno::query()
+            ->withoutGlobalScope('order')
+            ->with('responsabile.avatar')
+            ->withCount('classi')
+            ->orderByDesc('scolastico')
+            ->first();
+
+        /** @var Collection<int, Collection<string, int>> $alunniPerCiclo */
+        $alunniPerCiclo = DB::connection('db_scuola')->table('alunni_classi')
+            ->join('classi', 'classi.id', '=', 'alunni_classi.classe_id')
+            ->join('tipo', 'tipo.id', '=', 'classi.tipo_id')
+            ->select('classi.anno_id', 'tipo.ciclo', DB::raw('COUNT(alunni_classi.persona_id) as alunni_count'))
+            ->groupBy('classi.anno_id', 'tipo.ciclo')
+            ->get()
+            ->groupBy('anno_id')
+            ->map(fn (Collection $righe): Collection => $righe->pluck('alunni_count', 'ciclo')->map(fn (mixed $numero): int => is_numeric($numero) ? (int) $numero : 0));
+
+        return view('scuola.summary', [
+            'anni' => $anni,
+            'annoCorrente' => $annoCorrente,
+            'cerca' => $cerca,
+            'alunniPerCiclo' => $alunniPerCiclo,
+            'cicli' => ClasseTipo::CICLI,
+        ]);
     }
 
     public function print(Request $request)
