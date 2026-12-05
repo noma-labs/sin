@@ -7,6 +7,8 @@ namespace App\Photo\Controllers;
 use App\Anagrafe\Persona\Models\Persona;
 use App\Photo\DataTransferObjects\AnniPersona;
 use App\Photo\DataTransferObjects\DettagliScatto;
+use App\Photo\DataTransferObjects\Timeline;
+use App\Photo\Models\Album;
 use App\Photo\Models\Photo;
 use App\Photo\Models\RegionInfoRegion;
 use Carbon\CarbonInterface;
@@ -33,8 +35,6 @@ final class PhotoController
     /**
      * The photos of a page of the timeline: many, since a page is scrolled and not looked at photo by photo.
      */
-    private const FOTO_PER_PAGINA_TIMELINE = 200;
-
     /**
      * The filters of the photos by the camera, the lens and the day they were taken: the parameter and its label.
      */
@@ -74,7 +74,7 @@ final class PhotoController
         // filtered by a year, the timeline has only that year: its pages start from it
         $anniTimeline = $filterYear->isEmpty() ? $years : $years->where('year', $filterYear->toInteger())->values();
 
-        return $this->timeline($q->paginate(self::FOTO_PER_PAGINA_TIMELINE)->withQueryString(), $anniTimeline, $persona, $filterPersonName->toString(), $filtri);
+        return $this->timeline($q->paginate(Timeline::FOTO_PER_PAGINA)->withQueryString(), $anniTimeline, $persona, $filterPersonName->toString(), $filtri);
     }
 
     public function update(Request $request, int $id): RedirectResponse
@@ -110,6 +110,7 @@ final class PhotoController
         $persona = $request->filled('persona') ? Persona::query()->findOrFail($request->integer('persona')) : null;
         $nome = $request->string('name')->toString();
         $filtri = $this->filtriFoto($request);
+        $album = $request->filled('album') ? Album::query()->findOrFail($request->integer('album')) : null;
 
         if (! Storage::disk('photos')->exists($photo->source_file)) {
             abort(404, 'File not found.');
@@ -147,11 +148,19 @@ final class PhotoController
             ])
             ->values();
 
-        $navigazione = $this->navigazione($photo, $persona, $nome, $filtri);
+        $navigazione = $this->navigazione($photo, $persona, $nome, $filtri, $album);
+        // all the albums for the dialog that adds the photo to them, the last changed first, as in the photo apps
+        $tuttiAlbum = Album::withCover()
+            ->withCount('photos')
+            ->withExists(['photos as contiene_foto' => fn (EloquentBuilder $query): EloquentBuilder => $query->whereKey($photo->id)])
+            ->latest('updated_at')
+            ->get();
 
         return view('photo.show', [
             'photo' => $photo,
             'stripe' => $photo->strip,
+            'albums' => $tuttiAlbum->where('contiene_foto', true)->sortBy('title', SORT_NATURAL | SORT_FLAG_CASE)->values(),
+            'tuttiAlbum' => $tuttiAlbum,
             'scatto' => DettagliScatto::daFoto($photo),
             'filtraPer' => $this->filtraPer($photo, [...match (true) {
                 $persona instanceof Persona => ['persona' => $persona->id],
@@ -257,14 +266,17 @@ final class PhotoController
 
     /**
      * The photos of a persona (the people recognised as them and their name in the file ALFA), or with the name in the
-     * subjects, or all the photos when neither is given.
+     * subjects, or of an album, or all the photos when none is given.
      *
      * @param  array<string, string>  $filtri  the filters by the camera, the lens and the day, by parameter
      * @return EloquentBuilder<Photo>
      */
-    private function fotoDelSoggetto(?Persona $persona, string $nome, array $filtri = []): EloquentBuilder
+    private function fotoDelSoggetto(?Persona $persona, string $nome, array $filtri = [], ?Album $album = null): EloquentBuilder
     {
         $query = Photo::query();
+        if ($album instanceof Album) {
+            $query->whereIn('id', Photo::idsOfAlbum($album->id));
+        }
         $colonne = array_intersect_key($filtri, array_flip(self::COLONNE_FOTOCAMERA));
         if ($colonne !== []) {
             $query->where($colonne);
@@ -283,16 +295,16 @@ final class PhotoController
     }
 
     /**
-     * The photo before and the one after among the photos of the person, or among all the photos without a person, in
+     * The photo before and the one after among the photos of the person, or of the album, or among all the photos, in
      * the order of their timeline (from the newest, the undated last, the highest id first when taken at the same time),
      * and where the photo is among them; null when the photo is not one of them.
      *
      * @param  array<string, string>  $filtri  the filters by the camera, the lens and the day, by parameter
      * @return array{titolo: string, precedente: int|null, successiva: int|null, posizione: int, totale: int, contesto: array<string, int|string>, timeline: string}|null
      */
-    private function navigazione(Photo $photo, ?Persona $persona, string $nome, array $filtri): ?array
+    private function navigazione(Photo $photo, ?Persona $persona, string $nome, array $filtri, ?Album $album = null): ?array
     {
-        $foto = $this->fotoDelSoggetto($persona, $nome, $filtri);
+        $foto = $this->fotoDelSoggetto($persona, $nome, $filtri, $album);
         if (! $foto->clone()->whereKey($photo->id)->exists()) {
             return null;
         }
@@ -320,14 +332,17 @@ final class PhotoController
 
         $posizione = $prima->clone()->count() + 1;
         $contesto = [...match (true) {
+            $album instanceof Album => ['album' => $album->id],
             $persona instanceof Persona => ['persona' => $persona->id],
             $nome !== '' => ['name' => $nome],
             default => [],
         }, ...$filtri];
-        $pagina = intdiv($posizione - 1, self::FOTO_PER_PAGINA_TIMELINE) + 1;
+        $pagina = intdiv($posizione - 1, Timeline::FOTO_PER_PAGINA) + 1;
+        $paginaTimeline = $pagina > 1 ? ['page' => $pagina] : [];
 
         return [
             'titolo' => match (true) {
+                $album instanceof Album => 'Album '.$album->title,
                 $persona instanceof Persona => 'Foto di '.Str::title($persona->nome).' '.Str::title($persona->cognome),
                 $nome !== '' => 'Foto di '.$nome,
                 default => 'Tutte le foto',
@@ -337,7 +352,9 @@ final class PhotoController
             'posizione' => $posizione,
             'totale' => $foto->clone()->count(),
             'contesto' => $contesto,
-            'timeline' => route('photos.index', $pagina > 1 ? [...$contesto, 'page' => $pagina] : $contesto).'#foto-'.$photo->id,
+            'timeline' => ($album instanceof Album
+                ? route('photos.albums.show', [$album, ...$paginaTimeline])
+                : route('photos.index', [...$contesto, ...$paginaTimeline])).'#foto-'.$photo->id,
         ];
     }
 
@@ -442,7 +459,7 @@ final class PhotoController
 
     /**
      * Where the photo goes back to: the page of this site it was opened from (a folder, a striscia, the faces), or the
-     * timeline it is among, at the photo, when it was opened from the timeline or from another photo with the arrows.
+     * timeline or the album it is among, at the photo, when it was opened from them or from another photo with the arrows.
      *
      * @param  array{titolo: string, timeline: string}|null  $navigazione
      * @return array{url: string, titolo: string}
@@ -451,7 +468,7 @@ final class PhotoController
     {
         // without a page before, the fallback is the timeline, as from the timeline
         $precedente = url()->previous(route('photos.index'));
-        if (Str::startsWith($precedente, url('/').'/') && ! in_array($this->nomeDellaPagina($precedente), [null, 'photos.index', 'photos.show'], true)) {
+        if (Str::startsWith($precedente, url('/').'/') && ! in_array($this->nomeDellaPagina($precedente), [null, 'photos.index', 'photos.show', 'photos.albums.show'], true)) {
             return ['url' => $precedente, 'titolo' => 'Indietro'];
         }
 
@@ -475,8 +492,7 @@ final class PhotoController
     }
 
     /**
-     * The photos, of a person or all of them, as a timeline: grouped by the day they were taken, from the newest, with the
-     * years on the side to jump to. Each year knows the page of its first photo, so it can be reached also when it is on another page.
+     * The photos, of a person or all of them, as a timeline (see Timeline).
      *
      * @param  LengthAwarePaginator<int, Photo>  $photos
      * @param  Collection<int, stdClass>  $years  the count of the photos of each year (`year` null for the undated ones)
@@ -484,39 +500,7 @@ final class PhotoController
      */
     private function timeline(LengthAwarePaginator $photos, Collection $years, ?Persona $persona, string $nome, array $filtri): View
     {
-        $giorni = $photos->getCollection()
-            ->groupBy(fn (Photo $photo): string => $photo->taken_at?->format('Y-m-d') ?? 'senza-data')
-            ->map(function (Collection $foto, string $giorno): array {
-                $data = $giorno === 'senza-data' ? null : Date::parse($giorno);
-
-                return [
-                    'anno' => $data?->format('Y'),
-                    // the photos with only the year known are dated on the 1st of January of that year
-                    'titolo' => match (true) {
-                        ! $data instanceof CarbonInterface => 'Senza data',
-                        $data->format('m-d') === '01-01' => $data->format('Y'),
-                        default => Str::ucfirst($data->translatedFormat('D j M Y')),
-                    },
-                    'foto' => $foto,
-                ];
-            })
-            ->values();
-
-        // the undated photos are the last ones of the timeline (ISNULL(taken_at) in the order of the photos)
-        $prima = 0;
-        $anni = $years
-            ->sortByDesc(fn (stdClass $year): int => $year->year === null ? PHP_INT_MIN : (int) $year->year)
-            ->map(function (stdClass $year) use (&$prima, $photos): array {
-                $anno = [
-                    'anno' => $year->year === null ? null : (string) $year->year,
-                    'count' => (int) $year->count,
-                    'pagina' => intdiv($prima, $photos->perPage()) + 1,
-                ];
-                $prima += (int) $year->count;
-
-                return $anno;
-            })
-            ->values();
+        $timeline = Timeline::daFoto($photos, $years);
 
         // the avatar of a persona is shown only to who can see the persone: the others see the initials
         $soggetto = $persona instanceof Persona && Gate::allows('popolazione.persona.visualizza')
@@ -532,8 +516,8 @@ final class PhotoController
 
         return view('photo.timeline', [
             'photos' => $photos,
-            'giorni' => $giorni,
-            'anni' => $anni,
+            'giorni' => $timeline->giorni,
+            'anni' => $timeline->anni,
             'persona' => $persona,
             'soggetto' => $soggetto,
             'nome' => $persona instanceof Persona ? Str::title($persona->nome).' '.Str::title($persona->cognome) : $nome,

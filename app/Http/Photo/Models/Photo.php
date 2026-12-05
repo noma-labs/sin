@@ -50,6 +50,7 @@ use Illuminate\Support\Facades\DB;
  * @property DateTime|string $created_at Timestamp when the photo record was created.
  * @property DateTime|string $updated_at Timestamp when the photo record was last updated.
  * @property-read DbfAll|null $strip Loaded stripe relationship when eager loaded.
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Album> $albums The albums the photo is in.
  */
 final class Photo extends Model
 {
@@ -65,6 +66,17 @@ final class Photo extends Model
     protected $primaryKey = 'id';
 
     protected $guarded = [];
+
+    /**
+     * The ids of the photos of the album.
+     */
+    public static function idsOfAlbum(int $albumId): QueryBuilder
+    {
+        return DB::connection('db_foto')
+            ->table('albums_photos')
+            ->select('photo_id')
+            ->where('album_id', $albumId);
+    }
 
     /**
      * The ids of the photos of the persona: the people recognised as the persona (photos_people.persona_id) and the
@@ -90,6 +102,16 @@ final class Photo extends Model
     public function persone(): BelongsToMany
     {
         return $this->belongsToMany(Persona::class, 'db_foto.photos_people', 'photo_id', 'persona_id')->withPivot('persona_nome');
+    }
+
+    /**
+     * The albums the photo has been added to.
+     *
+     * @return BelongsToMany<Album, covariant $this>
+     */
+    public function albums(): BelongsToMany
+    {
+        return $this->belongsToMany(Album::class, 'db_foto.albums_photos', 'photo_id', 'album_id')->withPivot('created_at');
     }
 
     /**

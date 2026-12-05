@@ -54,6 +54,30 @@
     }
   }
 
+  // the outcome of the last action, on the photo under the bar, fading away
+  .foto-visore-avviso {
+    position: absolute;
+    top: 4rem;
+    left: 50%;
+    z-index: 3;
+    max-width: calc(100% - 2rem);
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #212529;
+    font-size: 0.875rem;
+    box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.3);
+    transform: translateX(-50%);
+    animation: foto-visore-avviso 5s forwards;
+    pointer-events: none;
+  }
+
+  .foto-visore-avviso-errore {
+    background: var(--bs-danger);
+    color: #fff;
+    animation-duration: 8s;
+  }
+
   // the round buttons of the actions, white on the photo
   .foto-visore-pulsante {
     display: inline-flex;
@@ -234,6 +258,18 @@
     }
   }
 
+  // an album of the photo, with the button to take the photo out of it
+  .foto-info-album {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    .foto-info-raccolta {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
   .foto-info-raccolta-icona {
     display: flex;
     flex: none;
@@ -383,5 +419,216 @@ body:has(.foto-visore) {
   &:hover,
   &:focus-visible {
     text-decoration: underline;
+  }
+}
+
+@keyframes foto-visore-avviso {
+  0%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+// the dialog that adds the photo to albums, as in the photo apps: search, new album, the albums changed last
+.album-scelta {
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: min(42rem, calc(100dvh - 2rem));
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.35);
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  &[open] {
+    display: flex;
+  }
+
+  .album-scelta-modulo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .album-scelta-testata {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+
+  .album-scelta-titolo {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  .album-scelta-corpo {
+    flex: 1;
+    min-height: 0;
+    padding: 0.75rem 1rem 1rem;
+    overflow-y: auto;
+  }
+
+  .album-scelta-cerca {
+    width: 100%;
+    margin-bottom: 0.5rem;
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-radius: var(--bs-border-radius-lg);
+    background: transparent;
+    color: inherit;
+    font-size: 1.25rem;
+
+    &:focus {
+      outline: none;
+      background: var(--bs-tertiary-bg);
+    }
+  }
+
+  .album-scelta-sezione {
+    margin: 1rem 0 0.5rem 1rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .album-scelta-elenco {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .album-scelta-voce {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.5rem;
+    border: 0;
+    border-radius: var(--bs-border-radius-lg);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      outline: none;
+      background: var(--bs-tertiary-bg);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--bs-primary-bg-subtle);
+
+      .album-scelta-spunta {
+        visibility: visible;
+      }
+    }
+  }
+
+  .album-scelta-icona {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 4rem;
+    height: 4rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: var(--bs-secondary-bg);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    svg {
+      width: 1.75rem;
+      height: 1.75rem;
+      fill: var(--bs-secondary-color);
+    }
+  }
+
+  .album-scelta-icona-nuovo {
+    background: transparent;
+
+    svg {
+      fill: currentColor;
+    }
+  }
+
+  .album-scelta-testo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 1.0625rem;
+    line-height: 1.35;
+
+    small {
+      color: var(--bs-secondary-color);
+      font-size: 0.875rem;
+    }
+  }
+
+  .album-scelta-spunta {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: var(--bs-primary);
+    visibility: hidden;
+  }
+
+  .album-scelta-vuoto {
+    margin: 0.5rem 1rem;
+    color: var(--bs-secondary-color);
+  }
+
+  .album-scelta-piede {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 0.875rem 1.5rem;
+    border-top: 1px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+    font-size: 0.875rem;
+
+    // the keys on the left and the button on the right, once more albums are chosen
+    &:has([data-azione="aggiungi"]:not([hidden])) {
+      justify-content: space-between;
+    }
+  }
+
+  .album-scelta-tasti {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+
+    kbd {
+      margin-right: 0.25rem;
+      padding: 0.125rem 0.375rem;
+      background: var(--bs-secondary-bg);
+      color: var(--bs-body-color);
+    }
   }
 }

@@ -76,6 +76,24 @@
             </button>
           @endif
 
+          @can("photo.update")
+            <button
+              type="button"
+              class="foto-visore-pulsante"
+              data-azione="album"
+              aria-haspopup="dialog"
+              aria-controls="album-scelta"
+              title="Aggiungi all'album (a)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"
+                />
+              </svg>
+              <span class="visually-hidden">Aggiungi all'album</span>
+            </button>
+          @endcan
+
           @can("photo.download")
             <a
               class="foto-visore-pulsante"
@@ -106,6 +124,16 @@
           </button>
         </div>
       </div>
+
+      {{-- The outcome of an action, inside the viewer: the messages of the layout stay hidden under it --}}
+      @if (session("success") || $errors->any())
+        <div
+          class="foto-visore-avviso {{ $errors->any() ? "foto-visore-avviso-errore" : "" }}"
+          role="{{ $errors->any() ? "alert" : "status" }}"
+        >
+          {{ $errors->any() ? $errors->first() : session("success") }}
+        </div>
+      @endif
 
       {{-- The photo before and after among the photos of the person it was opened from, or among all the photos, also with the arrows of the keyboard --}}
       @if ($navigazione)
@@ -412,8 +440,8 @@
         </dl>
       </section>
 
-      {{-- Where the photo is, as the albums of the photo apps: its folder and its striscia --}}
-      @if ($photo->directory || $stripe)
+      {{-- Where the photo is, as the albums of the photo apps: its folder, its striscia and its albums --}}
+      @if ($photo->directory || $stripe || $albums->isNotEmpty())
         <section class="foto-info-sezione">
           <h3 class="foto-info-sezione-titolo">Si trova in</h3>
           <ul class="foto-info-raccolte">
@@ -472,17 +500,171 @@
                 </a>
               </li>
             @endif
+
+            @foreach ($albums as $album)
+              <li class="foto-info-album">
+                <a
+                  class="foto-info-raccolta"
+                  href="{{ route("photos.albums.show", $album) }}"
+                >
+                  <span class="foto-info-raccolta-icona" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path
+                        d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 10-2.5-1.5L15 12V4h5v8z"
+                      />
+                    </svg>
+                  </span>
+                  <span class="foto-info-raccolta-testo">
+                    <span class="text-break">{{ $album->title }}</span>
+                    <small>Album · {{ $album->photos_count }} foto</small>
+                  </span>
+                </a>
+                @can("photo.update")
+                  <form
+                    method="POST"
+                    action="{{ route("photos.albums.photos.destroy", [$album, $photo->id]) }}"
+                  >
+                    @csrf
+                    @method("DELETE")
+                    <button
+                      type="submit"
+                      class="btn-close"
+                      aria-label="Togli la foto dall'album {{ $album->title }}"
+                      title="Togli dall'album"
+                    ></button>
+                  </form>
+                @endcan
+              </li>
+            @endforeach
           </ul>
         </section>
       @endif
     </aside>
   </div>
 
+  {{-- Add the photo to albums, as in the photo apps: search, a new album with the title written in the search, the albums changed last first; a click adds it to one album, Ctrl+click chooses more of them --}}
+  @can("photo.update")
+    <dialog
+      class="album-scelta"
+      id="album-scelta"
+      aria-labelledby="album-scelta-titolo"
+    >
+      <form
+        class="album-scelta-modulo"
+        method="POST"
+        action="{{ route("photos.albums.photos.store", $photo->id) }}"
+      >
+        @csrf
+        <input type="hidden" name="title" disabled />
+
+        <header class="album-scelta-testata">
+          <h2 class="album-scelta-titolo" id="album-scelta-titolo">
+            Aggiungi all'album
+          </h2>
+          <button
+            type="button"
+            class="btn-close"
+            data-azione="chiudi"
+            aria-label="Chiudi"
+          ></button>
+        </header>
+
+        <div class="album-scelta-corpo">
+          <input
+            type="search"
+            class="album-scelta-cerca"
+            placeholder="Cerca"
+            aria-label="Cerca un album, o scrivi il titolo di un nuovo album"
+            autocomplete="off"
+            maxlength="255"
+          />
+
+          @can("photo.store")
+            <button type="button" class="album-scelta-voce" data-azione="nuovo">
+              <span
+                class="album-scelta-icona album-scelta-icona-nuovo"
+                aria-hidden="true"
+              >
+                <svg viewBox="0 0 24 24">
+                  <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                </svg>
+              </span>
+              <span class="album-scelta-testo">
+                <span data-nuovo-titolo>Nuovo album</span>
+                <small data-nuovo-aiuto>Scrivi il titolo nella ricerca</small>
+              </span>
+            </button>
+          @endcan
+
+          @if ($tuttiAlbum->isNotEmpty())
+            <h3 class="album-scelta-sezione">Recenti</h3>
+            <ul class="album-scelta-elenco">
+              @foreach ($tuttiAlbum as $album)
+                <li data-titolo="{{ mb_strtolower($album->title) }}">
+                  <button
+                    type="button"
+                    class="album-scelta-voce"
+                    data-album="{{ $album->id }}"
+                    aria-pressed="false"
+                    @disabled($album->contiene_foto)
+                  >
+                    <span class="album-scelta-icona" aria-hidden="true">
+                      @if ($album->cover_id)
+                        <img
+                          src="{{ route("photos.preview", $album->cover_id) }}"
+                          alt=""
+                          loading="lazy"
+                        />
+                      @else
+                        <svg viewBox="0 0 24 24">
+                          <path
+                            d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 10-2.5-1.5L15 12V4h5v8z"
+                          />
+                        </svg>
+                      @endif
+                    </span>
+                    <span class="album-scelta-testo">
+                      <span class="text-break">{{ $album->title }}</span>
+                      <small>
+                        {{ $album->photos_count }} {{ $album->photos_count === 1 ? "elemento" : "elementi" }}
+                        @if ($album->contiene_foto)
+                          · c'è già
+                        @endif
+                      </small>
+                    </span>
+                    <svg class="album-scelta-spunta" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                    </svg>
+                  </button>
+                </li>
+              @endforeach
+            </ul>
+            <p class="album-scelta-vuoto" hidden>Nessun album con questo titolo.</p>
+          @endif
+        </div>
+
+        <footer class="album-scelta-piede">
+          <span class="album-scelta-tasti">
+            <span><kbd>↵</kbd> per selezionare</span>
+            <span><kbd>Ctrl</kbd> per selezione multipla</span>
+          </span>
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            data-azione="aggiungi"
+            hidden
+          ></button>
+        </footer>
+      </form>
+    </dialog>
+  @endcan
+
   <script>
     (() => {
       const visore = document.querySelector(".foto-visore");
       const pulsantiInfo = visore.querySelectorAll('[data-azione="info"]');
       const pulsanteVolti = visore.querySelector('[data-azione="volti"]');
+      const pulsanteAlbum = visore.querySelector('[data-azione="album"]');
 
       const mostraInfo = (aperta) => {
         visore.dataset.info = aperta ? "aperta" : "chiusa";
@@ -508,6 +690,7 @@
       // the arrows of the keyboard go to the photo before and after, Esc back to the photos, i opens and closes the information; not while typing in a field or with a modifier (Alt+← is the back of the browser)
       document.addEventListener("keydown", (evento) => {
         if (
+          document.querySelector("dialog[open]") ||
           evento.altKey ||
           evento.ctrlKey ||
           evento.metaKey ||
@@ -521,10 +704,160 @@
           cambiaInfo();
           return;
         }
+        if (evento.key === "a" && pulsanteAlbum) {
+          evento.preventDefault();
+          pulsanteAlbum.click();
+          return;
+        }
         const link = visore.querySelector(`a[data-tasto="${evento.key}"]`);
         if (link) {
           evento.preventDefault();
           window.location.href = link.href;
+        }
+      });
+    })();
+
+    // the dialog to add the photo to the albums
+    (() => {
+      const dialogo = document.getElementById("album-scelta");
+      if (!dialogo) {
+        return;
+      }
+      const modulo = dialogo.querySelector("form");
+      const cerca = dialogo.querySelector(".album-scelta-cerca");
+      const nuovo = dialogo.querySelector('[data-azione="nuovo"]');
+      const titoloNuovo = modulo.querySelector('input[name="title"]');
+      const aggiungi = dialogo.querySelector('[data-azione="aggiungi"]');
+      const vuoto = dialogo.querySelector(".album-scelta-vuoto");
+      const voci = [...dialogo.querySelectorAll("[data-album]")];
+      const scelti = new Set();
+
+      const apri = () => {
+        dialogo.showModal();
+        cerca.focus();
+      };
+      const invia = (album) => {
+        modulo
+          .querySelectorAll('input[name="album_ids[]"]')
+          .forEach((campo) => campo.remove());
+        album.forEach((id) => {
+          const campo = document.createElement("input");
+          campo.type = "hidden";
+          campo.name = "album_ids[]";
+          campo.value = id;
+          modulo.append(campo);
+        });
+        modulo.submit();
+      };
+      const creaNuovo = () => {
+        const titolo = cerca.value.trim();
+        if (titolo === "") {
+          cerca.focus();
+          return;
+        }
+        titoloNuovo.value = titolo;
+        titoloNuovo.disabled = false;
+        invia([]);
+      };
+      // a click adds the photo to the album; Ctrl+click (or a click once some are chosen) chooses more of them
+      const scegli = (voce, multipla) => {
+        const id = voce.dataset.album;
+        if (!multipla && scelti.size === 0) {
+          invia([id]);
+          return;
+        }
+        if (scelti.has(id)) {
+          scelti.delete(id);
+        } else {
+          scelti.add(id);
+        }
+        voce.setAttribute("aria-pressed", String(scelti.has(id)));
+        aggiungi.hidden = scelti.size === 0;
+        aggiungi.textContent =
+          scelti.size === 1
+            ? "Aggiungi a 1 album"
+            : `Aggiungi a ${scelti.size} album`;
+      };
+      const filtra = () => {
+        const testo = cerca.value.trim();
+        const cercato = testo.toLocaleLowerCase();
+        let trovati = 0;
+        voci.forEach((voce) => {
+          const riga = voce.closest("li");
+          riga.hidden = !riga.dataset.titolo.includes(cercato);
+          trovati += riga.hidden ? 0 : 1;
+        });
+        if (vuoto) {
+          vuoto.hidden = trovati > 0;
+        }
+        if (nuovo) {
+          nuovo.querySelector("[data-nuovo-titolo]").textContent = testo
+            ? `Nuovo album «${testo}»`
+            : "Nuovo album";
+          nuovo.querySelector("[data-nuovo-aiuto]").hidden = testo !== "";
+        }
+      };
+      // what the arrows move through: the search, the new album and the albums shown that can be chosen
+      const raggiungibili = () =>
+        [cerca, nuovo, ...voci].filter(
+          (elemento) =>
+            elemento && !elemento.disabled && !elemento.closest("[hidden]"),
+        );
+
+      document
+        .querySelectorAll('[data-azione="album"]')
+        .forEach((pulsante) => pulsante.addEventListener("click", apri));
+      dialogo
+        .querySelector('[data-azione="chiudi"]')
+        .addEventListener("click", () => dialogo.close());
+      // a click outside the box closes it
+      dialogo.addEventListener("click", (evento) => {
+        if (evento.target === dialogo) {
+          dialogo.close();
+        }
+      });
+      cerca.addEventListener("input", filtra);
+      nuovo?.addEventListener("click", creaNuovo);
+      aggiungi.addEventListener("click", () => invia([...scelti]));
+      voci.forEach((voce) =>
+        voce.addEventListener("click", (evento) =>
+          scegli(voce, evento.ctrlKey || evento.metaKey),
+        ),
+      );
+
+      dialogo.addEventListener("keydown", (evento) => {
+        if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
+          const elementi = raggiungibili();
+          const posizione = elementi.indexOf(document.activeElement);
+          const prossimo =
+            elementi[posizione + (evento.key === "ArrowDown" ? 1 : -1)];
+          if (prossimo) {
+            evento.preventDefault();
+            prossimo.focus();
+          }
+          return;
+        }
+        if (evento.key !== "Enter") {
+          return;
+        }
+        const multipla = evento.ctrlKey || evento.metaKey;
+        const voce = document.activeElement.closest("[data-album]");
+        if (voce) {
+          evento.preventDefault();
+          scegli(voce, multipla);
+        } else if (document.activeElement === cerca) {
+          // Enter in the search: the chosen albums, else the first album found, else a new album with that title
+          evento.preventDefault();
+          const primo = raggiungibili().find(
+            (elemento) => elemento.dataset.album,
+          );
+          if (scelti.size > 0) {
+            invia([...scelti]);
+          } else if (primo && cerca.value.trim() !== "") {
+            scegli(primo, multipla);
+          } else if (nuovo) {
+            creaNuovo();
+          }
         }
       });
     })();
