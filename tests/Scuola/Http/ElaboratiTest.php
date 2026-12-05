@@ -111,6 +111,55 @@ it('searches the elaborati by the nome and cognome of their studenti', function 
     'by cognome and nome' => ['Rossi Mario'],
 ]);
 
+it('filters the elaborati by a studente, keeping the filter in the links of the page', function (): void {
+    $studente = Studente::factory()->maschio()->create(['nome' => 'Mario', 'cognome' => 'Filtrato', 'nominativo' => 'Mario Filtrato']);
+    $elaborato = Elaborato::factory()->create(['titolo' => 'Erbario della Maremma', 'anno_scolastico' => '2015/2016']);
+    Elaborato::factory()->create(['titolo' => 'Atlante delle stelle']);
+    DB::connection('db_scuola')->table('elaborati_studenti')->insert(['elaborato_id' => $elaborato->id, 'studente_id' => $studente->id]);
+
+    login();
+
+    $this->get(action([ElaboratiController::class, 'index'], ['studente' => $studente->id]))
+        ->assertOk()
+        ->assertSee('Elaborati di')
+        ->assertSee('Mario Filtrato')
+        ->assertSee('Erbario della Maremma')
+        ->assertDontSee('Atlante delle stelle')
+        ->assertSee(e(route('scuola.elaborati.index', ['year' => '2015/2016', 'order' => 'anno_scolastico', 'view' => 'cards', 'studente' => $studente->id])), false);
+});
+
+it('lists in the menu of the years only the years of the elaborati of the studente, with their count', function (): void {
+    $studente = Studente::factory()->maschio()->create();
+    $primo = Elaborato::factory()->create(['anno_scolastico' => '2115/2116']);
+    $secondo = Elaborato::factory()->create(['anno_scolastico' => '2115/2116']);
+    Elaborato::factory()->create(['anno_scolastico' => '2117/2118']);
+    DB::connection('db_scuola')->table('elaborati_studenti')->insert([
+        ['elaborato_id' => $primo->id, 'studente_id' => $studente->id],
+        ['elaborato_id' => $secondo->id, 'studente_id' => $studente->id],
+    ]);
+
+    login();
+
+    $this->get(action([ElaboratiController::class, 'index'], ['studente' => $studente->id]))
+        ->assertOk()
+        ->assertSeeInOrder(['Tutti', '2', '2115/2116', '2'])
+        ->assertDontSee('2117/2118');
+});
+
+it('keeps in the menu the chosen year where the studente has no elaborati', function (): void {
+    $studente = Studente::factory()->maschio()->create();
+    $elaborato = Elaborato::factory()->create(['anno_scolastico' => '2115/2116']);
+    Elaborato::factory()->create(['anno_scolastico' => '2117/2118']);
+    DB::connection('db_scuola')->table('elaborati_studenti')->insert(['elaborato_id' => $elaborato->id, 'studente_id' => $studente->id]);
+
+    login();
+
+    $this->get(action([ElaboratiController::class, 'index'], ['studente' => $studente->id, 'year' => '2117/2118']))
+        ->assertOk()
+        ->assertSeeInOrder(['2117/2118', '0', '2115/2116', '1'])
+        ->assertSee('Nessun elaborato trovato.');
+});
+
 it('shows the studenti of an elaborato as tiles with their face, or their initials without one', function (): void {
     $conFoto = Studente::factory()->maschio()->conAvatar('persone/elio.jpg')->create([
         'nome' => 'Elio',
