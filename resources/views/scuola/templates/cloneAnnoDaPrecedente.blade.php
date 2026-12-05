@@ -2,6 +2,7 @@
   modal-title="Clona anno"
   :button-title="$buttonTitle ?? 'Clona anno'"
   :button-style="$buttonStyle ?? 'btn-warning my-2'"
+  :modal-id="$modalId ?? null"
 >
   <x-slot:body>
     <form

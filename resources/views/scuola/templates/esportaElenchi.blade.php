@@ -1,8 +1,9 @@
 {{-- The elenchi of the last anno scolastico as a Word file --}}
 <x-modal
   modal-title="Esporta Elenchi"
-  button-title="Esporta elenchi (.doc)"
+  :button-title="$buttonTitle ?? 'Esporta elenchi (.doc)'"
   :button-style="$buttonStyle ?? 'btn-outline-secondary'"
+  :modal-id="$modalId ?? null"
 >
   <x-slot:body>
     <form

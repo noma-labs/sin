@@ -1,47 +1,95 @@
 // Pages of the anni scolastici, of an anno and of a classe (scuola.summary, scuola.anno.show, scuola.classi.show)
 
 .scuola-anni {
-  // The alunni of the last anno: the total and one tile for each ciclo
-  .scuola-anni-cicli {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 0.75rem;
+  // Links are underlined only on hover, so the lists of names stay readable
+  a:not(.btn) {
+    text-decoration: none;
   }
 
-  .scuola-anni-ciclo {
-    border: var(--bs-border-width) solid var(--bs-border-color-translucent);
-    border-radius: var(--bs-border-radius-lg);
-    padding: 0.75rem 1rem;
-  }
-
-  // Responsabile, data inizio, studenti and note of the anno
-  .scuola-anni-info {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1.25rem;
-  }
-
-  // The links to the cicli scroll to their section below the navbar
-  .scuola-anni-sezione {
-    scroll-margin-top: 1rem;
-  }
-
-  // The classi of a ciclo packed in columns, each card as tall as its alunni, without gaps below the short ones
-  .scuola-anni-classi {
-    columns: 250px;
-    column-gap: 0.75rem;
-
-    > .card {
-      break-inside: avoid;
-      margin-bottom: 0.75rem;
-    }
-  }
-
-  .nav-pills .nav-link {
-    color: var(--bs-body-color);
+  a:not(.btn):hover {
+    text-decoration: underline;
   }
 
   .min-w-0 {
     min-width: 0;
+  }
+
+  // The alunni of the last anno: the total and the count of each ciclo, side by side
+  .scuola-anni-cicli {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 2.5rem;
+    row-gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: var(--bs-border-width) solid var(--bs-border-color-translucent);
+
+    dt {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--bs-secondary-color);
+    }
+
+    dd {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 600;
+      line-height: 1.2;
+
+      span {
+        font-size: 0.8rem;
+        font-weight: 400;
+        color: var(--bs-secondary-color);
+      }
+    }
+  }
+
+  // The headings of the tables: small and grey, so the numbers stand out
+  .table thead th {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+    background: var(--bs-tertiary-bg);
+  }
+
+  // The note of the anno or of the classe, written by hand: kept on more lines
+  .scuola-anni-note {
+    white-space: pre-line;
+    background: var(--bs-tertiary-bg);
+    border-radius: var(--bs-border-radius-lg);
+    padding: 0.75rem 1rem;
+  }
+
+  // A classe of the anno on one row: its name and coordinatori, then its alunni, then its actions
+  .scuola-anni-classe {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr) auto;
+    column-gap: 1.5rem;
+    row-gap: 0.5rem;
+    align-items: start;
+    padding: 0.6rem 0.5rem 0.6rem 1rem;
+
+    @include media-breakpoint-down(md) {
+      grid-template-columns: minmax(0, 1fr) auto;
+
+      .scuola-anni-alunni {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+    }
+  }
+
+  // The alunni side by side, wrapping on more lines
+  .scuola-anni-alunni {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+    row-gap: 0.4rem;
+    padding-top: 0.1rem;
+
+    > li {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
   }
 }

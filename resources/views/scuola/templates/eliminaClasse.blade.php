@@ -1,9 +1,10 @@
 {{-- Deletes the classe, with its alunni and coordinatori, after a confirmation --}}
 <x-modal
   modal-title="Elimina classe"
-  :button-title="'Elimina ' . $classe->tipo->nome"
+  :button-title="$buttonTitle ?? 'Elimina ' . $classe->tipo->nome"
   :button-style="$buttonStyle ?? 'btn-outline-danger'"
   :button-icon="$buttonIcon ?? null"
+  :modal-id="$modalId ?? null"
 >
   <x-slot:body>
     <form

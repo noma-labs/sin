@@ -2,6 +2,7 @@
   modal-title="Note Anno Scolastico"
   :button-title="$buttonTitle ?? 'Aggiorna Note'"
   :button-style="$buttonStyle ?? 'btn-warning'"
+  :modal-id="$modalId ?? null"
 >
   <x-slot:body>
     <form

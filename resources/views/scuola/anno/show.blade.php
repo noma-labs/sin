@@ -15,75 +15,90 @@
       </ol>
     </nav>
 
-    <div
-      class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4"
+    <header
+      class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4"
     >
-      <h1 class="h3 mb-0">Anno scolastico {{ $anno->scolastico }}</h1>
-      <div class="d-flex flex-wrap gap-2">
-        @include("scuola.templates.aggiungiNoteAnno", ["anno" => $anno, "buttonTitle" => "Modifica note", "buttonStyle" => "btn-outline-secondary"])
-        <a
-          class="btn btn-outline-secondary"
-          href="{{ route("scuola.anno.stampa", $anno->id) }}"
+      <div>
+        <h1 class="h3 mb-1">Anno scolastico {{ $anno->scolastico }}</h1>
+        <p
+          class="text-body-secondary mb-0 d-flex flex-wrap align-items-center column-gap-3 row-gap-1"
         >
-          Stampa elenco
-        </a>
-        @include("scuola.templates.cloneAnnoDaPrecedente", ["anno" => $anno, "buttonTitle" => "Clona nel " . $anno->nextAnnoScolasticoString(), "buttonStyle" => "btn-outline-secondary"])
-        @include("scuola.templates.aggiungiClasse", ["anno" => $anno, "tipi" => $tipiDisponibili, "buttonStyle" => "btn-primary"])
-      </div>
-    </div>
-
-    <section class="card mb-4">
-      <div class="card-body scuola-anni-info">
-        <div>
-          <div class="small text-body-secondary">Responsabile</div>
-          <div class="d-flex align-items-center gap-2 mt-1">
-            @if ($anno->responsabile)
-              <x-persona-avatar :persona="$anno->responsabile" size="sm" />
-              @include("scuola.templates.student", ["persona" => $anno->responsabile])
-            @else
-              <span class="text-body-secondary">Non assegnato</span>
-            @endif
-          </div>
-        </div>
-        <div>
-          <div class="small text-body-secondary">Data inizio</div>
-          <div class="mt-1">
-            @if ($anno->data_inizio)
-              {{ Carbon::parse($anno->data_inizio)->format("d/m/Y") }}
-            @endif
-          </div>
-        </div>
-        <div>
-          <div class="small text-body-secondary">Studenti</div>
-          <div class="mt-1">
-            <strong>{{ $totaleAlunni }}</strong>
-            in {{ $totaleClassi }} classi
+          <span>
+            <strong class="text-body">{{ $totaleAlunni }}</strong>
+            alunni in {{ $totaleClassi }} classi
             @if ($alunniARoma->isNotEmpty())
               · {{ $alunniARoma->count() }} a Roma
             @endif
-          </div>
-        </div>
-        <div>
-          <div class="small text-body-secondary">Note</div>
-          <div class="mt-1">{{ $anno->descrizione ?: "—" }}</div>
-        </div>
-      </div>
-    </section>
+          </span>
+          @if ($anno->data_inizio)
+            <span>
+              Inizio {{ Carbon::parse($anno->data_inizio)->format("d/m/Y") }}
+            </span>
+          @endif
 
-    <nav class="mb-4" aria-label="Cicli">
-      <ul class="nav nav-pills gap-2">
-        @foreach ($cicli as $chiaveCiclo => $nomeCiclo)
-          <li class="nav-item">
-            <a class="nav-link border bg-body" href="#ciclo-{{ $chiaveCiclo }}">
-              {{ $nomeCiclo }}
-              <span class="text-body-secondary ms-1">
-                {{ $classiPerCiclo->get($chiaveCiclo, collect())->sum(fn ($classe) => $classe->alunni->count()) }}
-              </span>
-            </a>
-          </li>
-        @endforeach
-      </ul>
-    </nav>
+          <span class="d-inline-flex align-items-center gap-1">
+            Responsabile
+            @if ($anno->responsabile)
+              <x-persona-avatar :persona="$anno->responsabile" size="xs" />
+              @include("scuola.templates.student", ["persona" => $anno->responsabile])
+            @else
+              non assegnato
+            @endif
+          </span>
+        </p>
+      </div>
+
+      <div class="d-flex gap-2">
+        <div class="dropdown">
+          <button
+            class="btn btn-outline-secondary dropdown-toggle"
+            type="button"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+          >
+            Azioni
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li>
+              <button
+                class="dropdown-item"
+                type="button"
+                data-bs-toggle="modal"
+                data-bs-target="#modalNoteAnno"
+              >
+                Modifica note
+              </button>
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="{{ route("scuola.anno.stampa", $anno->id) }}"
+              >
+                Stampa elenco
+              </a>
+            </li>
+            <li>
+              <button
+                class="dropdown-item"
+                type="button"
+                data-bs-toggle="modal"
+                data-bs-target="#modalClonaAnno"
+              >
+                Clona nel {{ $anno->nextAnnoScolasticoString() }}
+              </button>
+            </li>
+          </ul>
+        </div>
+        @include("scuola.templates.aggiungiClasse", ["anno" => $anno, "tipi" => $tipiDisponibili, "buttonTitle" => "Aggiungi classe", "buttonStyle" => "btn-primary"])
+      </div>
+    </header>
+
+    @include("scuola.templates.aggiungiNoteAnno", ["anno" => $anno, "buttonTitle" => "", "modalId" => "modalNoteAnno"])
+    @include("scuola.templates.cloneAnnoDaPrecedente", ["anno" => $anno, "buttonTitle" => "", "modalId" => "modalClonaAnno"])
+
+    @if ($anno->descrizione)
+      <p class="scuola-anni-note mb-4">{{ $anno->descrizione }}</p>
+    @endif
 
     @foreach ($cicli as $chiaveCiclo => $nomeCiclo)
       @php
@@ -91,9 +106,9 @@
         $alunniDelCiclo = $classiDelCiclo->sum(fn ($classe) => $classe->alunni->count());
       @endphp
 
-      <section id="ciclo-{{ $chiaveCiclo }}" class="scuola-anni-sezione mb-4">
+      <section id="ciclo-{{ $chiaveCiclo }}" class="mb-4">
         <div
-          class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 border-bottom pb-2 mb-3"
+          class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"
         >
           <h2 class="h5 mb-0">
             {{ $nomeCiclo }}
@@ -102,48 +117,47 @@
             </span>
           </h2>
           @if ($tipiPerCiclo->has($chiaveCiclo))
-            @include("scuola.templates.aggiungiClasse", ["anno" => $anno, "tipi" => $tipiPerCiclo->get($chiaveCiclo), "formId" => "addClasse-" . $chiaveCiclo, "buttonTitle" => "+ Classe di " . Str::lower($nomeCiclo), "buttonStyle" => "btn-sm btn-outline-secondary"])
+            @include("scuola.templates.aggiungiClasse", ["anno" => $anno, "tipi" => $tipiPerCiclo->get($chiaveCiclo), "formId" => "addClasse-" . $chiaveCiclo, "buttonTitle" => "+ Classe", "buttonStyle" => "btn-sm btn-link text-decoration-none"])
           @endif
         </div>
 
         @if ($classiDelCiclo->isEmpty())
-          <p class="text-body-secondary">Nessuna classe in {{ Str::lower($nomeCiclo) }}.</p>
+          <p class="text-body-secondary small mb-0">Nessuna classe in {{ Str::lower($nomeCiclo) }}.</p>
         @else
-          <div class="scuola-anni-classi">
+          <ul class="list-group scuola-anni-classi">
             @foreach ($classiDelCiclo as $classe)
-              <article class="card">
-                <div
-                  class="px-3 pt-2 pb-1 d-flex justify-content-between align-items-baseline gap-2"
-                >
-                  <h3 class="h6 mb-0">
+              <li class="list-group-item scuola-anni-classe">
+                <div class="scuola-anni-classe-nome">
+                  <div class="d-flex align-items-baseline gap-2">
                     <a
-                      class="link-body-emphasis"
+                      class="fw-semibold link-body-emphasis"
                       href="{{ route("scuola.classi.show", $classe->id) }}"
                     >
                       {{ $classe->tipo->nome }}
                     </a>
-                  </h3>
-                  <span class="small text-body-secondary text-nowrap">
-                    {{ trans_choice("{1} :count alunno|[0,*] :count alunni", $classe->alunni->count(), ["count" => $classe->alunni->count()]) }}
-                  </span>
+                    @if ($classe->alunni->isNotEmpty())
+                      <span class="small text-body-secondary">
+                        {{ $classe->alunni->count() }}
+                      </span>
+                    @endif
+                  </div>
+                  <div class="small text-body-secondary">
+                    @forelse ($classe->coordinatori as $coordinatore)
+                      <div class="d-flex align-items-center gap-1">
+                        <x-persona-avatar :persona="$coordinatore" size="xs" />
+                        @include("scuola.templates.student", ["persona" => $coordinatore])
+                      </div>
+                    @empty
+                      <span class="text-warning-emphasis">
+                        Nessun coordinatore
+                      </span>
+                    @endforelse
+                  </div>
                 </div>
-                <div class="px-3 pb-2 small text-body-secondary">
-                  @forelse ($classe->coordinatori as $coordinatore)
-                    <div class="d-flex align-items-center gap-2">
-                      <x-persona-avatar :persona="$coordinatore" size="xs" />
-                      @include("scuola.templates.student", ["persona" => $coordinatore])
-                    </div>
-                  @empty
-                    <span class="badge text-bg-warning fw-normal">
-                      Nessun coordinatore
-                    </span>
-                  @endforelse
-                </div>
-                <ul
-                  class="list-unstyled border-top mb-0 px-3 py-2 d-flex flex-column gap-1 small"
-                >
+
+                <ul class="list-unstyled mb-0 scuola-anni-alunni">
                   @forelse ($classe->alunni->take($alunniNellaCard) as $alunno)
-                    <li class="d-flex align-items-center gap-2">
+                    <li>
                       <x-persona-avatar :persona="$alunno" size="xs" />
                       @include("scuola.templates.student", ["persona" => $alunno])
                       @if ($alunno->data_nascita)
@@ -156,7 +170,7 @@
                       @endif
                     </li>
                   @empty
-                    <li class="text-danger">Nessun alunno</li>
+                    <li class="text-body-secondary">Nessun alunno</li>
                   @endforelse
                   @if ($classe->alunni->count() > $alunniNellaCard)
                     @php($altriAlunni = $classe->alunni->count() - $alunniNellaCard)
@@ -167,28 +181,55 @@
                     </li>
                   @endif
                 </ul>
-                <div
-                  class="card-footer bg-body px-2 py-1 d-flex align-items-center gap-1"
-                >
-                  <a
-                    class="btn btn-sm btn-outline-secondary"
-                    href="{{ route("scuola.classi.show", $classe->id) }}"
+
+                <div class="dropdown">
+                  <button
+                    class="btn btn-sm btn-link link-secondary"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    aria-label="Azioni per {{ $classe->tipo->nome }}"
                   >
-                    Apri
-                  </a>
-                  <a
-                    class="btn btn-sm btn-outline-secondary"
-                    href="{{ route("scuola.classi.elaborato.create", $classe->id) }}"
-                  >
-                    + Elaborato
-                  </a>
-                  <div class="ms-auto">
-                    @include("scuola.templates.eliminaClasse", ["classe" => $classe, "buttonIcon" => "elimina", "buttonStyle" => "btn-sm btn-outline-danger border-0"])
-                  </div>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <circle cx="5" cy="12" r="2" />
+                      <circle cx="12" cy="12" r="2" />
+                      <circle cx="19" cy="12" r="2" />
+                    </svg>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                      <a
+                        class="dropdown-item"
+                        href="{{ route("scuola.classi.show", $classe->id) }}"
+                      >
+                        Apri classe
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        class="dropdown-item"
+                        href="{{ route("scuola.classi.elaborato.create", $classe->id) }}"
+                      >
+                        Aggiungi elaborato
+                      </a>
+                    </li>
+                    <li><hr class="dropdown-divider" /></li>
+                    <li>
+                      <button
+                        class="dropdown-item text-danger"
+                        type="button"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalEliminaClasse{{ $classe->id }}"
+                      >
+                        Elimina classe
+                      </button>
+                    </li>
+                  </ul>
                 </div>
-              </article>
+                @include("scuola.templates.eliminaClasse", ["classe" => $classe, "buttonTitle" => "", "modalId" => "modalEliminaClasse" . $classe->id])
+              </li>
             @endforeach
-          </div>
+          </ul>
         @endif
       </section>
     @endforeach

@@ -2,6 +2,8 @@
   modal-title="Rimuovi Coordinatore"
   :button-title="$buttonTitle ?? 'Rimuovi'"
   :button-style="$buttonStyle ?? 'btn-danger my-1'"
+  :modal-id="$modalId ?? null"
+  :button-icon="$buttonIcon ?? null"
 >
   <x-slot:body>
     <form
