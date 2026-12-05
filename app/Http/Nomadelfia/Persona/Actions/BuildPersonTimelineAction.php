@@ -10,6 +10,9 @@ use App\Anagrafe\Famiglia\Models\TipoFamiglia;
 use App\Anagrafe\Persona\Models\Persona;
 use App\Nomadelfia\Persona\DataTransferObjects\TimelineEvent;
 use App\Nomadelfia\PopolazioneNomadelfia\Models\PopolazioneNomadelfia;
+use App\Scuola\Models\Classe;
+use App\Scuola\Models\ClasseTipo;
+use App\Scuola\Models\Elaborato;
 use App\View\Components\PersonaNome;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -21,20 +24,22 @@ use Illuminate\Support\Str;
 /**
  * Builds the sequence of the most important events of a person inside Nomadelfia:
  * birth, entrate/uscite from the community, changes of posizione, stati (e.g. ordination), the famiglie the person
- * lived in (percorso familiare), marriage and vedovanza, birth and accoglienza of the children, death.
+ * lived in (percorso familiare), marriage and vedovanza, birth and accoglienza of the children, death, and, when asked,
+ * the cicli of the scuola.
  */
 final class BuildPersonTimelineAction
 {
     /**
+     * @param  bool  $conScuola  with the cicli of the scuola the persona attended: only for who can see the scuola
      * @return Collection<int, TimelineEvent> the events ordered from the most recent
      */
-    public function execute(Persona $persona): Collection
+    public function execute(Persona $persona, bool $conScuola = false): Collection
     {
         $nascita = $persona->data_nascita ? Date::parse($persona->data_nascita) : null;
         $decesso = $persona->data_decesso ? Date::parse($persona->data_decesso) : null;
 
-        $evento = fn (Carbon $data, string $categoria, string $etichetta, string $titolo, ?string $dettaglio = null, ?Persona $altraPersona = null, bool $importante = false, ?Famiglia $famiglia = null, bool $dataRegistrata = true, ?PopolazioneNomadelfia $periodo = null, ?string $confinePeriodo = null): TimelineEvent => new TimelineEvent(
-            $data, $nascita instanceof Carbon ? (int) $nascita->diffInYears($data) : null, $categoria, $etichetta, $titolo, $dettaglio, $altraPersona, $importante, $famiglia, $dataRegistrata, $periodo, $confinePeriodo
+        $evento = fn (Carbon $data, string $categoria, string $etichetta, string $titolo, ?string $dettaglio = null, ?Persona $altraPersona = null, bool $importante = false, ?Famiglia $famiglia = null, bool $dataRegistrata = true, ?PopolazioneNomadelfia $periodo = null, ?string $confinePeriodo = null, ?string $link = null): TimelineEvent => new TimelineEvent(
+            $data, $nascita instanceof Carbon ? (int) $nascita->diffInYears($data) : null, $categoria, $etichetta, $titolo, $dettaglio, $altraPersona, $importante, $famiglia, $dataRegistrata, $periodo, $confinePeriodo, $link
         );
 
         /** @var Collection<int, Famiglia&object{pivot: FamigliaPersona}> $percorsoFamiliare */
@@ -221,6 +226,10 @@ final class BuildPersonTimelineAction
             $eventi->push($evento($creazione, TimelineEvent::CATEGORIA_FAMIGLIA, 'Famiglia', 'Nasce la famiglia '.$famiglia->nome_famiglia));
         }
 
+        if ($conScuola) {
+            $eventi = $eventi->merge($this->eventiScuola($persona, $evento));
+        }
+
         if ($decesso) {
             $eventi->push($evento(
                 $decesso,
@@ -295,6 +304,76 @@ final class BuildPersonTimelineAction
                 false,
                 $famiglia,
                 $dataRegistrata,
+            ));
+        }
+
+        return $eventi;
+    }
+
+    /**
+     * One event for each ciclo of the scuola the persona attended, not one for each classe: from the first day in
+     * its first classe, with its anni scolastici, the number of classi and of the elaborati made in those anni.
+     * They link to the scheda studente, which has the classi and the elaborati.
+     *
+     * @param  Closure(Carbon, string, string, string, ?string=, ?Persona=, bool=, ?Famiglia=, bool=, ?PopolazioneNomadelfia=, ?string=, ?string=): TimelineEvent  $evento
+     * @return Collection<int, TimelineEvent>
+     */
+    private function eventiScuola(Persona $persona, Closure $evento): Collection
+    {
+        $anniElaborati = Elaborato::query()
+            ->join('elaborati_studenti', 'elaborati.id', '=', 'elaborati_studenti.elaborato_id')
+            ->where('elaborati_studenti.studente_id', $persona->id)
+            ->pluck('elaborati.anno_scolastico');
+        $scheda = route('scuola.student.classes.show', $persona->id).'#classi';
+
+        $classiPerCiclo = [];
+        foreach (Classe::frequentateDa($persona->id) as $classe) {
+            $classiPerCiclo[$classe->tipo_ciclo][] = $classe;
+        }
+
+        $eventi = collect();
+        foreach ($classiPerCiclo as $ciclo => $classi) {
+            $inizi = [];
+            $anni = [];
+            foreach ($classi as $classe) {
+                $inizio = $classe->data_inizio ?? $classe->anno_data_inizio;
+                if ($inizio !== null) {
+                    $inizi[] = $inizio;
+                }
+                $anni[$classe->anno_scolastico] = true;
+            }
+            if ($inizi === []) {
+                continue;
+            }
+            $anni = array_map(strval(...), array_keys($anni));
+            sort($anni);
+            $elaborati = $anniElaborati->filter(fn (mixed $anno): bool => in_array($anno, $anni, true))->count();
+
+            $eventi->push($evento(
+                Date::parse(min($inizi)),
+                TimelineEvent::CATEGORIA_SCUOLA,
+                'Scuola',
+                match ($ciclo) {
+                    'prescuola' => 'Frequenta la prescuola',
+                    'universita' => "Frequenta l'università",
+                    default => 'Frequenta le '.mb_strtolower(ClasseTipo::CICLI[$ciclo] ?? $ciclo),
+                },
+                collect([
+                    count($anni) > 1 ? $anni[0].' – '.$anni[count($anni) - 1] : $anni[0],
+                    count($classi) === 1 ? '1 classe' : count($classi).' classi',
+                    match ($elaborati) {
+                        0 => null,
+                        1 => '1 elaborato',
+                        default => $elaborati.' elaborati',
+                    },
+                ])->filter()->implode(' · '),
+                null,
+                false,
+                null,
+                true,
+                null,
+                null,
+                $scheda,
             ));
         }
 

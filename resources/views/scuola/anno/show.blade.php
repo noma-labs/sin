@@ -168,7 +168,7 @@
                         <li class="scuola-anni-persona">
                           <x-persona-avatar :persona="$alunno" size="sm" />
                           <div class="min-w-0">
-                            @include("scuola.templates.student", ["persona" => $alunno])
+                            @include("scuola.templates.student", ["persona" => $alunno, "scheda" => true])
                             <div class="small text-body-secondary">
                               @if ($alunno->data_nascita)
                                 {{ Carbon::parse($alunno->data_nascita)->year }}

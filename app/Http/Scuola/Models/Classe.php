@@ -10,6 +10,8 @@ use App\Scuola\Exceptions\GeneralException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -32,6 +34,34 @@ final class Classe extends Model
     protected $primaryKey = 'id';
 
     protected $guarded = [];
+
+    /**
+     * The classi a persona attended as alunno, from the first anno scolastico: what the scheda studente and the
+     * percorso of the profile show.
+     *
+     * @return SupportCollection<int, object{id: int, tipo_nome: string, tipo_ciclo: string, tipo_ord: int|null, anno_id: int, anno_scolastico: string, anno_data_inizio: string|null, data_inizio: string|null}>
+     */
+    public static function frequentateDa(int $personaId): SupportCollection
+    {
+        /** @var SupportCollection<int, object{id: int, tipo_nome: string, tipo_ciclo: string, tipo_ord: int|null, anno_id: int, anno_scolastico: string, anno_data_inizio: string|null, data_inizio: string|null}> */
+        return DB::connection('db_scuola')->table('classi')
+            ->join('tipo', 'classi.tipo_id', '=', 'tipo.id')
+            ->join('anno', 'classi.anno_id', '=', 'anno.id')
+            ->join('alunni_classi', 'classi.id', '=', 'alunni_classi.classe_id')
+            ->where('alunni_classi.persona_id', $personaId)
+            ->orderBy('anno.scolastico')
+            ->orderBy('tipo.ord')
+            ->get([
+                'classi.id',
+                'tipo.nome as tipo_nome',
+                'tipo.ciclo as tipo_ciclo',
+                'tipo.ord as tipo_ord',
+                'anno.id as anno_id',
+                'anno.scolastico as anno_scolastico',
+                'anno.data_inizio as anno_data_inizio',
+                'alunni_classi.data_inizio',
+            ]);
+    }
 
     public function alunni(string $orderby = 'sesso  DESC, nominativo ASC')
     {

@@ -15,6 +15,7 @@ use Carbon\Carbon;
  * old the person was at the event, null without their data di nascita.
  * The entrata and the uscita of a period in Nomadelfia (also the decesso that closes it) carry the $periodo and which of
  * its dates they show ($confinePeriodo), so that the date can be corrected from the timeline.
+ * An event about a page that is not a persona or a famiglia (the scheda studente) links to it through $link.
  */
 final readonly class TimelineEvent
 {
@@ -23,6 +24,8 @@ final readonly class TimelineEvent
     public const CATEGORIA_COMUNITA = 'comunita';
 
     public const CATEGORIA_FAMIGLIA = 'famiglia';
+
+    public const CATEGORIA_SCUOLA = 'scuola';
 
     public const PERIODO_ENTRATA = 'entrata';
 
@@ -41,5 +44,6 @@ final readonly class TimelineEvent
         public bool $dataRegistrata = true,
         public ?PopolazioneNomadelfia $periodo = null,
         public ?string $confinePeriodo = null,
+        public ?string $link = null,
     ) {}
 }

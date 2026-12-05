@@ -31,7 +31,11 @@
                   >{{ App\View\Components\PersonaNome::testo($studente) }}</a
                 >
               @else
-                {{ App\View\Components\PersonaNome::testo($studente) }}
+                <a
+                  href="{{ route("scuola.student.classes.show", $studente->id) }}"
+                  class="link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover"
+                  >{{ App\View\Components\PersonaNome::testo($studente) }}</a
+                >
               @endcan
             </h1>
             <p class="text-body-secondary mb-0">

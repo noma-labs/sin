@@ -22,10 +22,31 @@ use App\Nomadelfia\PopolazioneNomadelfia\Models\PopolazioneNomadelfia;
 use App\Nomadelfia\PopolazioneNomadelfia\Models\Posizione;
 use App\Nomadelfia\PopolazioneNomadelfia\Models\Stato;
 use App\Photo\Models\Photo;
+use App\Scuola\Models\Anno;
+use App\Scuola\Models\ClasseTipo;
 use Carbon\Carbon;
 use Database\Factories\PersonaFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+
+it('shows the cicli of the scuola in the percorso, linked to the scheda studente, only to who can see the scuola', function (array $permessi, bool $conScuola, int $anno): void {
+    $persona = Persona::factory()->maschio()->create();
+    Anno::createAnno($anno, "{$anno}-09-15")
+        ->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_MEDIA)->firstOrFail())
+        ->aggiungiAlunno($persona, Carbon::parse("{$anno}-09-15"));
+    $user = User::query()->firstOrCreate(['username' => 'percorso-'.implode('-', $permessi)], ['email' => 'percorso-'.implode('-', $permessi).'@email.it', 'password' => 'secret', 'persona_id' => 0]);
+    $user->givePermissionTo($permessi);
+    login($user);
+
+    $risposta = $this->get(route('nomadelfia.person.profile', $persona->id))->assertSuccessful();
+
+    $conScuola
+        ? $risposta->assertSeeInOrder(['data-categoria="scuola"', 'href="'.route('scuola.student.classes.show', $persona->id).'#classi"', 'Frequenta le medie', $anno.'/'.($anno + 1).' · 1 classe'], false)
+        : $risposta->assertDontSee('Frequenta le medie')->assertDontSee('data-categoria="scuola"', false);
+})->with([
+    'who can see the scuola' => [['popolazione.persona.visualizza', 'scuola.visualizza'], true, 2361],
+    'who can see only the persone' => [['popolazione.persona.visualizza'], false, 2362],
+]);
 
 it('shows the profile of a person present in Nomadelfia', function (): void {
     login();

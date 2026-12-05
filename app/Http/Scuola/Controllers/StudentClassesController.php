@@ -4,23 +4,43 @@ declare(strict_types=1);
 
 namespace App\Scuola\Controllers;
 
+use App\Anagrafe\Persona\Models\Persona;
 use App\Scuola\Models\Classe;
-use App\Scuola\Models\Studente;
+use App\Scuola\Models\ClasseTipo;
+use App\Scuola\Models\Elaborato;
+use Illuminate\Contracts\View\View;
 
+/**
+ * The scheda studente: the classi and the elaborati of a persona. It shows only the data of the scuola: the profile,
+ * with the rest of the persona, is linked only for who can see the persone.
+ */
 final class StudentClassesController
 {
-    public function show($id)
+    public function show(int $id): View
     {
-        $student = Studente::select('id', 'nome', 'cognome', 'data_nascita', 'cf', 'sesso')->findOrFail($id);
+        $query = Persona::query();
+        $query->with('avatar')->select('id', 'nominativo', 'nome', 'cognome', 'data_nascita', 'sesso');
+        $student = $query->findOrFail($id);
 
-        $classes = Classe::select('classi.id', 'tipo.nome as tipo_nome', 'tipo.ciclo as tipo_ciclo', 'anno.id as anno_id', 'anno.scolastico as anno_scolastico')
-            ->join('tipo', 'classi.tipo_id', '=', 'tipo.id')
-            ->join('anno', 'classi.anno_id', '=', 'anno.id')
-            ->join('alunni_classi', 'classi.id', '=', 'alunni_classi.classe_id')
-            ->where('alunni_classi.persona_id', $student->id)
-            ->orderBy('anno.scolastico', 'ASC')
+        // by ciclo, in the order of the cicli, each with its classi from the most recent anno scolastico
+        $classiPerCiclo = Classe::frequentateDa($student->id)
+            ->reverse()
+            ->groupBy('tipo_ciclo')
+            ->sortBy(fn ($classi, string $ciclo): int => (int) array_search($ciclo, array_keys(ClasseTipo::CICLI), true));
+
+        $elaborati = Elaborato::query()
+            ->select('elaborati.id', 'elaborati.collocazione', 'elaborati.titolo', 'elaborati.anno_scolastico', 'elaborati.classi')
+            ->join('elaborati_studenti', 'elaborati.id', '=', 'elaborati_studenti.elaborato_id')
+            ->where('elaborati_studenti.studente_id', $student->id)
+            ->orderByDesc('elaborati.anno_scolastico')
+            ->orderBy('elaborati.collocazione')
             ->get();
 
-        return view('scuola.student.class.show', compact('student', 'classes'));
+        return view('scuola.student.class.show', [
+            'student' => $student,
+            'classiPerCiclo' => $classiPerCiclo,
+            'cicli' => ClasseTipo::CICLI,
+            'elaborati' => $elaborati,
+        ]);
     }
 }

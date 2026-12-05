@@ -24,6 +24,7 @@ use Illuminate\Routing\Attributes\Controllers\Middleware;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * The profile page of a person: summary on top with the current situation, timeline of the important events and family.
@@ -141,7 +142,7 @@ final class PersonProfileController
             'genitori' => $genitori,
             'alfaEnrico' => $alfaEnrico === null ? null : (array) $alfaEnrico,
             'periodi' => $this->periodiInNomadelfia($persona, $periodiPopolazione),
-            'timeline' => $buildTimeline->execute($persona),
+            'timeline' => $buildTimeline->execute($persona, conScuola: Gate::allows('scuola.visualizza')),
             'dateCollegate' => $dateCollegate,
             'periodoRiapribile' => $uscitaEliminabile ? $ultimoPeriodo : null,
             'riaperte' => $uscitaEliminabile ? $eliminaDataUscita->riaperte($persona, $ultimoPeriodo) : null,

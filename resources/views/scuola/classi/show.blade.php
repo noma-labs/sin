@@ -149,7 +149,7 @@
                         <td class="ps-3">
                           <div class="d-flex align-items-center gap-3">
                             <x-persona-avatar :persona="$alunno" size="md" />
-                            @include("scuola.templates.student", ["persona" => $alunno])
+                            @include("scuola.templates.student", ["persona" => $alunno, "scheda" => true])
                             @if ($alunniARoma->contains($alunno->id))
                               <span class="badge text-bg-warning">Roma</span>
                             @endif
@@ -188,7 +188,7 @@
                                   class="dropdown-item"
                                   href="{{ route("scuola.student.classes.show", $alunno->id) }}"
                                 >
-                                  Classi frequentate
+                                  Scheda studente
                                 </a>
                               </li>
                               <li>
