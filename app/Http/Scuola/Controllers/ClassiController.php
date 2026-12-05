@@ -5,23 +5,32 @@ declare(strict_types=1);
 namespace App\Scuola\Controllers;
 
 use App\Anagrafe\Persona\Models\Persona;
+use App\Nomadelfia\GruppoFamiliare\Models\GruppoFamiliare;
 use App\Scuola\Models\AddStudentAction;
 use App\Scuola\Models\Classe;
+use App\Scuola\Models\ClasseTipo;
 use App\View\Components\PersonaNome;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 final class ClassiController
 {
-    public function show($id)
+    /**
+     * The classe with its alunni and coordinatori, and the persone that can be added to it.
+     */
+    public function show(int $id): View
     {
-        $classe = Classe::findOrFail($id);
-        $anno = $classe->anno()->first();
-        $alunni = $classe->alunni();
-        $coords = $classe->coordinatori();
-        $alunniPossibili = $classe->alunniPossibili();
-        $coordPossibili = $classe->coordinatoriPossibili();
+        $classe = Classe::query()->with(['tipo', 'anno', 'alunni.avatar', 'coordinatori.avatar'])->findOrFail($id);
 
-        return view('scuola.classi.show', compact('anno', 'classe', 'alunni', 'coords', 'alunniPossibili', 'coordPossibili'));
+        return view('scuola.classi.show', [
+            'classe' => $classe,
+            'anno' => $classe->anno,
+            'ciclo' => ClasseTipo::CICLI[$classe->tipo->ciclo] ?? $classe->tipo->ciclo,
+            'alunniARoma' => GruppoFamiliare::personeNelCentroDiSpirito($classe->alunni->pluck('id')),
+            'alunniPossibili' => $classe->alunniPossibili(),
+            'coordPossibili' => $classe->coordinatoriPossibili(),
+        ]);
     }
 
     public function aggiungiAlunno(Request $request, $id, AddStudentAction $addStudentAction)
@@ -43,12 +52,12 @@ final class ClassiController
         return back()->withSuccess("Alunno/i aggiunto a {$classe->tipo->nome} con successo.");
     }
 
-    public function delete($id)
+    public function delete(int $id): RedirectResponse
     {
-        $classe = Classe::findOrFail($id);
+        $classe = Classe::query()->with('tipo')->findOrFail($id);
         $classe->delete();
 
-        return back()->withSuccess('Calsse eliminata con successo.');
+        return to_route('scuola.anno.show', $classe->anno_id)->withSuccess("Classe {$classe->tipo->nome} eliminata con successo.");
     }
 
     public function rimuoviAlunno(Request $request, $id, $alunno_id)

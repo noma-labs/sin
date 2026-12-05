@@ -4,32 +4,52 @@ declare(strict_types=1);
 
 namespace App\Scuola\Controllers;
 
-use App\Scuola\DataTransferObjects\AnnoScolasticoData;
+use App\Nomadelfia\GruppoFamiliare\Models\GruppoFamiliare;
 use App\Scuola\Models\Anno;
-use App\Scuola\Models\Studente;
+use App\Scuola\Models\Classe;
+use App\Scuola\Models\ClasseTipo;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 final class AnnoScolasticoController
 {
-    public function show(Request $request, $id)
+    /**
+     * The alunni listed on the card of a classe: the others are on the page of the classe.
+     */
+    public const ALUNNI_NELLA_CARD = 8;
+
+    /**
+     * The anno scolastico with its classi grouped by ciclo: the alunni and the coordinatori of each classe.
+     */
+    public function show(int $id): View
     {
-        $anno = Anno::find($id);
+        $anno = Anno::query()->with('responsabile.avatar')->findOrFail($id);
 
-        $alunni = Studente::InAnnoScolastico($anno)->count();
-        $cicloAlunni = Studente::InAnnoScolasticoPerCiclo($anno)->get();
-        $resp = $anno->responsabile;
-        $classi = $anno->classi()->with('tipo')->get()->sortBy('tipo.ord');
+        $classi = $anno->classi()
+            ->with(['tipo', 'alunni.avatar', 'coordinatori.avatar'])
+            ->get()
+            ->sortBy('tipo.ord')
+            ->values();
 
-        return view('scuola.anno.show', compact('anno', 'cicloAlunni', 'alunni', 'resp', 'classi'));
-    }
+        $tipiDisponibili = ClasseTipo::query()
+            ->whereNotIn('id', $classi->pluck('tipo_id'))
+            ->orderBy('ord')
+            ->orderBy('nome')
+            ->get();
 
-    public function showNew(Request $request, $id)
-    {
-        $anno = Anno::findOrFail($id);
+        $alunniIds = $classi->flatMap(fn (Classe $classe) => $classe->alunni->pluck('id'));
 
-        $anno = AnnoScolasticoData::FromDatabase($anno);
-
-        return view('scuola.anno.show-new', compact('anno'));
+        return view('scuola.anno.show', [
+            'anno' => $anno,
+            'classiPerCiclo' => $classi->groupBy('tipo.ciclo'),
+            'tipiPerCiclo' => $tipiDisponibili->groupBy('ciclo'),
+            'tipiDisponibili' => $tipiDisponibili,
+            'cicli' => ClasseTipo::CICLI,
+            'alunniNellaCard' => self::ALUNNI_NELLA_CARD,
+            'totaleAlunni' => $alunniIds->count(),
+            'totaleClassi' => $classi->count(),
+            'alunniARoma' => GruppoFamiliare::personeNelCentroDiSpirito($alunniIds),
+        ]);
     }
 
     public function clone(Request $request, $id)

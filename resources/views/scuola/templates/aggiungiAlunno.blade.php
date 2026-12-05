@@ -1,7 +1,7 @@
 <x-modal
   modal-title="Aggiungi Alunno"
-  button-title="Aggiungi Alunno"
-  button-style="btn-primary my-2"
+  :button-title="$buttonTitle ?? 'Aggiungi Alunno'"
+  :button-style="$buttonStyle ?? 'btn-primary my-2'"
 >
   <x-slot:body>
     <form

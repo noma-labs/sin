@@ -1,7 +1,7 @@
 <x-modal
   modal-title="Rimuovi Alunno"
-  button-title="Rimuovi"
-  button-style="btn-danger my-1"
+  :button-title="$buttonTitle ?? 'Rimuovi'"
+  :button-style="$buttonStyle ?? 'btn-danger my-1'"
 >
   <x-slot:body>
     <form

@@ -7712,30 +7712,6 @@ parameters:
 			path: app/Http/Scuola/Controllers/AnnoScolasticoController.php
 
 		-
-			message: '#^Call to an undefined static method App\\Scuola\\Models\\Anno\:\:find\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Scuola/Controllers/AnnoScolasticoController.php
-
-		-
-			message: '#^Call to an undefined static method App\\Scuola\\Models\\Anno\:\:findOrFail\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Scuola/Controllers/AnnoScolasticoController.php
-
-		-
-			message: '#^Call to an undefined static method App\\Scuola\\Models\\Studente\:\:InAnnoScolastico\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Scuola/Controllers/AnnoScolasticoController.php
-
-		-
-			message: '#^Call to an undefined static method App\\Scuola\\Models\\Studente\:\:InAnnoScolasticoPerCiclo\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Scuola/Controllers/AnnoScolasticoController.php
-
-		-
 			message: '#^Method App\\Scuola\\Controllers\\AnnoScolasticoController\:\:clone\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -7743,30 +7719,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Scuola\\Controllers\\AnnoScolasticoController\:\:clone\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Scuola/Controllers/AnnoScolasticoController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\AnnoScolasticoController\:\:show\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Scuola/Controllers/AnnoScolasticoController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\AnnoScolasticoController\:\:show\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Scuola/Controllers/AnnoScolasticoController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\AnnoScolasticoController\:\:showNew\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Scuola/Controllers/AnnoScolasticoController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\AnnoScolasticoController\:\:showNew\(\) has parameter \$id with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
 			path: app/Http/Scuola/Controllers/AnnoScolasticoController.php
@@ -7828,7 +7780,7 @@ parameters:
 		-
 			message: '#^Call to an undefined static method App\\Scuola\\Models\\Classe\:\:findOrFail\(\)\.$#'
 			identifier: staticMethod.notFound
-			count: 3
+			count: 1
 			path: app/Http/Scuola/Controllers/ClassiController.php
 
 		-
@@ -7839,18 +7791,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Scuola\\Controllers\\ClassiController\:\:aggiungiAlunno\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Scuola/Controllers/ClassiController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ClassiController\:\:delete\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Scuola/Controllers/ClassiController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ClassiController\:\:delete\(\) has parameter \$id with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
 			path: app/Http/Scuola/Controllers/ClassiController.php
@@ -7869,18 +7809,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Scuola\\Controllers\\ClassiController\:\:rimuoviAlunno\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Scuola/Controllers/ClassiController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ClassiController\:\:show\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Scuola/Controllers/ClassiController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ClassiController\:\:show\(\) has parameter \$id with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
 			path: app/Http/Scuola/Controllers/ClassiController.php
@@ -8224,7 +8152,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Scuola\\Models\\Anno\:\:\$responsabile\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Http/Scuola/Controllers/ScuolaController.php
 
 		-
@@ -8234,37 +8162,13 @@ parameters:
 			path: app/Http/Scuola/Controllers/ScuolaController.php
 
 		-
-			message: '#^Call to an undefined static method App\\Scuola\\Models\\Anno\:\:leftJoin\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 1
-			path: app/Http/Scuola/Controllers/ScuolaController.php
-
-		-
 			message: '#^Call to an undefined static method App\\Scuola\\Models\\Studente\:\:InAnnoScolastico\(\)\.$#'
-			identifier: staticMethod.notFound
-			count: 2
-			path: app/Http/Scuola/Controllers/ScuolaController.php
-
-		-
-			message: '#^Call to an undefined static method App\\Scuola\\Models\\Studente\:\:InAnnoScolasticoPerCiclo\(\)\.$#'
 			identifier: staticMethod.notFound
 			count: 1
 			path: app/Http/Scuola/Controllers/ScuolaController.php
 
 		-
 			message: '#^Method App\\Scuola\\Controllers\\ScuolaController\:\:print\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Scuola/Controllers/ScuolaController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ScuolaController\:\:storico\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Scuola/Controllers/ScuolaController.php
-
-		-
-			message: '#^Method App\\Scuola\\Controllers\\ScuolaController\:\:summary\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: app/Http/Scuola/Controllers/ScuolaController.php

@@ -36,6 +36,17 @@ it('can delete classe', function (): void {
         ->assertDontSee($s->nominativo);
 });
 
+it('goes back to the anno after deleting a classe', function (): void {
+    $anno = Anno::createAnno(2041);
+    $classe = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_MEDIA)->firstOrFail());
+
+    login();
+    $response = $this->delete(route('scuola.classi.rimuovi', $classe->id));
+
+    $response->assertRedirect(route('scuola.anno.show', $anno->id));
+    $this->assertModelMissing($classe);
+});
+
 it('update the tipo of a classe', function (): void {
     $a = Anno::createAnno(2040);
     $c = $a->aggiungiClasse(ClasseTipo::first());

@@ -1,7 +1,7 @@
 <x-modal
   modal-title="Aggiungi Coordinatore"
-  button-title="Aggiungi coordinatore"
-  button-style="btn-primary my-2"
+  :button-title="$buttonTitle ?? 'Aggiungi coordinatore'"
+  :button-style="$buttonStyle ?? 'btn-primary my-2'"
 >
   <x-slot:body>
     <form

@@ -7,12 +7,17 @@ namespace App\Scuola\Models;
 use App\Anagrafe\Persona\Models\Persona;
 use App\Nomadelfia\PopolazioneNomadelfia\Models\PopolazioneNomadelfia;
 use App\Scuola\Exceptions\GeneralException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
+ * @property int $anno_id
  * @property int $ord
+ * @property string|null $note
+ * @property-read Collection<int, Persona> $alunni
+ * @property-read Collection<int, Persona> $coordinatori
  * @property-read Anno $anno
  * @property-read ClasseTipo $tipo
  */

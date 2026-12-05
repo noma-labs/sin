@@ -1,0 +1,47 @@
+// Pages of the anni scolastici, of an anno and of a classe (scuola.summary, scuola.anno.show, scuola.classi.show)
+
+.scuola-anni {
+  // The alunni of the last anno: the total and one tile for each ciclo
+  .scuola-anni-cicli {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .scuola-anni-ciclo {
+    border: var(--bs-border-width) solid var(--bs-border-color-translucent);
+    border-radius: var(--bs-border-radius-lg);
+    padding: 0.75rem 1rem;
+  }
+
+  // Responsabile, data inizio, studenti and note of the anno
+  .scuola-anni-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.25rem;
+  }
+
+  // The links to the cicli scroll to their section below the navbar
+  .scuola-anni-sezione {
+    scroll-margin-top: 1rem;
+  }
+
+  // The classi of a ciclo packed in columns, each card as tall as its alunni, without gaps below the short ones
+  .scuola-anni-classi {
+    columns: 250px;
+    column-gap: 0.75rem;
+
+    > .card {
+      break-inside: avoid;
+      margin-bottom: 0.75rem;
+    }
+  }
+
+  .nav-pills .nav-link {
+    color: var(--bs-body-color);
+  }
+
+  .min-w-0 {
+    min-width: 0;
+  }
+}
