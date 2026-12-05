@@ -9,6 +9,7 @@ use App\Photo\DataTransferObjects\AnniPersona;
 use App\Photo\DataTransferObjects\DettagliScatto;
 use App\Photo\DataTransferObjects\Timeline;
 use App\Photo\Models\Album;
+use App\Photo\Models\DbfAll;
 use App\Photo\Models\Photo;
 use App\Photo\Models\RegionInfoRegion;
 use Carbon\CarbonInterface;
@@ -111,6 +112,7 @@ final class PhotoController
         $nome = $request->string('name')->toString();
         $filtri = $this->filtriFoto($request);
         $album = $request->filled('album') ? Album::query()->findOrFail($request->integer('album')) : null;
+        $striscia = $request->filled('striscia') ? DbfAll::query()->findOrFail($request->integer('striscia')) : null;
 
         if (! Storage::disk('photos')->exists($photo->source_file)) {
             abort(404, 'File not found.');
@@ -148,7 +150,7 @@ final class PhotoController
             ])
             ->values();
 
-        $navigazione = $this->navigazione($photo, $persona, $nome, $filtri, $album);
+        $navigazione = $this->navigazione($photo, $persona, $nome, $filtri, $album, $striscia);
         // all the albums for the dialog that adds the photo to them, the last changed first, as in the photo apps
         $tuttiAlbum = Album::withCover()
             ->withCount('photos')
@@ -266,16 +268,19 @@ final class PhotoController
 
     /**
      * The photos of a persona (the people recognised as them and their name in the file ALFA), or with the name in the
-     * subjects, or of an album, or all the photos when none is given.
+     * subjects, or of an album, or the fotogrammi of a striscia, or all the photos when none is given.
      *
      * @param  array<string, string>  $filtri  the filters by the camera, the lens and the day, by parameter
      * @return EloquentBuilder<Photo>
      */
-    private function fotoDelSoggetto(?Persona $persona, string $nome, array $filtri = [], ?Album $album = null): EloquentBuilder
+    private function fotoDelSoggetto(?Persona $persona, string $nome, array $filtri = [], ?Album $album = null, ?DbfAll $striscia = null): EloquentBuilder
     {
         $query = Photo::query();
         if ($album instanceof Album) {
             $query->whereIn('id', Photo::idsOfAlbum($album->id));
+        }
+        if ($striscia instanceof DbfAll) {
+            $query->where('dbf_id', $striscia->id);
         }
         $colonne = array_intersect_key($filtri, array_flip(self::COLONNE_FOTOCAMERA));
         if ($colonne !== []) {
@@ -297,16 +302,21 @@ final class PhotoController
     /**
      * The photo before and the one after among the photos of the person, or of the album, or among all the photos, in
      * the order of their timeline (from the newest, the undated last, the highest id first when taken at the same time),
-     * and where the photo is among them; null when the photo is not one of them.
+     * or among the fotogrammi of a striscia in their order (the name of the file), and where the photo is among them;
+     * null when the photo is not one of them.
      *
      * @param  array<string, string>  $filtri  the filters by the camera, the lens and the day, by parameter
      * @return array{titolo: string, precedente: int|null, successiva: int|null, posizione: int, totale: int, contesto: array<string, int|string>, timeline: string}|null
      */
-    private function navigazione(Photo $photo, ?Persona $persona, string $nome, array $filtri, ?Album $album = null): ?array
+    private function navigazione(Photo $photo, ?Persona $persona, string $nome, array $filtri, ?Album $album = null, ?DbfAll $striscia = null): ?array
     {
-        $foto = $this->fotoDelSoggetto($persona, $nome, $filtri, $album);
+        $foto = $this->fotoDelSoggetto($persona, $nome, $filtri, $album, $striscia);
         if (! $foto->clone()->whereKey($photo->id)->exists()) {
             return null;
+        }
+
+        if ($striscia instanceof DbfAll) {
+            return $this->navigazioneNellaStriscia($photo, $foto, $striscia);
         }
 
         $scattata = $photo->getRawOriginal('taken_at');
@@ -355,6 +365,33 @@ final class PhotoController
             'timeline' => ($album instanceof Album
                 ? route('photos.albums.show', [$album, ...$paginaTimeline])
                 : route('photos.index', [...$contesto, ...$paginaTimeline])).'#foto-'.$photo->id,
+        ];
+    }
+
+    /**
+     * The fotogramma before and the one after among the fotogrammi of the striscia, in their order: the name of the
+     * file, then the id.
+     *
+     * @param  EloquentBuilder<Photo>  $foto  the fotogrammi of the striscia
+     * @return array{titolo: string, precedente: int|null, successiva: int|null, posizione: int, totale: int, contesto: array<string, int|string>, timeline: string}
+     */
+    private function navigazioneNellaStriscia(Photo $photo, EloquentBuilder $foto, DbfAll $striscia): array
+    {
+        $prima = $foto->clone()->where(fn (EloquentBuilder $query) => $query
+            ->where('file_name', '<', $photo->file_name)
+            ->orWhere(fn (EloquentBuilder $query) => $query->where('file_name', $photo->file_name)->where('id', '<', $photo->id)));
+        $dopo = $foto->clone()->where(fn (EloquentBuilder $query) => $query
+            ->where('file_name', '>', $photo->file_name)
+            ->orWhere(fn (EloquentBuilder $query) => $query->where('file_name', $photo->file_name)->where('id', '>', $photo->id)));
+
+        return [
+            'titolo' => $striscia->titoloStriscia(),
+            'precedente' => $this->idOppureNull($prima->clone()->orderByDesc('file_name')->orderByDesc('id')->value('id')),
+            'successiva' => $this->idOppureNull($dopo->orderBy('file_name')->orderBy('id')->value('id')),
+            'posizione' => $prima->count() + 1,
+            'totale' => $foto->clone()->count(),
+            'contesto' => ['striscia' => $striscia->id],
+            'timeline' => route('photos.stripes.show', $striscia->id).'#foto-'.$photo->id,
         ];
     }
 
@@ -458,8 +495,8 @@ final class PhotoController
     }
 
     /**
-     * Where the photo goes back to: the page of this site it was opened from (a folder, a striscia, the faces), or the
-     * timeline or the album it is among, at the photo, when it was opened from them or from another photo with the arrows.
+     * Where the photo goes back to: the page of this site it was opened from (a folder, the faces), or the timeline, the
+     * album or the striscia it is among, at the photo, when it was opened from them or from another photo with the arrows.
      *
      * @param  array{titolo: string, timeline: string}|null  $navigazione
      * @return array{url: string, titolo: string}
@@ -468,7 +505,7 @@ final class PhotoController
     {
         // without a page before, the fallback is the timeline, as from the timeline
         $precedente = url()->previous(route('photos.index'));
-        if (Str::startsWith($precedente, url('/').'/') && ! in_array($this->nomeDellaPagina($precedente), [null, 'photos.index', 'photos.show', 'photos.albums.show'], true)) {
+        if (Str::startsWith($precedente, url('/').'/') && ! in_array($this->nomeDellaPagina($precedente), [null, 'photos.index', 'photos.show', 'photos.albums.show', 'photos.stripes.show'], true)) {
             return ['url' => $precedente, 'titolo' => 'Indietro'];
         }
 

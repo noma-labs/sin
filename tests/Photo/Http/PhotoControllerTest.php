@@ -211,6 +211,26 @@ it('shows the description and the place of the photo, and the folder and the str
         ->assertSeeHtml('href="'.e(route('photos.stripes.show', $striscia->id)).'"');
 });
 
+it('goes from a fotogramma opened from a striscia to the one before and after among its fotogrammi in their order, and back to the striscia', function (): void {
+    $striscia = DbfAll::factory()->create(['source' => 'foto', 'datnum' => '000777', 'anum' => '']);
+    $altraStriscia = DbfAll::factory()->create(['source' => 'foto', 'datnum' => '000777', 'anum' => '']);
+    $prima = Photo::factory()->create(['dbf_id' => $striscia->id, 'file_name' => '000777-1.jpg', 'taken_at' => '1990-01-01 10:00:00']);
+    $photo = Photo::factory()->create(['dbf_id' => $striscia->id, 'file_name' => '000777-2.jpg', 'taken_at' => '1980-01-01 10:00:00']);
+    $dopo = Photo::factory()->create(['dbf_id' => $striscia->id, 'file_name' => '000777-3.jpg', 'taken_at' => '1985-01-01 10:00:00']);
+    $fuori = Photo::factory()->create(['dbf_id' => $altraStriscia->id, 'file_name' => '000777-0.jpg']);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    from(route('photos.stripes.show', $striscia->id))
+        ->get(route('photos.show', ['id' => $photo->id, 'striscia' => $striscia->id]))
+        ->assertSuccessful()
+        ->assertSeeHtmlInOrder(['foto-visore-indietro', 'href="'.e(route('photos.stripes.show', $striscia->id)).'#foto-'.$photo->id.'"', 'title="Striscia 000777 (Esc)"'])
+        ->assertSeeHtml('href="'.e(route('photos.show', ['id' => $prima->id, 'striscia' => $striscia->id])).'"')
+        ->assertSeeHtml('href="'.e(route('photos.show', ['id' => $dopo->id, 'striscia' => $striscia->id])).'"')
+        ->assertSee('2 di 3')
+        ->assertDontSeeHtml(e(route('photos.show', ['id' => $fuori->id, 'striscia' => $striscia->id])));
+});
+
 it('does not go to the photos before and after when the photo is not one of the person it is opened from', function (): void {
     $persona = Persona::factory()->create();
     $photo = Photo::factory()->create();

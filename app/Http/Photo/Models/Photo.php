@@ -122,6 +122,17 @@ final class Photo extends Model
         return $this->belongsTo(DbfAll::class, 'dbf_id', 'id');
     }
 
+    /**
+     * The number of the striscia of the fotogramma, from the name of its file with the rule of the import that linked
+     * the photos to the strisce: the first 5 characters when the name has a dash (00004-3.jpg), otherwise the first 6.
+     */
+    public function numeroStriscia(): string
+    {
+        $nome = (string) $this->file_name;
+
+        return mb_substr($nome, 0, str_contains($nome, '-') ? 5 : 6);
+    }
+
     protected static function newFactory(): PhotoFactory
     {
         return PhotoFactory::new();
