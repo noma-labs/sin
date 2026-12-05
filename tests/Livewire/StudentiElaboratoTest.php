@@ -78,6 +78,7 @@ it('manages the studenti in a window of the elaborato page', function (): void {
 });
 
 it('shows the studenti of the list with their face, or their initials without one', function (): void {
+    login();
     $conFoto = Studente::factory()->minorenne()->maschio()->conAvatar('persone/aldo.jpg')->create(['nome' => 'Aldo', 'cognome' => 'Fotografato']);
     $senzaFoto = Studente::factory()->minorenne()->femmina()->create(['nome' => 'Bice', 'cognome' => 'Senzafoto']);
     $elaborato = Elaborato::factory()->create();

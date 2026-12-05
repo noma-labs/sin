@@ -304,8 +304,8 @@ Route::prefix('scuola')->middleware('auth')->group(function () {
     Route::post('elaborati/{id}/cover', [CoverImageController::class, 'store'])->name('scuola.elaborati.cover.store');
     Route::get('elaborati/{id}/cover-show', [CoverImageController::class, 'show'])->name('scuola.elaborati.cover.show');
 
-    Route::get('students/{id}/works', [StudentWorksController::class, 'show'])->name('scuola.student.works.show');
-    Route::get('students/{id}/classes', [StudentClassesController::class, 'show'])->name('scuola.student.classes.show');
+    Route::get('students/{id}/works', [StudentWorksController::class, 'show'])->whereNumber('id')->name('scuola.student.works.show');
+    Route::get('students/{id}/classes', [StudentClassesController::class, 'show'])->whereNumber('id')->name('scuola.student.classes.show');
 });
 
 Route::prefix('biblioteca')->middleware('auth')->group(function () {
