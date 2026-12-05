@@ -1,13 +1,49 @@
 // The bulk update of the issues of the photos by striscia (photos.issues.bulk.*): the striscia, its problem and the
 // navigation in a panel kept on the side while scrolling its photos
+// with a large text, readable also by the elders who check the strisce
 .foto-problemi {
   .foto-problemi-pannello {
+    font-size: 1.2rem;
+    line-height: 1.5;
+
+    .btn {
+      font-size: 1.1rem;
+      font-weight: $font-weight-semibold;
+    }
+
+    .badge {
+      font-size: 1rem;
+    }
+
+    .form-check-input {
+      width: 1.3em;
+      height: 1.3em;
+    }
+
     @include media-breakpoint-up(lg) {
       position: sticky;
       top: 4.5rem;
       max-height: calc(100vh - 5.5rem);
       overflow-y: auto;
     }
+  }
+
+  .foto-problemi-pagina {
+    font-weight: $font-weight-semibold;
+  }
+
+  .foto-problemi-tipo .badge {
+    font-size: 1.2rem;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .foto-problemi-striscia {
+    font-size: 1.35rem;
+  }
+
+  .foto-problemi-descrizione {
+    color: var(--bs-emphasis-color);
   }
 
   .foto-problemi-descrizione mark {
@@ -34,6 +70,7 @@
   }
 
   .foto-problemi-foto {
+    font-size: 1.1rem;
     cursor: pointer;
     overflow: hidden;
     transition: box-shadow 0.15s ease-in-out;
@@ -47,8 +84,8 @@
       position: absolute;
       top: 0.5rem;
       left: 0.5rem;
-      width: 1.35rem;
-      height: 1.35rem;
+      width: 1.75rem;
+      height: 1.75rem;
       margin: 0;
       box-shadow: 0 0 0 2px rgba($white, 0.85);
     }

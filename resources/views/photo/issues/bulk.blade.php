@@ -66,49 +66,49 @@
         @method("PUT")
 
         {{-- The striscia and its problem, with the navigation, kept on the side while scrolling the photos --}}
-        <aside class="col-lg-4 col-xxl-3">
+        <aside class="col-lg-5 col-xl-4">
           <div class="foto-problemi-pannello card border-danger">
             <div
-              class="card-header bg-danger-subtle d-flex justify-content-between align-items-center gap-2 py-2"
+              class="card-header bg-danger-subtle d-flex justify-content-between align-items-center gap-2 py-3"
             >
               @if ($datnumGroups->onFirstPage())
-                <button type="button" class="btn btn-sm btn-secondary" disabled>
+                <button type="button" class="btn btn-secondary" disabled>
                   ← Indietro
                 </button>
               @else
                 <a
                   href="{{ $datnumGroups->previousPageUrl() }}"
-                  class="btn btn-sm btn-outline-primary"
+                  class="btn btn-outline-primary"
                 >
                   ← Indietro
                 </a>
               @endif
 
-              <small class="text-nowrap">
+              <span class="foto-problemi-pagina text-nowrap">
                 striscia {{ $datnumGroups->currentPage() }} di {{ $datnumGroups->lastPage() }}
-              </small>
+              </span>
 
               @if ($datnumGroups->hasMorePages())
                 <a
                   href="{{ $datnumGroups->nextPageUrl() }}"
-                  class="btn btn-sm btn-primary"
+                  class="btn btn-primary"
                 >
                   Avanti →
                 </a>
               @else
-                <button type="button" class="btn btn-sm btn-secondary" disabled>
+                <button type="button" class="btn btn-secondary" disabled>
                   Avanti →
                 </button>
               @endif
             </div>
 
-            <div class="card-body py-2">
+            <div class="card-body py-3">
               <div class="foto-problemi-tipo mb-2">
                 <span class="badge text-bg-danger">
                   {{ $issueLabels[$currentGroup->issue_type] ?? $currentGroup->issue_type }}
                 </span>
                 @isset($issueExplanations[$currentGroup->issue_type])
-                  <p class="small mb-0 mt-1">
+                  <p class="mb-0 mt-2">
                     {{ $issueExplanations[$currentGroup->issue_type] }}
                   </p>
                 @endisset
@@ -124,12 +124,12 @@
               </a>
 
               @if ($descriptionHtml !== "")
-                <p class="foto-problemi-descrizione small mb-2 mt-1">
+                <p class="foto-problemi-descrizione mb-2 mt-1">
                   {!! $descriptionHtml !!}
                 </p>
               @endif
 
-              <dl class="foto-problemi-campi small mb-0">
+              <dl class="foto-problemi-campi mb-0">
                 @if ($currentGroup->localita)
                   <dt>Località</dt>
                   <dd>{{ $currentGroup->localita }}</dd>
@@ -152,7 +152,7 @@
             </div>
 
             {{-- Bulk controls --}}
-            <div class="card-body border-top bg-body-tertiary py-2">
+            <div class="card-body border-top bg-body-tertiary py-3">
               <div
                 class="d-flex justify-content-between align-items-center mb-2"
               >
@@ -167,17 +167,17 @@
                     Seleziona tutte
                   </label>
                 </div>
-                <small>
+                <span>
                   Selezionate
                   <span id="selected-count" class="badge text-bg-primary ms-1"
                     >0</span
                   >
                   / {{ $issues->count() }}
-                </small>
+                </span>
               </div>
 
               <div class="d-flex align-items-center gap-2">
-                <span class="small text-nowrap">Data foto:</span>
+                <span class="text-nowrap">Data foto:</span>
                 <span id="taken_at_bulk_display" class="fw-semibold">
                   {{ old("taken_at", $suggestedDate) !== "" ? old("taken_at", $suggestedDate) : "N/A" }}
                 </span>
@@ -195,7 +195,7 @@
                 />
                 <button
                   type="button"
-                  class="btn btn-sm btn-outline-primary ms-auto"
+                  class="btn btn-outline-primary ms-auto"
                   data-bs-toggle="modal"
                   data-bs-target="#{{ $editDateModalId }}"
                   onclick="
@@ -218,8 +218,8 @@
         </aside>
 
         {{-- Photo grid with checkboxes --}}
-        <div class="col-lg-8 col-xxl-9">
-          <div class="row row-cols-2 row-cols-md-3 row-cols-xxl-4 g-2">
+        <div class="col-lg-7 col-xl-8">
+          <div class="row row-cols-1 row-cols-sm-2 row-cols-xxl-3 g-3">
             @foreach ($issues as $issue)
               @php
                   $takenAt = $formatDate($issue->taken_at);
@@ -254,14 +254,14 @@
                     />
                   </div>
 
-                  <div class="card-body p-2 small">
+                  <div class="card-body p-2">
                     <div
                       class="text-truncate text-muted"
                       title="{{ $issue->file_name }}"
                     >
                       {{ $issue->file_name }}
                     </div>
-                    <div class="fw-semibold text-danger">
+                    <div class="fs-5 fw-semibold text-danger">
                       📅 {{ $takenAt ?? "N/A" }}
                     </div>
 
