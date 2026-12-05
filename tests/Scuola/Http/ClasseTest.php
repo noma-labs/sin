@@ -98,7 +98,7 @@ it('shows only nome and cognome of an alunno when the nominativo repeats them', 
 ]);
 
 it('lists the persone to assign as alunni and searches the coordinatori to add', function (): void {
-    $anno = Anno::createAnno(2042);
+    $anno = Anno::createAnno(2242);
     $classe = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_MEDIA)->firstOrFail());
 
     login();
