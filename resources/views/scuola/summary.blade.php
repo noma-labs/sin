@@ -5,10 +5,10 @@
 @section("content")
   <div class="scuola-anni">
     <header
-      class="d-flex flex-wrap justify-content-between align-items-start gap-3 mt-3 mb-4"
+      class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3 mb-4"
     >
       <h1 class="h3 mb-0">Anni scolastici</h1>
-      @include("scuola.templates.aggiungiAnnoScolastico")
+      @include("scuola.templates.aggiungiAnnoScolastico", ["buttonTitle" => "Aggiungi anno", "buttonStyle" => "btn-primary"])
     </header>
 
     @if ($annoCorrente)

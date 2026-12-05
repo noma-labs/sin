@@ -1,7 +1,8 @@
 <x-modal
-  modal-title="Aggiungi Alunno"
+  modal-title="Aggiungi alunni"
   :button-title="$buttonTitle ?? 'Aggiungi Alunno'"
   :button-style="$buttonStyle ?? 'btn-primary my-2'"
+  size="lg"
 >
   <x-slot:body>
     <form
@@ -12,44 +13,28 @@
     >
       @csrf
       <div class="mb-3">
-        <label for="example-text-input" class="form-label"> Alunno </label>
-        @if ($alunniPossibili->isNotEmpty())
-          <select
-            name="alunno_id[]"
-            id="alunno_id"
-            class="form-select"
-            multiple
-            size="{{ min($alunniPossibili->count(), 20) }}"
-          >
-            @foreach ($alunniPossibili as $alunno)
-              <option value="{{ $alunno->id }}">
-                {{ "(" . Carbon::createFromFormat("Y-m-d", $alunno->data_nascita)->year . ") " . \App\View\Components\PersonaNome::testo($alunno) . " - " . $alunno->famigliaEnrico }}
-              </option>
-            @endforeach
-          </select>
-        @else
-          <p class="text-danger">Nessun alunno</p>
-        @endif
+        <livewire:alunni-da-assegnare :classe-id="$classe->id" lazy />
       </div>
       <div class="row">
-        <label for="example-text-input" class="col-4 form-label">
-          Data Inizio
-        </label>
-        <div class="col-8">
+        <div class="col-sm-6">
+          <label for="alunniDataInizio{{ $classe->id }}" class="form-label">
+            Data inizio
+          </label>
           <input
             type="date"
             name="data_inizio"
+            id="alunniDataInizio{{ $classe->id }}"
             value="{{ old("data_inizio") }}"
             class="form-control"
           />
-          <small id="emailHelp" class="form-text text-muted">
-            Lasciare vuoto se coincide con la data di inizio anno scolastico.
-          </small>
+          <div class="form-text">
+            Vuota se coincide con l'inizio dell'anno scolastico.
+          </div>
         </div>
       </div>
     </form>
   </x-slot:body>
   <x-slot:footer>
-    <button class="btn btn-danger" form="formComponente">Salva</button>
+    <button class="btn btn-primary" form="formComponente">Aggiungi</button>
   </x-slot:footer>
 </x-modal>

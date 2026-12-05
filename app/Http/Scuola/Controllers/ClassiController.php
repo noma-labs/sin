@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 final class ClassiController
 {
     /**
-     * The classe with its alunni and coordinatori, and the persone that can be added to it.
+     * The classe with its alunni and coordinatori.
      */
     public function show(int $id): View
     {
@@ -28,8 +28,6 @@ final class ClassiController
             'anno' => $classe->anno,
             'ciclo' => ClasseTipo::CICLI[$classe->tipo->ciclo] ?? $classe->tipo->ciclo,
             'alunniARoma' => GruppoFamiliare::personeNelCentroDiSpirito($classe->alunni->pluck('id')),
-            'alunniPossibili' => $classe->alunniPossibili(),
-            'coordPossibili' => $classe->coordinatoriPossibili(),
         ]);
     }
 

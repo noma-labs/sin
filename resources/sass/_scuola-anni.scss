@@ -93,3 +93,63 @@
     }
   }
 }
+
+// The persone still to assign to a classe, in the modal Aggiungi alunni: a long list to scroll, grouped by year of birth
+.alunni-da-assegnare {
+  [x-cloak] {
+    display: none;
+  }
+
+  .min-w-0 {
+    min-width: 0;
+  }
+
+  .alunni-da-assegnare-elenco {
+    max-height: 55vh;
+    overflow-y: auto;
+  }
+
+  .alunni-da-assegnare-anno {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: var(--bs-tertiary-bg);
+    border-bottom: var(--bs-border-width) solid
+      var(--bs-border-color-translucent);
+  }
+
+  // The persone of a year in columns, so a long year needs little scrolling
+  .alunni-da-assegnare-persone {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.15rem 0.5rem;
+    padding: 0.4rem 0.5rem 0.6rem;
+  }
+
+  .alunni-da-assegnare-persona {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.4rem;
+    border-radius: var(--bs-border-radius);
+    font-size: 0.9rem;
+    line-height: 1.2;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--bs-tertiary-bg);
+    }
+
+    &:has(input:checked) {
+      background: var(--bs-primary-bg-subtle);
+    }
+  }
+
+  .alunni-da-assegnare-elenco section {
+    scroll-margin-top: 0;
+  }
+}
