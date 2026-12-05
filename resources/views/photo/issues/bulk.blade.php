@@ -13,7 +13,6 @@
         ? \Illuminate\Support\Carbon::parse($currentGroup->strip_date)->format("Y-m-d")
         : "";
     $editDateModalId = "edit-bulk-taken-at-modal";
-    $photoPreviewModalId = "photo-preview-modal";
 @endphp
 
 @section("title", "Aggiornamento Foto Per Striscia")
@@ -212,31 +211,17 @@
                       {{ $issue->file_name }}
                     </div>
 
-                    <img
-                      src="{{ route("photos.preview", [$issue->photo_id]) }}"
-                      alt="{{ $issue->file_name }}"
-                      class="w-100 rounded mb-2"
-                      style="height: 220px; object-fit: cover; cursor: zoom-in"
-                      loading="lazy"
-                      data-bs-toggle="modal"
-                      data-bs-target="#{{ $photoPreviewModalId }}"
-                      onclick="event.preventDefault()"
-                    />
-
-                    <p class="mb-0 text-truncate" style="font-size: 0.8rem">
-                      <a
-                        href="{{ route("photos.show", $issue->photo_id) }}"
-                        class="text-decoration-none"
-                        onclick="
-                          event.preventDefault();
-                          event.stopPropagation();
-                        "
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {{ $issue->file_name }}
-                      </a>
-                    </p>
+                    <a
+                      href="{{ route("photos.show", ["id" => $issue->photo_id, "striscia" => $issue->dbf_id]) }}"
+                    >
+                      <img
+                        src="{{ route("photos.preview", [$issue->photo_id]) }}"
+                        alt="{{ $issue->file_name }}"
+                        class="w-100 rounded mb-2"
+                        style="height: 220px; object-fit: cover"
+                        loading="lazy"
+                      />
+                    </a>
 
                     <div
                       class="d-flex gap-2 flex-wrap mt-1"
@@ -288,22 +273,6 @@
           @endif
         </div>
       </form>
-
-      <x-modal
-        modal-title="Anteprima Foto"
-        :modal-id="$photoPreviewModalId"
-        fullscreen="true"
-      >
-        <x-slot:body>
-          <img
-            id="photo-preview-modal-img"
-            src=""
-            alt=""
-            class="d-block mx-auto mw-100 mh-100"
-            style="object-fit: contain"
-          />
-        </x-slot:body>
-      </x-modal>
 
       <x-modal modal-title="Modifica Data Foto" :modal-id="$editDateModalId">
         <x-slot:body>
@@ -445,24 +414,40 @@
     displayTakenAt.textContent = selectedDate !== "" ? selectedDate : "N/A";
   }
 
-  function showPhotoPreview(event) {
-    const modalImage = document.getElementById("photo-preview-modal-img");
-    const thumbnail = event.relatedTarget;
-    if (!modalImage || !thumbnail) {
+  /**
+   * The photos selected in the striscia are kept in the session of the browser, so that they are still selected when
+   * coming back from the photo opened in the viewer.
+   */
+  const selectedIssuesKey = "photos-issues-bulk-selected";
+
+  function saveSelectedIssues() {
+    const selectedIds = Array.from(
+      document.querySelectorAll(".photo-checkbox:checked"),
+    ).map((cb) => cb.value);
+    sessionStorage.setItem(selectedIssuesKey, JSON.stringify(selectedIds));
+  }
+
+  function restoreSelectedIssues() {
+    const checkboxes = document.querySelectorAll(".photo-checkbox");
+    if (Array.from(checkboxes).some((cb) => cb.checked)) {
       return;
     }
 
-    modalImage.src = thumbnail.src;
-    modalImage.alt = thumbnail.alt;
-    event.target.querySelector(".modal-title").textContent = thumbnail.alt;
+    const selectedIds = JSON.parse(
+      sessionStorage.getItem(selectedIssuesKey) ?? "[]",
+    );
+    checkboxes.forEach((cb) => (cb.checked = selectedIds.includes(cb.value)));
   }
 
-  // Restore count on page load (after validation error redirect)
+  // Restore the selection and the count on page load (after validation error redirect or the photo viewer)
   document.addEventListener("DOMContentLoaded", () => {
+    restoreSelectedIssues();
     updateCounts();
     syncTakenAtModalInput();
-    document
-      .getElementById("photo-preview-modal")
-      ?.addEventListener("show.bs.modal", showPhotoPreview);
+    document.addEventListener("change", (event) => {
+      if (event.target.matches(".photo-checkbox, #selectAll")) {
+        saveSelectedIssues();
+      }
+    });
   });
 </script>
