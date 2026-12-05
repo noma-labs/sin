@@ -475,6 +475,7 @@ Route::prefix('photos')->middleware('auth')->group(function () {
         ->middleware('can:photo.view')
         ->name('photos.folders.show');
     Route::get('/stripes', [StripesController::class, 'index'])->middleware('can:photo.view')->name('photos.stripes.index');
+    Route::get('/stripes/suggerimenti', [StripesController::class, 'suggerimenti'])->middleware('can:photo.view')->name('photos.stripes.suggerimenti');
     Route::get('/stripes/{stripe}', [StripesController::class, 'show'])->middleware('can:photo.view')->name('photos.stripes.show');
     Route::get('/albums', [AlbumController::class, 'index'])->middleware('can:photo.view')->name('photos.albums.index');
     Route::get('/albums/create', [AlbumController::class, 'create'])->middleware('can:photo.store')->name('photos.albums.create');

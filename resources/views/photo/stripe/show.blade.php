@@ -1,139 +1,133 @@
 @extends("photo.main")
 
-@section("title", "Striscia " . $stripe->datnum)
+@section("title", $striscia->titoloStriscia())
 
 @section("content")
-  <div class="my-3">
-    <div class="card mb-3">
-      <div class="card-header">Dettagli striscia</div>
-      <ul class="list-group list-group-flush">
-        <li class="list-group-item d-flex justify-content-between">
-          <span class="text-muted">Striscia</span>
-          <span class="fw-semibold">
-            {{ $stripe->datnum }}
-            @if (! empty($stripe->anum) && $stripe->anum !== $stripe->datnum)
-              - {{ $stripe->anum }}
-            @endif
-          </span>
-        </li>
-        <li
-          class="list-group-item d-flex justify-content-between align-items-center"
-        >
-          <span class="text-muted">NFO</span>
-          <span class="fw-semibold">
-            {{ ! is_null($stripe->nfo) ? $stripe->nfo : "N/A" }}
-            @if (! is_null($stripe->nfo))
-              @if ($stripe->nfo > $photoCount)
-                <span class="badge text-bg-warning ms-2">
-                  {{ $stripe->nfo - $photoCount }} foto mancanti
-                </span>
-              @elseif ($photoCount > $stripe->nfo)
-                <span class="badge text-bg-danger ms-2">
-                  {{ $photoCount - $stripe->nfo }} foto in più
-                </span>
-              @endif
-            @endif
-          </span>
-        </li>
-        <li class="list-group-item d-flex justify-content-between">
-          <span class="text-muted">Data</span>
-          <span class="fw-semibold">
-            {{ ! empty($stripe->data) ? $stripe->data : "N/A" }}
-          </span>
-        </li>
-
-        <li class="list-group-item">
-          <div class="d-flex justify-content-between flex-wrap">
-            <span>
-              <span class="text-muted"> SC (scannerizzazione) </span>
-              <span class="fw-semibold ms-1">
-                {{ ! empty($stripe->sc) ? $stripe->sc : "N/A" }}
-              </span>
-            </span>
-            <span>
-              <span class="text-muted">FI (file partenza)</span>
-              <span class="fw-semibold ms-1">
-                {{ ! empty($stripe->fi) ? $stripe->fi : "N/A" }}
-              </span>
-            </span>
-            <span>
-              <span class="text-muted"> TP (tipo di pellicola) </span>
-              <span class="fw-semibold ms-1">
-                {{ ! empty($stripe->tp) ? $stripe->tp : "N/A" }}
-              </span>
-            </span>
-          </div>
-        </li>
-
-        <li class="list-group-item d-flex justify-content-between">
-          <span class="text-muted">Località</span>
-          <span class="fw-semibold">
-            {{ ! empty($stripe->localita) ? $stripe->localita : "N/A" }}
-          </span>
-        </li>
-        <li class="list-group-item d-flex justify-content-between">
-          <span class="text-muted">Argomento</span>
-          <span class="fw-semibold">
-            {{ ! empty($stripe->argomento) ? $stripe->argomento : "N/A" }}
-          </span>
-        </li>
-        <li class="list-group-item d-flex justify-content-between">
-          <span class="text-muted">Descrizione</span>
-          <span class="fw-semibold">
-            {{ ! empty($stripe->descrizione) ? $stripe->descrizione : "N/A" }}
-          </span>
-        </li>
-
-        <li
-          class="list-group-item d-flex justify-content-between align-items-center"
-        >
-          <span class="text-muted">Sorgente</span>
-          <span class="badge text-bg-secondary"> {{ $stripe->source }} </span>
-        </li>
-      </ul>
-    </div>
-
-    @if ($photoCount)
-      <div class="d-flex flex-wrap gap-3">
-        @foreach ($stripe->photos as $photo)
-          <div class="card" style="width: 18rem">
+  {{-- A striscia: its description and its fotogrammi in their order, each with its year when it is not the year of the striscia; the strisce before and after it on the side of the title --}}
+  <div class="foto-timeline foto-strisce foto-strisce-dettaglio">
+    <div class="foto-timeline-corpo">
+      <header class="foto-timeline-intestazione">
+        <div class="foto-timeline-chi">
+          <a
+            class="small text-decoration-none"
+            href="{{ route("photos.stripes.index") }}"
+          >
+            ← Strisce
+          </a>
+          <h1 class="foto-timeline-nome">{{ $striscia->titoloStriscia() }}</h1>
+          <p class="foto-timeline-totale">
+            {{ implode(" · ", array_filter([$striscia->dataLeggibile(), $formato, $striscia->photos->count() . ($striscia->photos->count() === 1 ? " fotogramma" : " fotogrammi")])) }}
+            @include("photo.stripe.partials._controllo-fotogrammi", ["striscia" => $striscia, "collegati" => $striscia->photos->count()])
+          </p>
+        </div>
+        <nav class="foto-strisce-vicine ms-auto" aria-label="Strisce vicine">
+          @if ($precedente)
             <a
-              href="{{ route("photos.show", $photo->id) }}"
-              class="text-decoration-none text-reset"
+              class="btn btn-outline-secondary btn-sm"
+              href="{{ route("photos.stripes.show", $precedente->id) }}"
+              rel="prev"
+              title="Striscia precedente"
             >
-              <div class="position-relative">
-                <img
-                  src="{{ route("photos.preview", $photo->id) }}"
-                  class="card-img-top rounded-top"
-                  alt="{{ $photo->description }}"
-                  style="height: 200px; object-fit: cover"
-                />
-              </div>
+              ‹ {{ $precedente->numeroStriscia() }}
             </a>
-            <div class="card-body py-2 px-2">
-              <div class="small fw-semibold text-truncate">
-                {{ $photo->file_name }}
-              </div>
-              <div class="small text-muted">
-                {{ $photo->taken_at ? $photo->taken_at->format("Y-m-d") : "N/A" }}
-              </div>
-            </div>
-            @if ($photo->persone->isNotEmpty())
-              <div class="card-body p-0 border-top">
-                <div class="p-2 small">
-                  @foreach ($photo->persone as $person)
-                    <span> {{ $person->pivot->persona_nome }}, </span>
-                  @endforeach
-                </div>
-              </div>
+          @endif
+
+          @if ($successiva)
+            <a
+              class="btn btn-outline-secondary btn-sm"
+              href="{{ route("photos.stripes.show", $successiva->id) }}"
+              rel="next"
+              title="Striscia successiva"
+            >
+              {{ $successiva->numeroStriscia() }} ›
+            </a>
+          @endif
+        </nav>
+      </header>
+
+      <section class="foto-striscia-dettaglio">
+        <h2 class="foto-striscia-argomento">
+          {{ $striscia->argomento ?: "Senza argomento" }}
+        </h2>
+        @if ($striscia->localita)
+          <p class="foto-striscia-luogo">{{ $striscia->localita }}</p>
+        @endif
+
+        @if ($striscia->descrizione)
+          <p class="foto-album-descrizione foto-striscia-descrizione-intera">
+            {{ $striscia->descrizione }}
+          </p>
+        @endif
+
+        <details class="foto-striscia-archivio">
+          <summary>Dati d'archivio</summary>
+          <dl>
+            <dt>Fotogrammi nel catalogo (NFO)</dt>
+            <dd>{{ $striscia->nfo ?? "—" }}</dd>
+            <dt>Fotogrammi collegati</dt>
+            <dd>{{ $striscia->photos->count() }}</dd>
+            <dt>Scansione (SC)</dt>
+            <dd>{{ $striscia->sc ?: "—" }}</dd>
+            <dt>File di partenza (FI)</dt>
+            <dd>{{ $striscia->fi ?: "—" }}</dd>
+            <dt>Tipo di pellicola (TP)</dt>
+            <dd>{{ $striscia->tp ?: "—" }}</dd>
+            <dt>CD/DVD</dt>
+            <dd>{{ $striscia->cddvd ?: "—" }}</dd>
+            <dt>Disco interno / esterno</dt>
+            <dd>
+              {{ $striscia->hdint ?: "—" }} / {{ $striscia->hdext ?: "—" }}
+            </dd>
+          </dl>
+        </details>
+
+        {{-- the fotogrammi divided by their striscia when the row catalogues more strisce (00004–00009) --}}
+        @php($piuStrisce = $striscia->numeroStriscia() !== $striscia->datnum)
+        @if ($striscia->photos->isNotEmpty())
+          {{-- only a row of more strisce is divided: a single striscia is one grid, whatever the names of its files --}}
+          @php($gruppiDiFotogrammi = $piuStrisce ? $striscia->photos->groupBy(fn ($fotogramma) => $fotogramma->numeroStriscia()) : collect([$striscia->datnum => $striscia->photos]))
+          @foreach ($gruppiDiFotogrammi as $numero => $fotogrammi)
+            @if ($piuStrisce)
+              <h3 class="foto-striscia-numero-fotogrammi">
+                Striscia {{ $numero }}
+                <span>
+                  &middot; {{ $fotogrammi->count() . ($fotogrammi->count() === 1 ? " fotogramma" : " fotogrammi") }}
+                </span>
+              </h3>
             @endif
-          </div>
-        @endforeach
-      </div>
-    @else
-      <div class="alert alert-info m-0">
-        Nessuna foto collegata a questa striscia.
-      </div>
-    @endif
+
+            <div class="foto-timeline-righe">
+              @foreach ($fotogrammi as $fotogramma)
+                @php($rapporto = $fotogramma->image_width && $fotogramma->image_height ? round($fotogramma->image_width / $fotogramma->image_height, 3) : 1.5)
+                @php($annoDiverso = $striscia->annoDiversoDi($fotogramma))
+                <a
+                  class="foto-timeline-foto"
+                  id="foto-{{ $fotogramma->id }}"
+                  href="{{ route("photos.show", ["id" => $fotogramma->id, "striscia" => $striscia->id]) }}"
+                  style="--rapporto: {{ $rapporto }}"
+                  title="{{ $fotogramma->description ?: $fotogramma->file_name }}"
+                >
+                  <img
+                    src="{{ route("photos.preview", $fotogramma->id) }}"
+                    alt="{{ $fotogramma->description }}"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  @if ($annoDiverso)
+                    <span
+                      class="foto-pellicola-anno"
+                      title="Fotogramma del {{ $annoDiverso }}"
+                      >{{ $annoDiverso }}</span
+                    >
+                  @endif
+                </a>
+              @endforeach
+            </div>
+          @endforeach
+        @else
+          <p class="text-muted">Nessun fotogramma collegato a questa striscia.</p>
+        @endif
+      </section>
+    </div>
   </div>
 @endsection

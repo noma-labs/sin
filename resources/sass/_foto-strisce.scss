@@ -1,0 +1,346 @@
+// The strisce of the analog photos (photos.stripes.*): each striscia as a card with its description and its film of
+// fotogrammi, the year on a fotogramma of another year, in a diary grouped by year with the groups on the side
+.foto-strisce {
+  --pellicola-altezza: 6rem;
+
+  @include media-breakpoint-down(md) {
+    --pellicola-altezza: 4.75rem;
+  }
+
+  // the detail of a striscia has no groups on the side
+  &.foto-strisce-dettaglio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .foto-strisce-filtri {
+    display: block;
+    margin: -0.75rem 0 1.5rem;
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .form-select {
+      width: auto;
+    }
+
+    .foto-filtri {
+      margin: 0.75rem 0 0;
+    }
+  }
+
+  .foto-strisce-cerca {
+    flex: 1 1 18rem;
+    max-width: 28rem;
+  }
+
+  // the fields of the argomento and of the località, narrower than the search, with their list of options under them
+  .foto-strisce-scelta {
+    position: relative;
+    flex: 0 1 12rem;
+  }
+
+  .foto-strisce-scelta-elenco {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    z-index: $zindex-dropdown;
+    width: max-content;
+    min-width: 100%;
+    max-width: min(24rem, calc(100vw - 2rem));
+    max-height: 20rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0.25rem 0;
+    list-style: none;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background: var(--bs-body-bg);
+    box-shadow: var(--bs-box-shadow);
+    font-size: 0.875rem;
+
+    [role="option"] {
+      display: flex;
+      justify-content: space-between;
+      gap: 1.5rem;
+      padding: 0.35rem 0.75rem;
+      cursor: pointer;
+
+      &:hover,
+      &[aria-selected="true"] {
+        background: var(--bs-tertiary-bg);
+      }
+
+      &[aria-selected="true"] {
+        box-shadow: inset 3px 0 0 $nomadelfia-azzurro;
+      }
+    }
+  }
+
+  .foto-strisce-scelta-conteggio {
+    color: var(--bs-secondary-color);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .foto-strisce-scelta-vuota {
+    padding: 0.35rem 0.75rem;
+    color: var(--bs-secondary-color);
+  }
+
+  .foto-strisce-gruppo {
+    margin-bottom: 1.25rem;
+    scroll-margin-top: var(--sopra);
+  }
+
+  .foto-strisce-gruppo-titolo {
+    position: sticky;
+    top: var(--sopra);
+    z-index: 2;
+    margin: 0 0 0.5rem;
+    padding: 0.3rem 0;
+    background: var(--bs-body-bg);
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+
+  // a striscia on one row: its text on the left, as wide in all the strisce, and its film on the right
+  .foto-striscia {
+    display: grid;
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    gap: 0.4rem 1.25rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: var(--bs-border-radius-lg);
+    background: var(--bs-body-bg);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+
+  @include media-breakpoint-down(lg) {
+    .foto-striscia {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .foto-striscia-testo {
+    min-width: 0;
+  }
+
+  .foto-striscia-testa {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.6rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .foto-striscia-numero {
+    color: $nomadelfia-azzurro;
+    font-family: var(--bs-font-monospace);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .foto-striscia-riassunto {
+    color: var(--bs-secondary-color);
+    font-size: 0.875rem;
+  }
+
+  // the film: the frames on a dark band with the holes of the film above and below, as wide as its frames
+  .foto-pellicola {
+    --buchi: 0.55rem;
+
+    display: inline-flex;
+    justify-self: start; // in the row of the striscia, as wide as its frames and not as the column
+    max-width: 100%;
+    gap: 3px;
+    align-items: center;
+    overflow: hidden;
+    padding: calc(var(--buchi) + 0.3rem) 0.4rem;
+    border-radius: var(--bs-border-radius-sm);
+    background-color: #1d1d1b;
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 0.4rem,
+        rgba(255, 255, 255, 0.55) 0.4rem 0.75rem,
+        transparent 0.75rem 1.15rem
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 0.4rem,
+        rgba(255, 255, 255, 0.55) 0.4rem 0.75rem,
+        transparent 0.75rem 1.15rem
+      );
+    background-size:
+      100% calc(var(--buchi) * 0.6),
+      100% calc(var(--buchi) * 0.6);
+    background-position:
+      0 calc(var(--buchi) * 0.3),
+      0 calc(100% - var(--buchi) * 0.3);
+    background-repeat: no-repeat;
+    text-decoration: none;
+
+    &:hover .foto-pellicola-fotogramma img,
+    &:focus-visible .foto-pellicola-fotogramma img {
+      opacity: 0.85;
+    }
+  }
+
+  .foto-pellicola-fotogramma {
+    position: relative;
+    flex: 0 0 auto;
+    height: var(--pellicola-altezza);
+
+    img {
+      display: block;
+      height: 100%;
+      width: auto;
+      max-width: calc(var(--pellicola-altezza) * 1.6);
+      object-fit: cover;
+      border-radius: 2px;
+    }
+  }
+
+  .foto-pellicola-altri {
+    display: flex;
+    align-items: center;
+    height: var(--pellicola-altezza);
+    padding: 0 0.75rem;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  // a striscia without photos: a line, not an empty film
+  .foto-pellicola-vuota {
+    margin: 0;
+    color: var(--bs-secondary-color);
+    font-size: 0.875rem;
+    font-style: italic;
+  }
+
+  // the year of a fotogramma of another year than its striscia, on its corner
+  .foto-pellicola-anno {
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    padding: 0.05rem 0.3rem;
+    border-radius: 0.25rem;
+    background: rgba($warning, 0.92);
+    color: #000;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .foto-striscia-titolo {
+    margin-right: 0.5rem;
+    color: var(--bs-body-color);
+    text-decoration: none;
+
+    &:hover strong {
+      color: $nomadelfia-azzurro;
+      text-decoration: underline;
+    }
+  }
+
+  .foto-striscia-data {
+    margin-right: 0.35rem;
+    color: var(--bs-secondary-color);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .foto-striscia-luogo {
+    margin-right: 0.5rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.9rem;
+
+    &::before {
+      content: "⌖ ";
+    }
+  }
+
+  // two lines of the description at most: the whole one is in the detail of the striscia
+  .foto-striscia-descrizione {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0.15rem 0 0;
+    color: var(--bs-secondary-color);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  // the detail of a striscia
+  .foto-strisce-vicine {
+    display: flex;
+    gap: 0.5rem;
+    align-self: flex-start;
+  }
+
+  .foto-striscia-argomento {
+    margin: 0 0 0.2rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  // the number of each striscia of a row of more strisce, above its fotogrammi
+  .foto-striscia-numero-fotogrammi {
+    margin: 1.25rem 0 0.5rem;
+    font-family: var(--bs-font-monospace);
+    font-size: 0.95rem;
+    font-weight: 600;
+
+    span {
+      color: var(--bs-secondary-color);
+      font-family: var(--bs-body-font-family);
+      font-weight: 400;
+    }
+  }
+
+  .foto-striscia-descrizione-intera {
+    margin: 0.75rem 0 1rem;
+  }
+
+  .foto-striscia-archivio {
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+
+    summary {
+      color: var(--bs-secondary-color);
+      cursor: pointer;
+    }
+
+    dl {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 0.2rem 1rem;
+      margin: 0.5rem 0 0;
+      padding: 0.75rem 1rem;
+      border-radius: var(--bs-border-radius);
+      background: var(--bs-tertiary-bg);
+    }
+
+    dt {
+      color: var(--bs-secondary-color);
+      font-weight: 400;
+    }
+
+    dd {
+      margin: 0;
+    }
+  }
+}
