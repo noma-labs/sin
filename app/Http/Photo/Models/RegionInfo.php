@@ -38,6 +38,26 @@ final class RegionInfo
     }
 
     /**
+     * The names of the faces, each once in the order of the regions: the persone of the photo. The faces without a name
+     * and the regions of another type (a pet, the focus) are left out, as are the keywords of the photo, where
+     * Lightroom writes the persone together with the argomenti (BATTESIMO, MATRIMONIO).
+     *
+     * @return list<string>
+     */
+    public function nomiDeiVolti(): array
+    {
+        $nomi = [];
+        foreach ($this->RegionList as $regione) {
+            $nome = mb_trim($regione->Name);
+            if ($regione->eUnVolto() && $nome !== '' && ! in_array(mb_strtolower($nome), array_map(mb_strtolower(...), $nomi), true)) {
+                $nomi[] = $nome;
+            }
+        }
+
+        return $nomi;
+    }
+
+    /**
      * @return array{AppliedToDimensions: array<string, int|string>, RegionList: array<int, array<string, mixed>>}
      */
     public function toArray(): array
@@ -72,6 +92,12 @@ final class RegionInfoRegion
             $data['Rotation'] ?? 0,
             $data['Type'] ?? ''
         );
+    }
+
+    /** Whether the region is a face, as Lightroom draws them: the other types are a pet, the focus, a barcode. */
+    public function eUnVolto(): bool
+    {
+        return mb_strtolower($this->Type) === 'face';
     }
 
     /**

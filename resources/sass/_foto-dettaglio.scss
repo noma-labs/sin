@@ -373,6 +373,25 @@ body:has(.foto-visore) {
       display: block;
     }
   }
+
+  // a face without a name, still to be named in Lightroom: dashed, with a question mark as large as the box allows
+  &.foto-volto-senza-nome {
+    container-type: size;
+    border-style: dashed;
+  }
+
+  .foto-volto-segno {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: clamp(0.75rem, 60cqmin, 3rem);
+    font-weight: 700;
+    line-height: 1;
+    text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+  }
 }
 
 // the details of the shot, as the photo apps show them: an icon, the main value and below it the details in grey

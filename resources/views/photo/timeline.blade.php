@@ -46,7 +46,7 @@
         </div>
       </header>
 
-      {{-- The filters by the camera and the lens, as the search of Immich: chosen in a dialog or from the details of a photo with the day, each one active shown as a chip that removes it --}}
+      {{-- The filters by the camera, the lens and the keyword, as the search of Immich: chosen in a dialog or from the details of a photo with the day, each one active shown as a chip that removes it --}}
       <div class="foto-filtri d-print-none">
         <button
           type="button"
@@ -148,6 +148,27 @@
                       @selected(($filtri["lens_model"] ?? null) === $obiettivo["valore"])
                     >
                       {{ $obiettivo["valore"] }} ({{ $obiettivo["foto"] }})
+                    </option>
+                  @endforeach
+                </select>
+              </div>
+            </fieldset>
+
+            {{-- the keywords written in Lightroom that are not persone: the argomenti of the photos, the most used first --}}
+            <fieldset>
+              <legend class="h6">Argomento</legend>
+              <div class="mb-3">
+                <label for="filtro-keyword" class="form-label">
+                  Parola chiave
+                </label>
+                <select id="filtro-keyword" name="keyword" class="form-select">
+                  <option value="">Tutte</option>
+                  @foreach ($paroleChiave as $parolaChiave)
+                    <option
+                      value="{{ $parolaChiave["valore"] }}"
+                      @selected(($filtri["keyword"] ?? null) === $parolaChiave["valore"])
+                    >
+                      {{ $parolaChiave["valore"] }} ({{ $parolaChiave["foto"] }})
                     </option>
                   @endforeach
                 </select>

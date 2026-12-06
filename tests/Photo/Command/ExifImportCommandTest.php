@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Photo\Models\Photo;
 use App\Photo\Models\RegionInfo;
 use App\Photo\Models\RegionInfoRegion;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 it('reads the json and import into the db', function (): void {
@@ -225,4 +226,27 @@ it('imports the photo without the values that do not fit their column', function
         ->f_number->toBeNull()
         ->exposure_time->toBeNull()
         ->iso->toBeNull();
+});
+
+it('saves as persone of the photo the names of its faces and as keywords the others, each once, keeping all of them in the subjects', function (): void {
+    $face = fn (string $name, string $type = 'Face'): array => ['Area' => ['H' => 0.2, 'W' => 0.1, 'X' => 0.5, 'Y' => 0.5], 'Name' => $name, 'Rotation' => 0, 'Type' => $type];
+
+    $photo = importPhotoWithExif(md5('faces'), [
+        'XMP-dc:Subject' => ['ALICE P', 'BATTESIMO', 'BERNARDO', 'MESSA', 'NATALE', 'Natale'],
+        'XMP-mwg-rs:RegionInfo' => [
+            'AppliedToDimensions' => ['H' => 2160, 'Unit' => 'pixel', 'W' => 3840],
+            'RegionList' => [$face('BERNARDO'), $face('ALICE P'), $face(''), $face('Bernardo'), $face('MESSA', 'Focus')],
+        ],
+    ]);
+
+    expect(DB::connection('db_foto')->table('photos_people')->where('photo_id', $photo->id)->pluck('persona_nome')->all())->toBe(['BERNARDO', 'ALICE P']);
+    expect(DB::connection('db_foto')->table('photos_keywords')->where('photo_id', $photo->id)->orderBy('keyword')->pluck('keyword')->all())->toBe(['BATTESIMO', 'MESSA', 'NATALE']);
+    expect($photo->subjects)->toBe('ALICE P,BATTESIMO,BERNARDO,MESSA,NATALE,Natale');
+});
+
+it('saves the keywords and no persone for a photo without faces', function (): void {
+    $photo = importPhotoWithExif(md5('keywords only'), ['XMP-dc:Subject' => ['BATTESIMO', 'MATRIMONIO']]);
+
+    expect(DB::connection('db_foto')->table('photos_people')->where('photo_id', $photo->id)->count())->toBe(0);
+    expect(DB::connection('db_foto')->table('photos_keywords')->where('photo_id', $photo->id)->orderBy('keyword')->pluck('keyword')->all())->toBe(['BATTESIMO', 'MATRIMONIO']);
 });

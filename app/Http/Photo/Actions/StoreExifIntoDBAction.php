@@ -34,29 +34,37 @@ final class StoreExifIntoDBAction
     private function insertBatch(array $exifsData, ?string $prefixPathToRemove): void
     {
         $photoAttrs = collect();
-        $shaToSubjects = [];
+        // the persone of each photo are the names of its faces and its keywords are the others, its argomenti
+        // (BATTESIMO, MATRIMONIO): Lightroom writes the names of the faces also among the keywords, that are kept all
+        // in photos.subjects as they are in the file
+        $shaToNomiDeiVolti = [];
+        $shaToKeywords = [];
 
         foreach ($exifsData as $b) {
             $attrs = $b->toModelAttrs($prefixPathToRemove);
             $photoAttrs->add($attrs);
-            if (count($b->subjects) > 0) {
-                $shaToSubjects[$attrs['sha']] = $b->subjects;
+            if ($b->nomiDeiVolti !== []) {
+                $shaToNomiDeiVolti[$attrs['sha']] = $b->nomiDeiVolti;
+            }
+            $keywords = $b->keywords();
+            if ($keywords !== []) {
+                $shaToKeywords[$attrs['sha']] = $keywords;
             }
         }
 
         DB::connection('db_foto')->table('photos')->insert($photoAttrs->toArray());
 
         // Fetch the IDs for the inserted photos using their sha
-        $shaList = array_keys($shaToSubjects);
+        $shaList = array_values(array_unique([...array_keys($shaToNomiDeiVolti), ...array_keys($shaToKeywords)]));
         $photos = DB::connection('db_foto')->table('photos')
             ->whereIn('sha', $shaList)
             ->pluck('id', 'sha');
 
         $photoPeopleAttrs = [];
-        foreach ($shaToSubjects as $sha => $subjects) {
+        foreach ($shaToNomiDeiVolti as $sha => $nomiDeiVolti) {
             $photoId = $photos[$sha] ?? null;
             if ($photoId) {
-                foreach ($subjects as $name) {
+                foreach ($nomiDeiVolti as $name) {
                     $photoPeopleAttrs[] = ['photo_id' => $photoId, 'persona_nome' => $name];
                 }
             }
@@ -64,6 +72,20 @@ final class StoreExifIntoDBAction
 
         if ($photoPeopleAttrs !== []) {
             DB::connection('db_foto')->table('photos_people')->insert($photoPeopleAttrs);
+        }
+
+        $photoKeywordsAttrs = [];
+        foreach ($shaToKeywords as $sha => $keywords) {
+            $photoId = $photos[$sha] ?? null;
+            if ($photoId) {
+                foreach ($keywords as $keyword) {
+                    $photoKeywordsAttrs[] = ['photo_id' => $photoId, 'keyword' => $keyword];
+                }
+            }
+        }
+
+        if ($photoKeywordsAttrs !== []) {
+            DB::connection('db_foto')->table('photos_keywords')->insert($photoKeywordsAttrs);
         }
     }
 }
