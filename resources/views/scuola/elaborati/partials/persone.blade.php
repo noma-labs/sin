@@ -9,12 +9,14 @@
 
       @php($nomeCognome = Illuminate\Support\Str::title($persona->nome) . " " . Illuminate\Support\Str::title($persona->cognome))
       <div class="profile-persona">
-        {{-- without the permission to see the profile the tile is a link without href: not clickable. The nome and cognome only on hover, to keep the tiles short --}}
+        {{-- without the permission to see the profile the tile of a studente ($scheda) leads to their scheda studente, the others are links without href: not clickable. The nome and cognome only on hover, to keep the tiles short --}}
         <a
           class="profile-person"
           title="{{ $nomeCognome }}"
           @can("popolazione.persona.visualizza")
             href="{{ route("nomadelfia.person.profile", $persona->id) }}"
+          @elseif ($scheda ?? false)
+            href="{{ route("scuola.student.classes.show", $persona->id) }}"
           @endcan
         >
           <x-persona-avatar

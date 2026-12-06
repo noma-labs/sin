@@ -40,7 +40,7 @@
                     @foreach ($classe->alunni as $alunno)
                       <li>
                         @year($alunno->data_nascita)
-                        @include("scuola.templates.student", ["persona" => $alunno])
+                        @include("scuola.templates.student", ["persona" => $alunno, "scheda" => true])
                         @liveRome($alunno)
                           <span class="badge bg-warning"> Roma </span>
                         @endliveRome

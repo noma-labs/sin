@@ -582,6 +582,17 @@
             <i class="profile-dot-famiglia"></i>
             Famiglia
           </button>
+          @if ($timeline->contains("categoria", App\Nomadelfia\Persona\DataTransferObjects\TimelineEvent::CATEGORIA_SCUOLA))
+            <button
+              class="profile-filter"
+              type="button"
+              aria-pressed="true"
+              data-categoria="scuola"
+            >
+              <i class="profile-dot-scuola"></i>
+              Scuola
+            </button>
+          @endif
         </div>
         <ol class="profile-timeline">
           <li class="profile-event profile-event-oggi">
@@ -625,6 +636,8 @@
                     >
                       {{ $evento->titolo }}
                     </a>
+                  @elseif ($evento->link)
+                    <a href="{{ $evento->link }}">{{ $evento->titolo }}</a>
                   @else
                     {{ $evento->titolo }}
                   @endif

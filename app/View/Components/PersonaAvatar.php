@@ -6,6 +6,7 @@ namespace App\View\Components;
 
 use App\Anagrafe\Persona\Models\Persona;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\Component;
 use InvalidArgumentException;
 
@@ -14,7 +15,8 @@ use InvalidArgumentException;
  *
  * The persona can be a Persona model (its avatar relation) or any object exposing `id`, `nome`, `cognome`, `sesso`,
  * `avatar_path` and optionally `avatar_aggiornato_il` (a DTO or a raw query row joined with persone_avatar); without
- * an avatar the initials are shown. The avatar is decorative: the name is always written next to it.
+ * an avatar, or for who cannot see the persone, the initials are shown. The avatar is decorative: the name is always
+ * written next to it.
  */
 final class PersonaAvatar extends Component
 {
@@ -65,8 +67,16 @@ final class PersonaAvatar extends Component
         return mb_strtoupper($iniziali);
     }
 
+    /**
+     * The URL of the photo, served only to who can see the persone (PersonAvatarController): the others get the
+     * initials, not an image the server refuses.
+     */
     private static function urlFoto(object $persona): ?string
     {
+        if (Gate::denies('popolazione.persona.visualizza')) {
+            return null;
+        }
+
         if ($persona instanceof Persona) {
             return $persona->avatarUrl();
         }

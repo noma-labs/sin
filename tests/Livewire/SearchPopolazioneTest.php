@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Livewire\Livewire;
 
 it('shows the avatar of the persone present, with the address that changes with the avatar', function (): void {
+    login();
     // an avatar saved before the persona and their row of the popolazione, which have their own updated_at
     $persona = Persona::factory()->maggiorenne()->maschio()->conAvatar('persone/presente.jpg', ['updated_at' => '2020-01-01 10:00:00'])->create(['nominativo' => 'presentissimo']);
     app(EntrataMaggiorenneSingleAction::class)->execute($persona, Carbon::parse('2000-01-01'), GruppoFamiliare::all()->random());

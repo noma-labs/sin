@@ -59,6 +59,7 @@ it('shows the dates of the latest stay of a persona', function (): void {
 });
 
 it('shows the avatar of the persone in the options and among the selected ones', function (): void {
+    login();
     $conFoto = Persona::factory()->conAvatar('persone/foto.jpg')->create(['nominativo' => 'fotografato']);
     Persona::factory()->femmina()->create(['nominativo' => 'fotogenica', 'nome' => 'Ida', 'cognome' => 'Rota']);
 

@@ -3,6 +3,7 @@
 .person-profile {
   --profile-comunita: #{$nomadelfia-blu};
   --profile-famiglia: #c27c00;
+  --profile-scuola: #2f8a57;
   --profile-anagrafe: var(--bs-secondary-color);
 
   .profile-band {
@@ -436,6 +437,10 @@
     background: var(--profile-famiglia);
   }
 
+  .profile-dot-scuola {
+    background: var(--profile-scuola);
+  }
+
   .profile-timeline {
     list-style: none;
     margin: 0;
@@ -453,6 +458,10 @@
 
     &.profile-event-famiglia {
       --profile-dot: var(--profile-famiglia);
+    }
+
+    &.profile-event-scuola {
+      --profile-dot: var(--profile-scuola);
     }
 
     &:first-child .profile-event-rail::before {
