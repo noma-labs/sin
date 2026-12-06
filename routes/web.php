@@ -109,6 +109,7 @@ use App\Scuola\Controllers\ElaboratiMediaController;
 use App\Scuola\Controllers\ElaboratiStudentsController;
 use App\Scuola\Controllers\ScuolaController;
 use App\Scuola\Controllers\StudentClassesController;
+use App\Scuola\Controllers\StudentiController;
 use App\Scuola\Controllers\StudentWorksController;
 use Illuminate\Support\Facades\Route;
 
@@ -304,6 +305,7 @@ Route::prefix('scuola')->middleware('auth')->group(function () {
     Route::post('elaborati/{id}/cover', [CoverImageController::class, 'store'])->name('scuola.elaborati.cover.store');
     Route::get('elaborati/{id}/cover-show', [CoverImageController::class, 'show'])->name('scuola.elaborati.cover.show');
 
+    Route::get('studenti', [StudentiController::class, 'index'])->name('scuola.studenti.index');
     Route::get('students/{id}/works', [StudentWorksController::class, 'show'])->whereNumber('id')->name('scuola.student.works.show');
     Route::get('students/{id}/classes', [StudentClassesController::class, 'show'])->whereNumber('id')->name('scuola.student.classes.show');
 });
