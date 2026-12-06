@@ -197,7 +197,7 @@ it('lists on the card of a classe only the first alunni, and links the others to
     $response = $this->get(route('scuola.anno.show', $anno->id));
 
     $response->assertOk()->assertSee('+ 2 altri alunni');
-    expect(mb_substr_count($response->getContent(), 'persona-avatar-sm'))->toBe(AnnoScolasticoController::ALUNNI_NELLA_CARD);
+    expect(mb_substr_count($response->getContent(), 'persona-avatar-md'))->toBe(AnnoScolasticoController::ALUNNI_NELLA_CARD);
 });
 
 it('lists all the alunni on the card of a classe that has no more than the limit', function (): void {
@@ -210,4 +210,19 @@ it('lists all the alunni on the card of a classe that has no more than the limit
     $response = $this->get(route('scuola.anno.show', $anno->id));
 
     $response->assertOk()->assertDontSee('altri alunni')->assertDontSee('altro alunno');
+});
+
+it('shows on the card of a classe the year of birth of each alunno, and their age in the anno only on hover', function (): void {
+    $anno = Anno::createAnno(2193);
+    $classe = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_MEDIA)->firstOrFail());
+    $alunno = Studente::factory()->minorenne()->maschio()->create(['data_nascita' => '2182-03-10']);
+    $classe->aggiungiAlunno($alunno, Carbon::now());
+
+    login();
+    $response = $this->get(route('scuola.anno.show', $anno->id));
+
+    $response->assertOk()
+        ->assertSee('2182')
+        ->assertSee('· 11 anni nel 2193/2194', false)
+        ->assertDontSeeText('11 anni');
 });

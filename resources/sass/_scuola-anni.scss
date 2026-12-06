@@ -59,28 +59,41 @@
     padding: 0.75rem 1rem;
   }
 
-  // A classe of the anno on one row: its name and coordinatori, then its alunni, then its actions
-  // A classe in a row: its name, its coordinatori on a tinted column, its alunni in a grid, the menu
+  // A classe of the anno: on the first line its name, its alunni and its coordinatori, with the menu at the end;
+  // below, its alunni on the whole row
   .scuola-anni-classe {
     display: grid;
-    grid-template-columns: 9rem 15rem minmax(0, 1fr) auto;
-    column-gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "testata menu"
+      "alunni alunni";
+    column-gap: 1rem;
     row-gap: 0.75rem;
-    align-items: start;
-    padding: 0.85rem 0.5rem 0.85rem 1rem;
+    align-items: center;
+    padding: 0.75rem 0.5rem 0.9rem 1rem;
 
-    @include media-breakpoint-down(lg) {
-      grid-template-columns: minmax(0, 1fr) auto;
+    .scuola-anni-classe-testata {
+      grid-area: testata;
+    }
 
-      .scuola-anni-coordinatori,
-      .scuola-anni-alunni-blocco {
-        grid-column: 1 / -1;
-      }
+    .scuola-anni-alunni-blocco {
+      grid-area: alunni;
+    }
+
+    > .dropdown {
+      grid-area: menu;
     }
   }
 
+  .scuola-anni-classe-testata {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 1.5rem;
+    row-gap: 0.25rem;
+  }
+
   .scuola-anni-etichetta {
-    margin-bottom: 0.4rem;
     font-size: 0.7rem;
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -88,32 +101,36 @@
     color: var(--bs-secondary-color);
   }
 
+  // The coordinatori next to the name of the classe, smaller than the alunni
   .scuola-anni-coordinatori {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    align-self: stretch;
-    padding: 0.6rem 0.75rem;
-    background: var(--bs-tertiary-bg);
-    border-radius: var(--bs-border-radius);
-
-    .scuola-anni-etichetta {
-      margin-bottom: 0;
-    }
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.85rem;
+    row-gap: 0.25rem;
+    font-size: 0.85rem;
   }
 
   .scuola-anni-persona {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.35rem;
     line-height: 1.25;
   }
 
-  // The alunni in columns of the same width, so names and years line up
-  .scuola-anni-alunni {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-    gap: 0.6rem 1rem;
+  // The alunni as the tiles of the studenti of an elaborato, not scrolling as in the elaborato
+  .scuola-anni-alunni.foto-persone {
+    max-height: none;
+    overflow: visible;
+
+    // the link to the other alunni, in a dashed tile of the same size
+    .profile-person-aggiungi {
+      height: var(--profile-volto);
+    }
+
+    a.profile-person:hover {
+      text-decoration: none;
+    }
   }
 }
 

@@ -14,9 +14,9 @@ use Illuminate\Http\Request;
 final class AnnoScolasticoController
 {
     /**
-     * The alunni listed on the card of a classe: the others are on the page of the classe.
+     * The alunni listed on the card of a classe, about a row on a wide screen: the others are on the page of the classe.
      */
-    public const ALUNNI_NELLA_CARD = 8;
+    public const ALUNNI_NELLA_CARD = 15;
 
     /**
      * The anno scolastico with its classi grouped by ciclo: the alunni and the coordinatori of each classe.
