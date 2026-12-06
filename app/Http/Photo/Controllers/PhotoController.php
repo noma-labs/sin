@@ -271,8 +271,8 @@ final class PhotoController
     }
 
     /**
-     * The photos of a persona (the people recognised as them and their name in the file ALFA), or with the name in the
-     * subjects, or of an album, or the fotogrammi of a striscia, or all the photos when none is given.
+     * The photos of a persona (the people recognised as them and their name in the file ALFA), or with a face of that
+     * name, or of an album, or the fotogrammi of a striscia, or all the photos when none is given.
      *
      * @param  array<string, string>  $filtri  the filters by the camera, the lens, the day and the keyword, by parameter
      * @return EloquentBuilder<Photo>
@@ -297,7 +297,7 @@ final class PhotoController
             $query->whereIn('id', DB::connection('db_foto')->table('photos_keywords')->select('photo_id')->where('keyword', $filtri['keyword']));
         }
         if ($nome !== '') {
-            $query->where('subjects', 'like', '%'.$nome.'%');
+            $query->whereIn('id', Photo::idsOfNomeDelVolto($nome));
         }
         if ($persona instanceof Persona) {
             $query->whereIn('id', Photo::idsOfPersona($persona->id, $persona->nomeNelleFoto()));

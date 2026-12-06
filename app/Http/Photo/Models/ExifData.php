@@ -232,6 +232,29 @@ final class ExifData
         return $exif;
     }
 
+    /**
+     * The keywords that are not one of the names of the faces, each once, ignoring the case: the rule of keywords(),
+     * also for the photos already in the database (photos.subjects and the names in photos.region_info).
+     *
+     * @param  array<int, string>  $subjects
+     * @param  array<int, string>  $nomiDeiVolti
+     * @return list<string>
+     */
+    public static function keywordsSenzaNomiDeiVolti(array $subjects, array $nomiDeiVolti): array
+    {
+        $esclusi = array_map(mb_strtolower(...), $nomiDeiVolti);
+        $keywords = [];
+        foreach ($subjects as $subject) {
+            $keyword = mb_trim((string) $subject);
+            if ($keyword !== '' && mb_strlen($keyword) <= self::MAX_TEXT_LENGTH && ! in_array(mb_strtolower($keyword), $esclusi, true)) {
+                $esclusi[] = mb_strtolower($keyword);
+                $keywords[] = $keyword;
+            }
+        }
+
+        return $keywords;
+    }
+
     public function getSubjects(): string
     {
         return implode(',', $this->subjects);
@@ -245,17 +268,7 @@ final class ExifData
      */
     public function keywords(): array
     {
-        $esclusi = array_map(mb_strtolower(...), $this->nomiDeiVolti);
-        $keywords = [];
-        foreach ($this->subjects as $subject) {
-            $keyword = mb_trim((string) $subject);
-            if ($keyword !== '' && mb_strlen($keyword) <= self::MAX_TEXT_LENGTH && ! in_array(mb_strtolower($keyword), $esclusi, true)) {
-                $esclusi[] = mb_strtolower($keyword);
-                $keywords[] = $keyword;
-            }
-        }
-
-        return $keywords;
+        return self::keywordsSenzaNomiDeiVolti($this->subjects, $this->nomiDeiVolti);
     }
 
     /**

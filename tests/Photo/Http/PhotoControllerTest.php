@@ -85,6 +85,25 @@ it('shows only the photos linked to the persona when filtered by persona', funct
         ->assertSee(route('nomadelfia.person.profile', $persona->id));
 });
 
+it('shows only the photos with a face of the name when filtered by name, all of the name and not among the keywords', function (): void {
+    $nome = 'ANNA '.Str::random(8);
+    $conVolto = Photo::factory()->create();
+    $conNomePiuLungo = Photo::factory()->create();
+    $soloParolaChiave = Photo::factory()->create(['subjects' => $nome]);
+    DB::connection('db_foto')->table('photos_people')->insert([
+        ['photo_id' => $conVolto->id, 'persona_nome' => $nome],
+        ['photo_id' => $conNomePiuLungo->id, 'persona_nome' => 'MARI'.$nome],
+    ]);
+    login();
+
+    get(route('photos.index', ['name' => $nome]))
+        ->assertSuccessful()
+        ->assertSee('1 foto')
+        ->assertSeeHtml('href="'.e(route('photos.show', ['id' => $conVolto->id, 'name' => $nome])).'"')
+        ->assertDontSeeHtml('id="foto-'.$conNomePiuLungo->id.'"')
+        ->assertDontSeeHtml('id="foto-'.$soloParolaChiave->id.'"');
+});
+
 it('shows the photos of a persona grouped by the day they were taken from the newest, the year alone when only the year is known', function (): void {
     $persona = Persona::factory()->create();
     $giorno = Photo::factory()->create(['taken_at' => '1975-06-14 10:00:00']);

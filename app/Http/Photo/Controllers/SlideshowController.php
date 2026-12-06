@@ -27,7 +27,7 @@ final class SlideshowController
             $q->whereRaw('YEAR(taken_at)= ?', [$filterYear]);
         }
         if (! $filterPersonName->isEmpty()) {
-            $q->where('subjects', 'like', '%'.$filterPersonName->toString().'%');
+            $q->whereIn('id', Photo::idsOfNomeDelVolto($filterPersonName->toString()));
         }
         if ($persona instanceof Persona) {
             $q->whereIn('id', Photo::idsOfPersona($persona->id, $persona->nomeNelleFoto()));
