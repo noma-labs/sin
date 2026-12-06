@@ -9,6 +9,11 @@
     </a>
   </li>
   <li class="nav-item">
+    <a class="nav-link" href="{{ route("scuola.studenti.index") }}">
+      Studenti
+    </a>
+  </li>
+  <li class="nav-item">
     <a class="nav-link" href="{{ route("scuola.elaborati.index") }}">
       Elaborati
     </a>
