@@ -24,19 +24,11 @@
           <div>
             <h1 class="h3 mb-1">
               Elaborati di
-              @can("popolazione.persona.visualizza")
-                <a
-                  href="{{ route("nomadelfia.person.profile", $studente->id) }}"
-                  class="link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover"
-                  >{{ App\View\Components\PersonaNome::testo($studente) }}</a
-                >
-              @else
-                <a
-                  href="{{ route("scuola.student.classes.show", $studente->id) }}"
-                  class="link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover"
-                  >{{ App\View\Components\PersonaNome::testo($studente) }}</a
-                >
-              @endcan
+              <a
+                href="{{ route("scuola.student.classes.show", $studente->id) }}"
+                class="link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover"
+                >{{ App\View\Components\PersonaNome::testo($studente) }}</a
+              >
             </h1>
             <p class="text-body-secondary mb-0">
               {{ $elaborati->count() }} {{ $elaborati->count() === 1 ? "elaborato" : "elaborati" }} su {{ $total }} in

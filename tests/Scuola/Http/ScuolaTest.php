@@ -55,17 +55,17 @@ it('can list classi in anno scolastico', function (): void {
 
 });
 
-it('links the alunni of the elenchi to the profile of the person', function (): void {
+it('links the alunni of the elenchi to their scheda studente, also for who can see the persone', function (): void {
     $anno = Anno::createAnno(2171);
     $classe = $anno->aggiungiClasse(ClasseTipo::all()->random());
     $alunno = Studente::factory()->minorenne()->maschio()->create();
     $classe->aggiungiAlunno($alunno, Carbon::now());
-    $linkProfilo = 'href="'.route('nomadelfia.person.profile', $alunno->id).'"';
 
     login();
     $this->get(action([AnnoScolasticoController::class, 'show'], ['id' => $anno->id]))
         ->assertSuccessful()
-        ->assertSee($linkProfilo, false);
+        ->assertSee('href="'.route('scuola.student.classes.show', $alunno->id).'"', false)
+        ->assertDontSee(route('nomadelfia.person.profile', $alunno->id), false);
 });
 
 it('does not link the alunni to the profile for a user who cannot see the popolazione', function (): void {
