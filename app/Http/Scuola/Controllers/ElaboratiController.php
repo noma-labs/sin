@@ -21,6 +21,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ElaboratiController
 {
@@ -278,27 +281,43 @@ final class ElaboratiController
             ->with('success', 'Elaborato aggiornato con successo.');
     }
 
-    public function preview($id)
+    /**
+     * The file of the elaborato, shown in the page by the PDF viewer of the browser. Streamed from the disk with its
+     * byte ranges, so the viewer shows the first pages of a long scan while the rest arrives, and with its name, for
+     * the tab of the browser and for saving it.
+     */
+    public function preview(Request $request, int $id): BinaryFileResponse
     {
-        $elaborato = Elaborato::findOrFail($id);
+        $elaborato = Elaborato::query()->findOrFail($id);
         $filePath = $elaborato->file_path;
+        $disco = Storage::disk('media_originals');
 
-        if (! Storage::disk('media_originals')->exists($filePath)) {
+        if (empty($filePath) || ! $disco->exists($filePath)) {
             abort(404);
         }
 
-        $fileContent = Storage::disk('media_originals')->get($filePath);
-        $mimeType = Storage::disk('media_originals')->mimeType($filePath);
+        $fileName = basename((string) $filePath);
+        // private, so a shared cache does not keep it: response()->file() would make it public
+        $response = response()->file($disco->path($filePath), ['Content-Type' => $disco->mimeType($filePath) ?: 'application/octet-stream'])
+            ->setPrivate()
+            ->setContentDisposition(ResponseHeaderBag::DISPOSITION_INLINE, $fileName, Str::ascii($fileName));
 
-        return response($fileContent, 200)->header('Content-Type', $mimeType);
+        // the path stays the same when a file is uploaded again, so no max-age: the browser asks each time, and gets
+        // a 304 with no file when its copy has the hash of the file on the disk
+        if (! empty($elaborato->file_hash)) {
+            $response->setEtag($elaborato->file_hash);
+            $response->isNotModified($request);
+        }
+
+        return $response;
     }
 
-    public function download($id)
+    public function download(int $id): StreamedResponse
     {
-        $elaborato = Elaborato::findOrFail($id);
+        $elaborato = Elaborato::query()->findOrFail($id);
         $filePath = $elaborato->file_path;
 
-        if (! Storage::disk('media_originals')->exists($filePath)) {
+        if (empty($filePath) || ! Storage::disk('media_originals')->exists($filePath)) {
             abort(404);
         }
 

@@ -32,6 +32,12 @@
           </div>
         </div>
       @else
+        @php
+        $isImmagine = str_starts_with((string) $elaborato->file_mime_type, "image/");
+        // the PDF open parameters: a whole page at a time, with the thumbnails of the pages where the viewer has them
+        $anteprima = route("scuola.elaborati.preview", $elaborato->id) . ($isImmagine ? "" : "#view=Fit&pagemode=thumbs");
+      @endphp
+
         <div
           class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"
         >
@@ -40,7 +46,7 @@
           </span>
           <div class="d-flex flex-wrap gap-2">
             <a
-              href="{{ route("scuola.elaborati.preview", $elaborato->id) }}"
+              href="{{ $anteprima }}"
               class="btn btn-outline-primary btn-sm"
               target="_blank"
               rel="noopener"
@@ -84,12 +90,62 @@
             </x-modal>
           </div>
         </div>
-        <iframe
-          src="{{ route("scuola.elaborati.preview", $elaborato->id) }}"
-          class="d-block w-100 border rounded"
-          style="height: 85vh"
-          title="Anteprima di {{ $elaborato->titolo }}"
-        ></iframe>
+        @if ($isImmagine)
+          <img
+            src="{{ $anteprima }}"
+            class="img-fluid border rounded"
+            alt="{{ $elaborato->titolo }}"
+          />
+        @else
+          <iframe
+            id="anteprima-elaborato"
+            src="{{ $anteprima }}"
+            class="d-block w-100 border rounded"
+            style="height: 85vh"
+            title="Anteprima di {{ $elaborato->titolo }}"
+          ></iframe>
+          {{-- the browsers of the phones (Chrome on Android) have no PDF viewer to put in the page: shown by the script below --}}
+          <div id="anteprima-elaborato-assente" class="card d-none">
+            <div class="card-body d-flex flex-wrap align-items-center gap-3">
+              @if ($elaborato->cover_image_path)
+                <img
+                  src="{{ route("scuola.elaborati.cover.show", $elaborato->id) }}"
+                  class="border rounded"
+                  style="width: 100px"
+                  alt="Copertina di {{ $elaborato->titolo }}"
+                />
+              @endif
+
+              <div>
+                <p class="mb-2">Questo browser non mostra i PDF dentro la pagina.</p>
+                <a
+                  href="{{ route("scuola.elaborati.preview", $elaborato->id) }}"
+                  class="btn btn-outline-primary btn-sm"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Apri il PDF
+                </a>
+                <a
+                  href="{{ route("scuola.elaborati.download", $elaborato->id) }}"
+                  class="btn btn-primary btn-sm"
+                >
+                  Scarica file
+                </a>
+              </div>
+            </div>
+          </div>
+          <script>
+            if (navigator.pdfViewerEnabled === false) {
+              document
+                .getElementById("anteprima-elaborato")
+                .classList.add("d-none");
+              document
+                .getElementById("anteprima-elaborato-assente")
+                .classList.remove("d-none");
+            }
+          </script>
+        @endif
       @endif
     </div>
 
