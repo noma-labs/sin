@@ -208,21 +208,28 @@ it('shows the age of the studenti in the year the anno scolastico of the elabora
         ->assertDontSee('41 anni');
 });
 
-it('leads the tiles of the studenti to their scheda studente for who cannot see the persone, and leaves the coordinatori without a link', function (): void {
+it('leads the tiles of the studenti to their scheda studente and the coordinatori to their profile, only for who can see the persone', function (): void {
     $studente = Studente::factory()->create();
     $coordinatore = Persona::factory()->create();
     $elaborato = Elaborato::factory()->create();
     DB::connection('db_scuola')->table('elaborati_studenti')->insert(['elaborato_id' => $elaborato->id, 'studente_id' => $studente->id]);
     $elaborato->coordinatori()->attach($coordinatore->id);
+
+    login();
+    $this->get(route('scuola.elaborati.show', $elaborato->id))
+        ->assertOk()
+        ->assertSee('href="'.route('scuola.student.classes.show', $studente->id).'"', false)
+        ->assertDontSee(route('nomadelfia.person.profile', $studente->id), false)
+        ->assertSee('href="'.route('nomadelfia.person.profile', $coordinatore->id).'"', false);
+
     $user = User::query()->firstOrCreate(['username' => 'elaborati-solo-scuola'], ['email' => 'elaborati-solo-scuola@email.it', 'password' => 'secret', 'persona_id' => 0]);
     $user->givePermissionTo('scuola.visualizza');
     login($user);
-
     $this->get(route('scuola.elaborati.show', $elaborato->id))
         ->assertOk()
         ->assertSee('href="'.route('scuola.student.classes.show', $studente->id).'"', false)
         ->assertDontSee(route('scuola.student.classes.show', $coordinatore->id), false)
-        ->assertDontSee(route('nomadelfia.person.profile', $studente->id), false);
+        ->assertDontSee(route('nomadelfia.person.profile', $coordinatore->id), false);
 });
 
 it('shows the nome and cognome of the studenti of an elaborato on hover of their tile, leaving the nominativo on it', function (): void {

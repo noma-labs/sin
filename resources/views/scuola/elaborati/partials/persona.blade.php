@@ -10,15 +10,15 @@
 @endphp
 
 <div class="profile-persona">
-  {{-- without the permission to see the profile the tile of a studente ($scheda) leads to their scheda studente, the others are links without href: not clickable. The nome and cognome only on hover, to keep the tiles short --}}
+  {{-- the tile of a studente ($scheda) leads to their scheda studente; the others to the profile for who can see the persone, else they are links without href: not clickable. The nome and cognome only on hover, to keep the tiles short --}}
   <a
     class="profile-person"
     title="{{ $titolo }}"
-    @can("popolazione.persona.visualizza")
-      href="{{ route("nomadelfia.person.profile", $persona->id) }}"
-    @elseif ($scheda ?? false)
+    @if ($scheda ?? false)
       href="{{ route("scuola.student.classes.show", $persona->id) }}"
-    @endcan
+    @elseif (Illuminate\Support\Facades\Gate::allows("popolazione.persona.visualizza"))
+      href="{{ route("nomadelfia.person.profile", $persona->id) }}"
+    @endif
   >
     <x-persona-avatar
       :persona="$persona"

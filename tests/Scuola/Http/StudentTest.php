@@ -60,14 +60,12 @@ it('links the scheda studente to the profile only for who can see the persone, a
     'who can see only the scuola' => ['scuola.visualizza', false],
 ]);
 
-it('links the alunni of a classe to their scheda studente for who cannot see the persone', function (): void {
+it('links the alunni of a classe to their scheda studente, also for who can see the persone', function (): void {
     $student = Studente::factory()->minorenne()->maschio()->create();
     $anno = Anno::createAnno(2331);
     $classe = $anno->aggiungiClasse(ClasseTipo::query()->where('nome', ClasseTipo::PRIMA_MEDIA)->firstOrFail());
     $classe->aggiungiAlunno($student, Carbon::parse('2331-09-20'));
-    $user = User::query()->firstOrCreate(['username' => 'solo-scuola'], ['email' => 'solo-scuola@email.it', 'password' => 'secret', 'persona_id' => 0]);
-    $user->givePermissionTo('scuola.visualizza');
-    login($user);
+    login();
 
     $this->get(route('scuola.classi.show', $classe->id))
         ->assertOk()
