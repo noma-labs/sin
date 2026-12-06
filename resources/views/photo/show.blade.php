@@ -191,13 +191,18 @@
             @if ($photo->image_width && $photo->image_height) width="{{ $photo->image_width }}" height="{{ $photo->image_height }}" @endif
           />
           @foreach ($volti as $volto)
+            {{-- a face without a name: an empty box with a question mark in it --}}
             <span
-              class="foto-volto"
+              @class(["foto-volto", "foto-volto-senza-nome" => $volto["nome"] === null])
               @if ($volto["numero"] !== null) data-volto="{{ $volto["numero"] }}" @endif
-              data-nome="{{ $volto["nome"] }}"
-              title="{{ $volto["nome"] }}"
+              data-nome="{{ $volto["nome"] ?? "Senza nome" }}"
+              title="{{ $volto["nome"] ?? "Volto senza nome" }}"
               style="left: {{ round($volto["riquadro"]["left"] * 100, 3) }}%; top: {{ round($volto["riquadro"]["top"] * 100, 3) }}%; width: {{ round($volto["riquadro"]["width"] * 100, 3) }}%; height: {{ round($volto["riquadro"]["height"] * 100, 3) }}%"
-            ></span>
+            >
+              @if ($volto["nome"] === null)
+                <span class="foto-volto-segno" aria-hidden="true"> ? </span>
+              @endif
+            </span>
           @endforeach
         </div>
       </div>

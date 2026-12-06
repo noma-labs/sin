@@ -37,13 +37,15 @@ final class PhotoController
      * The photos of a page of the timeline: many, since a page is scrolled and not looked at photo by photo.
      */
     /**
-     * The filters of the photos by the camera, the lens and the day they were taken: the parameter and its label.
+     * The filters of the photos by the camera, the lens, the day they were taken and their keyword: the parameter and
+     * its label.
      */
     private const FILTRI_FOTO = [
         'camera_make' => 'Produttore',
         'camera_model' => 'Modello',
         'lens_model' => 'Obiettivo',
         'giorno' => 'Giorno',
+        'keyword' => 'Parola chiave',
     ];
 
     /** The filters of the photos that are columns of the table: the others need their own condition. */
@@ -141,10 +143,11 @@ final class PhotoController
             $person->volto = $numeriVolto[mb_strtolower((string) $person->persona_nome)];
             $person->anni = $person->id === null ? null : AnniPersona::daDate($person->data_nascita, $person->data_decesso, null);
         });
+        // the faces without a name too, drawn with a question mark, to know who is still to be named in Lightroom
         $volti = collect($photo->region_info->RegionList ?? [])
-            ->filter(fn (RegionInfoRegion $region): bool => $region->Name !== '' && $region->Area !== [])
+            ->filter(fn (RegionInfoRegion $region): bool => $region->Area !== [] && ($region->Name !== '' || $region->eUnVolto()))
             ->map(fn (RegionInfoRegion $region): array => [
-                'nome' => $region->Name,
+                'nome' => $region->Name !== '' ? $region->Name : null,
                 'numero' => $numeriVolto[mb_strtolower($region->Name)] ?? null,
                 'riquadro' => $region->riquadro(),
             ])
@@ -228,8 +231,9 @@ final class PhotoController
                     imagerectangle($image, $x1 - $i, $y1 - $i, $x2 + $i, $y2 + $i, $color);
                 }
 
-                if (isset($region->Name)) {
-                    $name = $region->Name;
+                // a face without a name gets a question mark, as in the viewer
+                if ($region->Name !== '' || $region->eUnVolto()) {
+                    $name = $region->Name !== '' ? $region->Name : '?';
                     $font = 5; // Built-in font size
                     $textWidth = imagefontwidth($font) * mb_strlen($name);
                     $textHeight = imagefontheight($font);
@@ -267,10 +271,10 @@ final class PhotoController
     }
 
     /**
-     * The photos of a persona (the people recognised as them and their name in the file ALFA), or with the name in the
-     * subjects, or of an album, or the fotogrammi of a striscia, or all the photos when none is given.
+     * The photos of a persona (the people recognised as them and their name in the file ALFA), or with a face of that
+     * name, or of an album, or the fotogrammi of a striscia, or all the photos when none is given.
      *
-     * @param  array<string, string>  $filtri  the filters by the camera, the lens and the day, by parameter
+     * @param  array<string, string>  $filtri  the filters by the camera, the lens, the day and the keyword, by parameter
      * @return EloquentBuilder<Photo>
      */
     private function fotoDelSoggetto(?Persona $persona, string $nome, array $filtri = [], ?Album $album = null, ?DbfAll $striscia = null): EloquentBuilder
@@ -289,8 +293,11 @@ final class PhotoController
         if (isset($filtri['giorno'])) {
             $query->whereDate('taken_at', $filtri['giorno']);
         }
+        if (isset($filtri['keyword'])) {
+            $query->whereIn('id', DB::connection('db_foto')->table('photos_keywords')->select('photo_id')->where('keyword', $filtri['keyword']));
+        }
         if ($nome !== '') {
-            $query->where('subjects', 'like', '%'.$nome.'%');
+            $query->whereIn('id', Photo::idsOfNomeDelVolto($nome));
         }
         if ($persona instanceof Persona) {
             $query->whereIn('id', Photo::idsOfPersona($persona->id, $persona->nomeNelleFoto()));
@@ -305,7 +312,7 @@ final class PhotoController
      * or among the fotogrammi of a striscia in their order (the name of the file), and where the photo is among them;
      * null when the photo is not one of them.
      *
-     * @param  array<string, string>  $filtri  the filters by the camera, the lens and the day, by parameter
+     * @param  array<string, string>  $filtri  the filters by the camera, the lens, the day and the keyword, by parameter
      * @return array{titolo: string, precedente: int|null, successiva: int|null, posizione: int, totale: int, contesto: array<string, int|string>, timeline: string}|null
      */
     private function navigazione(Photo $photo, ?Persona $persona, string $nome, array $filtri, ?Album $album = null, ?DbfAll $striscia = null): ?array
@@ -396,8 +403,8 @@ final class PhotoController
     }
 
     /**
-     * The filters by the camera, the lens and the day chosen in the request, by parameter, without the empty ones and
-     * the day that is not a date (Y-m-d).
+     * The filters by the camera, the lens, the day and the keyword chosen in the request, by parameter, without the
+     * empty ones and the day that is not a date (Y-m-d).
      *
      * @return array<string, string>
      */
@@ -533,7 +540,7 @@ final class PhotoController
      *
      * @param  LengthAwarePaginator<int, Photo>  $photos
      * @param  Collection<int, stdClass>  $years  the count of the photos of each year (`year` null for the undated ones)
-     * @param  array<string, string>  $filtri  the filters by the camera, the lens and the day, by parameter
+     * @param  array<string, string>  $filtri  the filters by the camera, the lens, the day and the keyword, by parameter
      */
     private function timeline(LengthAwarePaginator $photos, Collection $years, ?Persona $persona, string $nome, array $filtri): View
     {
@@ -566,10 +573,30 @@ final class PhotoController
             'filtri' => $filtri,
             'etichetteFiltri' => self::FILTRI_FOTO,
             'opzioniFotocamera' => $this->opzioniFotocamera(),
+            'paroleChiave' => $this->paroleChiave(),
             'anniPersona' => $persona instanceof Persona
                 ? AnniPersona::daDate($persona->data_nascita, $persona->data_decesso, $this->periodiInNomadelfia(collect([$persona->id]))?->get($persona->id, []))
                 : null,
         ]);
+    }
+
+    /**
+     * The keywords of the photos with how many photos each, for their filter: the most used first, then in alphabetical
+     * order.
+     *
+     * @return list<array{valore: string, foto: int}>
+     */
+    private function paroleChiave(): array
+    {
+        return array_values(DB::connection('db_foto')
+            ->table('photos_keywords')
+            ->selectRaw('keyword, count(*) as foto')
+            ->groupBy('keyword')
+            ->orderByDesc('foto')
+            ->orderBy('keyword')
+            ->get()
+            ->map(fn (stdClass $riga): array => ['valore' => (string) $riga->keyword, 'foto' => (int) $riga->foto])
+            ->all());
     }
 
     /**

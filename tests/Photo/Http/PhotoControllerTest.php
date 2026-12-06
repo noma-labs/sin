@@ -85,6 +85,25 @@ it('shows only the photos linked to the persona when filtered by persona', funct
         ->assertSee(route('nomadelfia.person.profile', $persona->id));
 });
 
+it('shows only the photos with a face of the name when filtered by name, all of the name and not among the keywords', function (): void {
+    $nome = 'ANNA '.Str::random(8);
+    $conVolto = Photo::factory()->create();
+    $conNomePiuLungo = Photo::factory()->create();
+    $soloParolaChiave = Photo::factory()->create(['subjects' => $nome]);
+    DB::connection('db_foto')->table('photos_people')->insert([
+        ['photo_id' => $conVolto->id, 'persona_nome' => $nome],
+        ['photo_id' => $conNomePiuLungo->id, 'persona_nome' => 'MARI'.$nome],
+    ]);
+    login();
+
+    get(route('photos.index', ['name' => $nome]))
+        ->assertSuccessful()
+        ->assertSee('1 foto')
+        ->assertSeeHtml('href="'.e(route('photos.show', ['id' => $conVolto->id, 'name' => $nome])).'"')
+        ->assertDontSeeHtml('id="foto-'.$conNomePiuLungo->id.'"')
+        ->assertDontSeeHtml('id="foto-'.$soloParolaChiave->id.'"');
+});
+
 it('shows the photos of a persona grouped by the day they were taken from the newest, the year alone when only the year is known', function (): void {
     $persona = Persona::factory()->create();
     $giorno = Photo::factory()->create(['taken_at' => '1975-06-14 10:00:00']);
@@ -370,6 +389,17 @@ it('draws the faces of the photo over it, joined to their person of the list to 
     get(route('photos.show', $photo->id))->assertSuccessful()->assertSeeHtml('src="'.route('photos.preview', ['id' => $photo->id]).'"')->assertSeeHtml('.foto-dettaglio:has([data-volto="0"]:is(:hover, :focus-within)) .foto-volto[data-volto="0"]')->assertSeeHtmlInOrder(['class="foto-volto"', 'data-volto="0"', 'data-nome="ANNA V"', 'left: 5%; top: 10%; width: 10%; height: 20%'])->assertSeeHtmlInOrder(['class="foto-volto"', 'data-nome="NON IN ELENCO"', 'left: 25%'])->assertSeeHtmlInOrder(['class="profile-persona"', 'data-volto="0"']);
 });
 
+it('draws the faces without a name as an empty box with a question mark', function (): void {
+    $photo = Photo::factory()->withDetectedFaces('ANNA V', '')->create();
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSeeHtmlInOrder(['class="foto-volto"', 'data-nome="ANNA V"', 'left: 5%'])
+        ->assertSeeHtmlInOrder(['class="foto-volto foto-volto-senza-nome"', 'data-nome="Senza nome"', 'title="Volto senza nome"', 'left: 25%', 'class="foto-volto-segno"', '?']);
+});
+
 it('shows the initials in place of the avatar to who cannot see the persone', function (): void {
     $persona = Persona::factory()->femmina()->conAvatar('persone/anna.jpg')->create(['nome' => 'Anna', 'cognome' => 'Verdi']);
     $photo = Photo::factory()->create();
@@ -431,6 +461,37 @@ it('lists in the filters the makers, models and lenses with their photos, each m
         ->assertSeeHtml('data-produttore="'.e($produttore).'"')
         ->assertSeeHtml('data-fotocamere="'.e(json_encode([[$produttore, 'Z 6_2']])).'"')
         ->assertSee($obiettivo.' (2)');
+});
+
+it('shows only the photos with the chosen keyword, the filter as a chip that removes it', function (): void {
+    $parolaChiave = 'BATTESIMO '.Str::random(8);
+    $conParola = Photo::factory()->create();
+    $conAltraParola = Photo::factory()->create();
+    DB::connection('db_foto')->table('photos_keywords')->insert([
+        ['photo_id' => $conParola->id, 'keyword' => $parolaChiave],
+        ['photo_id' => $conAltraParola->id, 'keyword' => 'MATRIMONIO '.Str::random(8)],
+    ]);
+    login();
+
+    get(route('photos.index', ['keyword' => $parolaChiave]))
+        ->assertSuccessful()
+        ->assertSee('1 foto')
+        ->assertSeeHtml('href="'.e(route('photos.show', ['id' => $conParola->id, 'keyword' => $parolaChiave])).'"')
+        ->assertDontSeeHtml('id="foto-'.$conAltraParola->id.'"')
+        ->assertSeeHtml('aria-label="Togli il filtro Parola chiave '.e($parolaChiave).'"');
+});
+
+it('lists in the filters the keywords with their photos', function (): void {
+    $parolaChiave = 'CATECHISMO '.Str::random(8);
+    foreach (Photo::factory()->count(2)->create() as $photo) {
+        DB::connection('db_foto')->table('photos_keywords')->insert(['photo_id' => $photo->id, 'keyword' => $parolaChiave]);
+    }
+    login();
+
+    get(route('photos.index'))
+        ->assertSuccessful()
+        ->assertSeeHtml('value="'.e($parolaChiave).'"')
+        ->assertSee($parolaChiave.' (2)');
 });
 
 it('ignores the empty filters of the camera', function (): void {

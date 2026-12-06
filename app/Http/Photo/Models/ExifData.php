@@ -83,6 +83,9 @@ final class ExifData
 
     public ?string $regionInfo = null;
 
+    /** @var list<string> the names of the faces in the regions: the persone of the photo */
+    public array $nomiDeiVolti = [];
+
     public ?string $cameraMake = null;
 
     public ?string $cameraModel = null;
@@ -123,6 +126,7 @@ final class ExifData
      *     "File:ImageHeight"?: int,
      *     "File:ImageDataHash"?: string,
      *     "XMP-dc:Subject"?: array<int, string>,
+     *     "XMP-mwg-rs:RegionInfo"?: array{AppliedToDimensions?: array<string, int|string>, RegionList?: array<int, array<string, mixed>>},
      *     "XMP-xmp:CreateDate"?: string,
      *     "DateTimeOriginal"?: string,
      *     "ExifIFD:DateTimeOriginal"?: string,
@@ -206,6 +210,7 @@ final class ExifData
             } catch (Throwable) {
                 // ignore
             }
+            $exif->nomiDeiVolti = RegionInfo::fromArray($info['XMP-mwg-rs:RegionInfo'])->nomiDeiVolti();
         }
 
         foreach (self::TAKEN_AT_TAGS as $tag) {
@@ -227,9 +232,43 @@ final class ExifData
         return $exif;
     }
 
+    /**
+     * The keywords that are not one of the names of the faces, each once, ignoring the case: the rule of keywords(),
+     * also for the photos already in the database (photos.subjects and the names in photos.region_info).
+     *
+     * @param  array<int, string>  $subjects
+     * @param  array<int, string>  $nomiDeiVolti
+     * @return list<string>
+     */
+    public static function keywordsSenzaNomiDeiVolti(array $subjects, array $nomiDeiVolti): array
+    {
+        $esclusi = array_map(mb_strtolower(...), $nomiDeiVolti);
+        $keywords = [];
+        foreach ($subjects as $subject) {
+            $keyword = mb_trim((string) $subject);
+            if ($keyword !== '' && mb_strlen($keyword) <= self::MAX_TEXT_LENGTH && ! in_array(mb_strtolower($keyword), $esclusi, true)) {
+                $esclusi[] = mb_strtolower($keyword);
+                $keywords[] = $keyword;
+            }
+        }
+
+        return $keywords;
+    }
+
     public function getSubjects(): string
     {
         return implode(',', $this->subjects);
+    }
+
+    /**
+     * The keywords that are not the name of a face, each once: the argomenti of the photo (BATTESIMO, MATRIMONIO).
+     * Lightroom writes among the keywords also the names of the faces, that are the persone of the photo.
+     *
+     * @return list<string>
+     */
+    public function keywords(): array
+    {
+        return self::keywordsSenzaNomiDeiVolti($this->subjects, $this->nomiDeiVolti);
     }
 
     /**

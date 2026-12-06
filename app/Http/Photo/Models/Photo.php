@@ -95,6 +95,18 @@ final class Photo extends Model
     }
 
     /**
+     * The ids of the photos with a face of this name (photos_people.persona_nome), all of the name and not a part of it:
+     * ANNA is not MARIANNA.
+     */
+    public static function idsOfNomeDelVolto(string $nome): QueryBuilder
+    {
+        return DB::connection('db_foto')
+            ->table('photos_people')
+            ->select('photo_id')
+            ->where('persona_nome', $nome);
+    }
+
+    /**
      * The people associated with the photo.
      *
      * @return BelongsToMany<Persona, covariant $this>
