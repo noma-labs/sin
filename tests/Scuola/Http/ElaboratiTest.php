@@ -441,6 +441,77 @@ it('can download a pdf file', function (): void {
     $this->assertTrue(Storage::disk('media_originals')->exists($filePath));
 });
 
+it('shows the pdf of an elaborato in the page with its name', function (): void {
+    Storage::fake('media_originals');
+    Storage::disk('media_originals')->put('elaborati/2016/SPA001_erbario.pdf', '%PDF-1.4 erbario della maremma');
+    $elaborato = Elaborato::factory()->create([
+        'file_path' => 'elaborati/2016/SPA001_erbario.pdf',
+        'file_mime_type' => 'application/pdf',
+    ]);
+
+    login();
+
+    $this->get(action([ElaboratiController::class, 'preview'], $elaborato->id))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf')
+        ->assertHeader('Content-Disposition', 'inline; filename=SPA001_erbario.pdf')
+        ->assertHeader('Accept-Ranges', 'bytes');
+});
+
+it('sends a part of the pdf of an elaborato when the viewer asks for a range', function (): void {
+    Storage::fake('media_originals');
+    Storage::disk('media_originals')->put('elaborati/2016/SPA001_erbario.pdf', '%PDF-1.4 erbario della maremma');
+    $elaborato = Elaborato::factory()->create(['file_path' => 'elaborati/2016/SPA001_erbario.pdf']);
+
+    login();
+
+    $this->get(action([ElaboratiController::class, 'preview'], $elaborato->id), ['Range' => 'bytes=0-7'])
+        ->assertStatus(206)
+        ->assertHeader('Content-Range', 'bytes 0-7/30')
+        ->assertHeader('Content-Length', '8');
+});
+
+it('does not send the pdf of an elaborato again when the browser has the same file', function (): void {
+    Storage::fake('media_originals');
+    Storage::disk('media_originals')->put('elaborati/2016/SPA001_erbario.pdf', '%PDF-1.4 erbario della maremma');
+    $hash = hash('sha256', '%PDF-1.4 erbario della maremma');
+    $elaborato = Elaborato::factory()->create([
+        'file_path' => 'elaborati/2016/SPA001_erbario.pdf',
+        'file_hash' => $hash,
+    ]);
+
+    login();
+
+    $this->get(action([ElaboratiController::class, 'preview'], $elaborato->id), ['If-None-Match' => '"'.$hash.'"'])
+        ->assertStatus(304);
+    $this->get(action([ElaboratiController::class, 'preview'], $elaborato->id), ['If-None-Match' => '"'.hash('sha256', 'un altro file').'"'])
+        ->assertOk()
+        ->assertHeader('ETag', '"'.$hash.'"');
+});
+
+it('finds no file to show or download for an elaborato without a file', function (string $action): void {
+    $elaborato = Elaborato::factory()->create(['file_path' => null]);
+
+    login();
+
+    $this->get(action([ElaboratiController::class, $action], $elaborato->id))
+        ->assertNotFound();
+})->with(['preview', 'download']);
+
+it('shows an image elaborato as an image, not in the pdf viewer', function (): void {
+    $elaborato = Elaborato::factory()->create([
+        'file_path' => 'elaborati/2016/SPA001_erbario.png',
+        'file_mime_type' => 'image/png',
+    ]);
+
+    login();
+
+    $this->get(action([ElaboratiController::class, 'show'], $elaborato->id))
+        ->assertOk()
+        ->assertSee('src="'.route('scuola.elaborati.preview', $elaborato->id).'"', false)
+        ->assertDontSee('<iframe', false);
+});
+
 it('deletes the file of an elaborato from the disk and from the db', function (): void {
     Storage::fake('media_originals');
     $filePath = UploadedFile::fake()->create('elaborato.pdf', 100, 'application/pdf')
