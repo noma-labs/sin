@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Anagrafe\Persona\Models\Persona;
 use App\Photo\Models\Photo;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\artisan;
@@ -69,4 +70,31 @@ it('writes nothing with --dry-run', function (): void {
 
     expect(personeDellaFoto($photo))->toBe([['persona_nome' => 'LAVORI', 'persona_id' => null]]);
     expect(keywordsDellaFoto($photo))->toBe([]);
+});
+
+it('lists the names removed, with how many were linked to a persona, the faces added and the keywords by their photos', function (): void {
+    $persona = Persona::factory()->create();
+    fotoDaRicostruire(['ELENCO VOLTO'], 'ELENCO VOLTO,ELENCO_LAVORI,ELENCO_MATRIMONIO', [['persona_nome' => 'ELENCO_LAVORI', 'persona_id' => $persona->id]]);
+    fotoDaRicostruire(['ELENCO VOLTO'], 'ELENCO VOLTO,ELENCO_LAVORI', [['persona_nome' => 'ELENCO_LAVORI']]);
+
+    Artisan::call('photos:rebuild-people-keywords', ['--dry-run' => true, '--top' => 0]);
+
+    expect(Artisan::output())
+        ->toContain('Persone removed (not the name of a face)')
+        ->toMatch('/\| ELENCO_LAVORI +\| 2 +\| 1 +\|/')
+        ->toContain('Persone added (faces without a row in photos_people)')
+        ->toMatch('/\| ELENCO VOLTO +\| 2 +\|/')
+        ->toMatch('/\| ELENCO_LAVORI +\| 2 +\|\n/')
+        ->toMatch('/\| ELENCO_MATRIMONIO +\| 1 +\|/');
+});
+
+it('lists only the first --top names, the ones with more photos', function (): void {
+    fotoDaRicostruire([], 'TOP_PRIMA', []);
+    fotoDaRicostruire([], 'TOP_PRIMA,TOP_SECONDA', []);
+
+    Artisan::call('photos:rebuild-people-keywords', ['--dry-run' => true, '--top' => 1]);
+
+    expect(Artisan::output())
+        ->toMatch('/Keywords: \d+, the first 1\n/')
+        ->not->toContain('TOP_SECONDA');
 });
