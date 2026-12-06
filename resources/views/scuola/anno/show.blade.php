@@ -127,70 +127,64 @@
           <ul class="list-group scuola-anni-classi">
             @foreach ($classiDelCiclo as $classe)
               <li class="list-group-item scuola-anni-classe">
-                <div class="scuola-anni-classe-nome">
-                  <a
-                    class="fw-semibold link-body-emphasis"
-                    href="{{ route("scuola.classi.show", $classe->id) }}"
-                  >
-                    {{ $classe->tipo->nome }}
-                  </a>
-                  <div class="small text-body-secondary">
-                    {{ trans_choice("{1} :count alunno|[0,*] :count alunni", $classe->alunni->count(), ["count" => $classe->alunni->count()]) }}
+                {{-- the name of the classe, its alunni and its coordinatori on one line, the alunni below on the whole row --}}
+                <div class="scuola-anni-classe-testata">
+                  <div>
+                    <a
+                      class="fw-semibold link-body-emphasis"
+                      href="{{ route("scuola.classi.show", $classe->id) }}"
+                    >
+                      {{ $classe->tipo->nome }}
+                    </a>
+                    <span class="small text-body-secondary ms-1">
+                      {{ trans_choice("{1} :count alunno|[0,*] :count alunni", $classe->alunni->count(), ["count" => $classe->alunni->count()]) }}
+                    </span>
+                  </div>
+
+                  <div class="scuola-anni-coordinatori">
+                    <span class="scuola-anni-etichetta">Coordinatori</span>
+                    @forelse ($classe->coordinatori as $coordinatore)
+                      <span class="scuola-anni-persona">
+                        <x-persona-avatar :persona="$coordinatore" size="xs" />
+                        @include("scuola.templates.student", ["persona" => $coordinatore])
+                        @if ($coordinatore->pivot->tipo)
+                          <span class="text-body-secondary">
+                            ({{ $coordinatore->pivot->tipo }})
+                          </span>
+                        @endif
+                      </span>
+                    @empty
+                      <span class="text-warning-emphasis"
+                        >Nessun coordinatore</span
+                      >
+                    @endforelse
                   </div>
                 </div>
 
-                <div class="scuola-anni-coordinatori">
-                  <h3 class="scuola-anni-etichetta">Coordinatori</h3>
-                  @forelse ($classe->coordinatori as $coordinatore)
-                    <div class="scuola-anni-persona">
-                      <x-persona-avatar :persona="$coordinatore" size="sm" />
-                      <div class="min-w-0">
-                        @include("scuola.templates.student", ["persona" => $coordinatore])
-                        @if ($coordinatore->pivot->tipo)
-                          <div class="small text-body-secondary">
-                            {{ ucfirst($coordinatore->pivot->tipo) }}
+                <div class="scuola-anni-alunni-blocco">
+                  @if ($classe->alunni->isEmpty())
+                    <p class="small text-body-secondary mb-0">Nessun alunno</p>
+                  @else
+                    {{-- the alunni as the tiles of the studenti of an elaborato: face, name and year of birth, the age in the anno on hover --}}
+                    <div class="person-profile foto-persone scuola-anni-alunni">
+                      <div class="profile-persone mb-0">
+                        @foreach ($classe->alunni->take($alunniNellaCard) as $alunno)
+                          @include("scuola.elaborati.partials.persona", ["persona" => $alunno, "annoNascita" => true, "annoInizio" => $anno->annoSolareInizio(), "annoScolastico" => $anno->scolastico, "conFoto" => false, "scheda" => true, "etichetta" => $alunniARoma->contains($alunno->id) ? "Roma" : null])
+                        @endforeach
+
+                        @if ($classe->alunni->count() > $alunniNellaCard)
+                          @php($altriAlunni = $classe->alunni->count() - $alunniNellaCard)
+                          <div class="profile-persona">
+                            <a
+                              class="profile-person profile-person-aggiungi"
+                              href="{{ route("scuola.classi.show", $classe->id) }}"
+                            >
+                              {{ trans_choice("{1} + :count altro alunno|[2,*] + :count altri alunni", $altriAlunni, ["count" => $altriAlunni]) }}
+                            </a>
                           </div>
                         @endif
                       </div>
                     </div>
-                  @empty
-                    <p class="small text-warning-emphasis mb-0">Nessun coordinatore</p>
-                  @endforelse
-                </div>
-
-                <div class="scuola-anni-alunni-blocco">
-                  <h3 class="scuola-anni-etichetta">Alunni</h3>
-                  @if ($classe->alunni->isEmpty())
-                    <p class="small text-body-secondary mb-0">Nessun alunno</p>
-                  @else
-                    <ul class="list-unstyled mb-0 scuola-anni-alunni">
-                      @foreach ($classe->alunni->take($alunniNellaCard) as $alunno)
-                        <li class="scuola-anni-persona">
-                          <x-persona-avatar :persona="$alunno" size="sm" />
-                          <div class="min-w-0">
-                            @include("scuola.templates.student", ["persona" => $alunno, "scheda" => true])
-                            <div class="small text-body-secondary">
-                              @if ($alunno->data_nascita)
-                                {{ Carbon::parse($alunno->data_nascita)->year }}
-                              @endif
-                              @if ($alunniARoma->contains($alunno->id))
-                                <span class="badge text-bg-warning">Roma</span>
-                              @endif
-                            </div>
-                          </div>
-                        </li>
-                      @endforeach
-                      @if ($classe->alunni->count() > $alunniNellaCard)
-                        @php($altriAlunni = $classe->alunni->count() - $alunniNellaCard)
-                        <li class="scuola-anni-persona">
-                          <a
-                            href="{{ route("scuola.classi.show", $classe->id) }}"
-                          >
-                            {{ trans_choice("{1} + :count altro alunno|[2,*] + :count altri alunni", $altriAlunni, ["count" => $altriAlunni]) }}
-                          </a>
-                        </li>
-                      @endif
-                    </ul>
                   @endif
                 </div>
 
