@@ -15,6 +15,7 @@ use App\Console\Commands\PersoneAvatarTrovaFotoCommand;
 use App\Console\Commands\PersoneImportAvatarDecessiCommand;
 use App\Console\Commands\PhotosRebuildPeopleKeywordsCommand;
 use App\Console\Commands\SynchPeopleOnPhotosCommand;
+use App\Console\Commands\TranscriptsCheckDocxCommand;
 use App\Console\Commands\TranscriptsImportDocxCommand;
 use App\Console\Commands\TranscriptsImportExcelCommand;
 use App\Console\Commands\TranscriptsImportMp3Command;
@@ -41,6 +42,7 @@ final class Kernel extends ConsoleKernel
         PersoneAvatarTrovaFotoCommand::class,
         PersoneAvatarDaVoltiCommand::class,
         DetectPhotoIssuesCommand::class,
+        TranscriptsCheckDocxCommand::class,
         TranscriptsImportDocxCommand::class,
         TranscriptsSyncCommand::class,
         TranscriptsImportExcelCommand::class,
