@@ -41,6 +41,9 @@ final class TranscriptDocxReader
 
     private const TABLE_OF_CONTENTS = 'Sommario automatico di Word (righe non lette)';
 
+    /** The reds of the transcriber's notes: FF0000 and, in some years, a slightly darker EE0000. */
+    private const REDS = ['FF0000', 'EE0000'];
+
     /** Elements that carry no text and no information we keep. */
     private const IGNORED = [
         'pPr', 'rPr', 'bookmarkStart', 'bookmarkEnd', 'proofErr', 'commentRangeStart', 'commentRangeEnd',
@@ -525,7 +528,7 @@ final class TranscriptDocxReader
         $vertAlign = $direct['vertAlign'] ?? $fromStyle['vertAlign'];
         $color = mb_strtoupper($direct['color'] ?? $fromStyle['color'] ?? 'auto');
 
-        if (! in_array($color, ['AUTO', '000000', 'FF0000'], true)) {
+        if (! in_array($color, ['AUTO', '000000', ...self::REDS], true)) {
             $this->report->otherColor($color, $this->where, $this->runText($run));
         }
 
@@ -535,7 +538,7 @@ final class TranscriptDocxReader
             $underline ? 'underline' : null,
             $vertAlign === 'superscript' ? 'superscript' : null,
             $vertAlign === 'subscript' ? 'subscript' : null,
-            $color === 'FF0000' ? 'red' : null,
+            in_array($color, self::REDS, true) ? 'red' : null,
         ]));
     }
 

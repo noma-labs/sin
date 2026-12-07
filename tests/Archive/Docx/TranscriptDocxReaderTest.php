@@ -78,7 +78,7 @@ function twoTranscriptsDocx(): string
           <w:r><w:rPr><w:color w:val="0000FF"/></w:rPr><w:t xml:space="preserve"> blu</w:t></w:r>
         </w:p>
         <w:p>
-          <w:r><w:t xml:space="preserve">Pagina </w:t></w:r>
+          <w:r><w:rPr><w:color w:val="EE0000"/></w:rPr><w:t xml:space="preserve">(non si capisce) </w:t></w:r><w:r><w:t xml:space="preserve">Pagina </w:t></w:r>
           <w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r>
           <w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>7</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>
           <w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><w:txbxContent><w:p><w:r><w:t>Schema – sintesi</w:t></w:r></w:p></w:txbxContent></w:drawing></mc:Choice><mc:Fallback><w:pict/></mc:Fallback></mc:AlternateContent></w:r>
@@ -141,7 +141,7 @@ it('writes each transcript of a docx as markdown, keeping formatting, notes and 
 
             <u>sottolineato</u> non grassetto H<sub>2</sub>O, 1<sup>a</sup> UNA: blu
 
-            Pagina 7
+            {(non si capisce)} Pagina 7
 
             ## Un sottotitolo
 
