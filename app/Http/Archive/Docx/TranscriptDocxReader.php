@@ -45,6 +45,7 @@ final class TranscriptDocxReader
         'permStart', 'permEnd', 'sdtPr', 'sdtEndPr', 'lastRenderedPageBreak', 'footnoteRef', 'endnoteRef',
         'separator', 'continuationSeparator', 'annotationRef', 'commentReference', 'softHyphen', 'del',
         'moveFrom', 'delText', 'moveFromRangeStart', 'moveFromRangeEnd', 'moveToRangeStart', 'moveToRangeEnd',
+        'smartTagPr', 'customXmlPr',
     ];
 
     /** Containers whose children are read as part of the paragraph. */
@@ -63,8 +64,13 @@ final class TranscriptDocxReader
 
     private string $where = self::BEFORE_FIRST_HEADING;
 
-    /** @var array{heading: string, code: ?string, title: ?string, references: list<string>, blocks: list<Block>, notes: list<Note>}|null */
+    /** @var array{heading: string, code: ?string, title: ?string, references: list<string>, blocks: list<Block>, notes: list<Note>, headingNotes: list<int>}|null */
     private ?array $transcript = null;
+
+    private bool $isReadingHeading = false;
+
+    /** @var list<array{kind: 'footnote'|'endnote', element: ?DOMElement}> the notes of the Titolo2 being read, for the transcript it starts */
+    private array $headingNotes = [];
 
     /**
      * @return Generator<int, TranscriptDocument>
@@ -74,6 +80,7 @@ final class TranscriptDocxReader
         $this->report = $report;
         $this->transcript = null;
         $this->fields = [];
+        $this->headingNotes = [];
         $this->where = self::BEFORE_FIRST_HEADING;
         $this->loadParts($path);
 
@@ -137,12 +144,31 @@ final class TranscriptDocxReader
         $this->report->sourceIndexFields += $this->countSourceIndexFields($xpath, $paragraph);
 
         $pieces = new InlinePieces;
-        $this->walk($paragraph, $pieces, $this->transcript !== null && $style !== 'heading 2');
+        $this->isReadingHeading = $style === 'heading 2';
+        $this->headingNotes = [];
+        $this->walk($paragraph, $pieces, $this->transcript !== null);
+        $this->isReadingHeading = false;
         $this->report->compareText($this->where, $this->sourceText($xpath, $paragraph), $pieces->plainText());
+
+        if ($style === 'heading 2' && DocxImportReport::normalize($pieces->plainText()) === '') {
+            $this->report->emptyHeadings[] = $this->where;
+
+            if ($this->headingNotes !== []) {
+                $this->report->warnings[] = "{$this->where}: una nota in un Titolo2 vuoto, non letta.";
+            }
+
+            return null;
+        }
 
         if ($style === 'heading 2') {
             $finished = $this->transcript !== null ? $this->finishTranscript() : null;
             $this->startTranscript(DocxImportReport::normalize($pieces->plainText()));
+
+            $numbers = array_map(fn (array $note): int => $this->addNote($note['kind'], $note['element']), $this->headingNotes);
+
+            if ($this->transcript !== null) {
+                $this->transcript['headingNotes'] = $numbers;
+            }
 
             return $finished;
         }
@@ -189,7 +215,7 @@ final class TranscriptDocxReader
             $this->report->headingsWithoutCode[] = $heading;
         }
 
-        $this->transcript = ['heading' => $heading, 'code' => $code, 'title' => $title, 'references' => [], 'blocks' => [], 'notes' => []];
+        $this->transcript = ['heading' => $heading, 'code' => $code, 'title' => $title, 'references' => [], 'blocks' => [], 'notes' => [], 'headingNotes' => []];
         $this->report->transcripts++;
     }
 
@@ -209,6 +235,7 @@ final class TranscriptDocxReader
             references: $transcript['references'],
             blocks: $transcript['blocks'],
             notes: $transcript['notes'],
+            headingNotes: $transcript['headingNotes'],
         );
     }
 
@@ -252,38 +279,56 @@ final class TranscriptDocxReader
 
     private function run(DOMElement $run, InlinePieces $pieces, bool $keepsNotes): void
     {
-        $marks = $this->marks($this->firstChild($run, 'rPr'));
+        $marks = $this->marks($run);
 
         foreach ($run->childNodes as $child) {
-            if (! $child instanceof DOMElement) {
-                continue;
+            if ($child instanceof DOMElement) {
+                $this->runChild($child, $marks, $pieces, $keepsNotes);
             }
-
-            if ($child->namespaceURI !== self::W) {
-                $this->report->skip("Elemento sconosciuto {$child->nodeName}", $this->where, $child->textContent);
-
-                continue;
-            }
-
-            match ($child->localName) {
-                't' => $pieces->text($child->textContent, $marks),
-                'tab' => $pieces->text(' ', $marks),
-                'noBreakHyphen' => $pieces->text('-', $marks),
-                'cr' => $pieces->lineBreak(),
-                'br' => in_array($child->getAttributeNS(self::W, 'type'), ['page', 'column'], true)
-                    ? $pieces->text(' ', $marks)
-                    : $pieces->lineBreak(),
-                'footnoteReference' => $this->noteReference('footnote', $child, $pieces, $keepsNotes),
-                'endnoteReference' => $this->noteReference('endnote', $child, $pieces, $keepsNotes),
-                'fldChar' => $this->fieldCharacter($child, $pieces),
-                'instrText' => $this->fieldInstruction($child->textContent),
-                'drawing', 'pict', 'object' => $this->report->skip('Immagine o casella di testo', $this->where, $child->textContent),
-                'sym' => $this->report->skip('Simbolo (w:sym)', $this->where, $child->getAttributeNS(self::W, 'char')),
-                default => in_array($child->localName, self::IGNORED, true)
-                    ? null
-                    : $this->report->skip("Elemento sconosciuto w:{$child->localName}", $this->where, $child->textContent),
-            };
         }
+    }
+
+    /**
+     * @param  list<Mark>  $marks
+     */
+    private function runChild(DOMElement $child, array $marks, InlinePieces $pieces, bool $keepsNotes): void
+    {
+        if ($child->namespaceURI === self::MC && $child->localName === 'AlternateContent') {
+            $choice = $this->firstChild($child, 'Choice', self::MC);
+
+            foreach ($choice->childNodes ?? [] as $alternative) {
+                if ($alternative instanceof DOMElement) {
+                    $this->runChild($alternative, $marks, $pieces, $keepsNotes);
+                }
+            }
+
+            return;
+        }
+
+        if ($child->namespaceURI !== self::W) {
+            $this->report->skip("Elemento sconosciuto {$child->nodeName}", $this->where, $child->textContent);
+
+            return;
+        }
+
+        match ($child->localName) {
+            't' => $pieces->text($child->textContent, $marks),
+            'tab' => $pieces->text(' ', $marks),
+            'noBreakHyphen' => $pieces->text('-', $marks),
+            'cr' => $pieces->lineBreak(),
+            'br' => in_array($child->getAttributeNS(self::W, 'type'), ['page', 'column'], true)
+                ? $pieces->text(' ', $marks)
+                : $pieces->lineBreak(),
+            'footnoteReference' => $this->noteReference('footnote', $child, $pieces, $keepsNotes),
+            'endnoteReference' => $this->noteReference('endnote', $child, $pieces, $keepsNotes),
+            'fldChar' => $this->fieldCharacter($child, $pieces),
+            'instrText' => $this->fieldInstruction($child->textContent),
+            'drawing', 'pict', 'object' => $this->report->skip('Immagine o casella di testo', $this->where, $child->textContent),
+            'sym' => $this->report->skip('Simbolo (w:sym)', $this->where, $child->getAttributeNS(self::W, 'char')),
+            default => in_array($child->localName, self::IGNORED, true)
+                ? null
+                : $this->report->skip("Elemento sconosciuto w:{$child->localName}", $this->where, $child->textContent),
+        };
     }
 
     private function fieldCharacter(DOMElement $fieldCharacter, InlinePieces $pieces): void
@@ -367,16 +412,38 @@ final class TranscriptDocxReader
             $this->report->warnings[] = "{$this->where}: la nota {$kind} {$id} non esiste nel file.";
         }
 
-        if (! $keepsNotes || $this->transcript === null) {
-            $this->report->warnings[] = "{$this->where}: una nota fuori dal testo delle trascrizioni (titolo o testo prima del primo Titolo2).";
+        if ($this->isReadingHeading) {
+            $this->headingNotes[] = ['kind' => $kind, 'element' => $element];
 
             return;
+        }
+
+        if (! $keepsNotes || $this->transcript === null) {
+            $this->report->warnings[] = "{$this->where}: una nota nel testo prima del primo Titolo2, che non appartiene a nessuna trascrizione.";
+
+            return;
+        }
+
+        $pieces->note($this->addNote($kind, $element));
+    }
+
+    /**
+     * Adds a note to the current transcript.
+     *
+     * @param  'footnote'|'endnote'  $kind
+     * @return int the number of the note in the transcript
+     */
+    private function addNote(string $kind, ?DOMElement $element): int
+    {
+        if ($this->transcript === null) {
+            throw new RuntimeException('No transcript for the note.');
         }
 
         $number = count($this->transcript['notes']) + 1;
         $this->transcript['notes'][] = ['number' => $number, 'kind' => $kind, 'pieces' => $element !== null ? $this->notePieces($element) : []];
         $this->report->notes++;
-        $pieces->note($number);
+
+        return $number;
     }
 
     /**
@@ -415,8 +482,9 @@ final class TranscriptDocxReader
     /**
      * @return list<Mark>
      */
-    private function marks(?DOMElement $runProperties): array
+    private function marks(DOMElement $run): array
     {
+        $runProperties = $this->firstChild($run, 'rPr');
         $direct = $this->runProperties($runProperties);
         $style = $runProperties !== null ? $this->firstChild($runProperties, 'rStyle') : null;
         $fromStyle = $style !== null ? $this->styleProperties($style->getAttributeNS(self::W, 'val')) : $this->emptyProperties();
@@ -428,7 +496,7 @@ final class TranscriptDocxReader
         $color = mb_strtoupper($direct['color'] ?? $fromStyle['color'] ?? 'auto');
 
         if (! in_array($color, ['AUTO', '000000', 'FF0000'], true)) {
-            $this->report->otherColor($color);
+            $this->report->otherColor($color, $this->where, $this->runText($run));
         }
 
         return array_values(array_filter([
@@ -439,6 +507,19 @@ final class TranscriptDocxReader
             $vertAlign === 'subscript' ? 'subscript' : null,
             $color === 'FF0000' ? 'red' : null,
         ]));
+    }
+
+    private function runText(DOMElement $run): string
+    {
+        $text = '';
+
+        foreach ($run->childNodes as $child) {
+            if ($child instanceof DOMElement && $child->namespaceURI === self::W && $child->localName === 't') {
+                $text .= $child->textContent;
+            }
+        }
+
+        return $text;
     }
 
     /**

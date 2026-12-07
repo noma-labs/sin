@@ -119,6 +119,10 @@ final class TranscriptsCheckDocxCommand extends Command
             }
         }
 
+        foreach ($report->emptyHeadings as $where) {
+            $this->warn("Titolo2 vuoto, ignorato, dopo: {$where}");
+        }
+
         foreach ($report->headingsWithoutCode as $heading) {
             $this->warn("Titolo senza un codice valido: {$heading}");
         }
@@ -132,8 +136,9 @@ final class TranscriptsCheckDocxCommand extends Command
             $this->warn("Non letto: {$element} ({$skipped['count']}) in ".Str::limit(implode(', ', $skipped['where']), 150).$text);
         }
 
-        foreach ($report->otherColors as $color => $count) {
-            $this->warn("Colore ignorato #{$color}: {$count} parti");
+        foreach ($report->otherColors as $color => $colored) {
+            $text = $colored['text'] !== [] ? ' — testo: '.Str::limit(implode(' | ', $colored['text']), 150) : '';
+            $this->warn("Colore ignorato #{$color}: {$colored['count']} parti in ".Str::limit(implode(', ', $colored['where']), 150).$text);
         }
 
         foreach (array_unique($report->warnings) as $warning) {

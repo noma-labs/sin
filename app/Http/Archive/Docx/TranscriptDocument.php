@@ -22,6 +22,7 @@ final readonly class TranscriptDocument
      * @param  list<string>  $references  the lines in the "Nomi" style: where the text was used or published
      * @param  list<Block>  $blocks
      * @param  list<Note>  $notes  numbered from 1 in each transcript
+     * @param  list<int>  $headingNotes  the numbers of the notes marked in the heading (Titolo2)
      */
     public function __construct(
         public string $heading,
@@ -30,6 +31,7 @@ final readonly class TranscriptDocument
         public array $references,
         public array $blocks,
         public array $notes,
+        public array $headingNotes = [],
     ) {}
 
     /**
