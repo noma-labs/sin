@@ -13,7 +13,8 @@ use JsonException;
  * - underline, superscript, subscript: `<u>…</u>`, `<sup>…</sup>`, `<sub>…</sub>`
  * - red text (the transcriber's notes, the minutes on the tape): `{…}`
  * - index entry (XE field): `{XE "Chiesa:crisi"}`
- * - heading, code, title and references in the front matter
+ * - heading, code, title and references in the front matter; the notes marked in the heading in
+ *   `heading_notes`, as their text cannot be linked from the front matter
  *
  * The characters of the text that mean something in Markdown are escaped, so the text stays literal.
  * Where `*` cannot open or close (punctuation next to a letter) bold and italics fall back to
@@ -55,6 +56,10 @@ final class MarkdownWriter
             foreach ($document->references as $reference) {
                 $frontMatter[] = '  - '.$this->yamlString($reference);
             }
+        }
+
+        if ($document->headingNotes !== []) {
+            $frontMatter[] = 'heading_notes: ['.implode(', ', $document->headingNotes).']';
         }
 
         $frontMatter[] = '---';

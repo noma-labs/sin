@@ -80,18 +80,21 @@ function twoTranscriptsDocx(): string
           <w:r><w:t xml:space="preserve">Pagina </w:t></w:r>
           <w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r>
           <w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>7</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>
+          <w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><w:txbxContent><w:p><w:r><w:t>Schema – sintesi</w:t></w:r></w:p></w:txbxContent></w:drawing></mc:Choice><mc:Fallback><w:pict/></mc:Fallback></mc:AlternateContent></w:r>
         </w:p>
         <w:p><w:pPr><w:pStyle w:val="Titolo3"/></w:pPr><w:r><w:t>Un sottotitolo</w:t></w:r></w:p>
         <w:tbl><w:tr><w:tc><w:p><w:r><w:t>testo in tabella</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
         <w:p><w:r><w:t># non titolo *stelle* _sotto_ [parentesi] {graffe} &lt;tag&gt; &amp;amp; \ fine</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pStyle w:val="Titolo2"/></w:pPr></w:p>
         <w:p><w:r><w:t>1976. anno</w:t></w:r></w:p>
-        <w:p><w:pPr><w:pStyle w:val="Titolo2"/></w:pPr><w:r><w:t>76020200AIL MATRIMONIO</w:t></w:r></w:p>
-        <w:p><w:r><w:t>Il vescovo</w:t></w:r><w:r><w:rPr><w:rStyle w:val="Rimando"/></w:rPr><w:footnoteReference w:id="2"/></w:r><w:r><w:t xml:space="preserve"> di Carpi.</w:t></w:r></w:p>
+        <w:p><w:pPr><w:pStyle w:val="Titolo2"/></w:pPr><w:r><w:t>76020200AIL MATRIMONIO</w:t></w:r><w:r><w:rPr><w:rStyle w:val="Rimando"/></w:rPr><w:footnoteReference w:id="3"/></w:r></w:p>
+        <w:p><w:r><w:t>Il vescovo</w:t></w:r><w:r><w:rPr><w:rStyle w:val="Rimando"/></w:rPr><w:footnoteReference w:id="2"/></w:r><w:r><w:t xml:space="preserve"> di </w:t></w:r><w:smartTag w:element="place"><w:smartTagPr><w:attr w:name="ProductID" w:val="Carpi"/></w:smartTagPr><w:r><w:t>Carpi</w:t></w:r></w:smartTag><w:r><w:t>.</w:t></w:r></w:p>
         XML;
 
     $footnotes = <<<'XML'
         <w:footnote w:id="1"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> Mt 12, 34</w:t></w:r></w:p></w:footnote>
         <w:footnote w:id="2"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> Mons. </w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>Giovanni Pranzini</w:t></w:r><w:r><w:t>, vescovo di Carpi</w:t></w:r></w:p></w:footnote>
+        <w:footnote w:id="3"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> Registrazione su nastro.</w:t></w:r></w:p></w:footnote>
         XML;
 
     return transcriptsDocx($body, $footnotes);
@@ -148,11 +151,14 @@ it('writes each transcript of a docx as markdown, keeping formatting, notes and 
             code: null
             title: null
             references: []
+            heading_notes: [1]
             ---
 
-            Il vescovo[^1] di Carpi.
+            Il vescovo[^2] di Carpi.
 
-            [^1]: Mons. **Giovanni Pranzini**, vescovo di Carpi
+            [^1]: Registrazione su nastro.
+
+            [^2]: Mons. **Giovanni Pranzini**, vescovo di Carpi
 
             MD);
 });
@@ -162,8 +168,8 @@ it('checks that no text, note or index entry is lost and reports what it did not
 
     expect($report->isFaithful())->toBeTrue()
         ->and($report->transcripts)->toBe(2)
-        ->and($report->notes)->toBe(2)
-        ->and($report->sourceNoteReferences)->toBe(2)
+        ->and($report->notes)->toBe(3)
+        ->and($report->sourceNoteReferences)->toBe(3)
         ->and($report->indexEntries)->toBe(1)
         ->and($report->sourceIndexFields)->toBe(1)
         ->and($report->references)->toBe(1)
@@ -171,9 +177,14 @@ it('checks that no text, note or index entry is lost and reports what it did not
         ->and($report->lineBreaks)->toBe(1)
         ->and($report->textBeforeFirstHeading)->toBe(["Indice dell'anno"])
         ->and($report->headingsWithoutCode)->toBe(['76020200AIL MATRIMONIO'])
-        ->and($report->otherColors)->toBe(['0000FF' => 1])
-        ->and(array_keys($report->skipped))->toBe(['Tabella (il testo delle celle è letto come paragrafi)'])
-        ->and($documents[1]->notes[0]['number'])->toBe(1);
+        ->and($report->emptyHeadings)->toBe(['76010511 PRIMO DISCORSO'])
+        ->and($report->otherColors)->toBe(['0000FF' => ['count' => 1, 'where' => ['76010511 PRIMO DISCORSO'], 'text' => ['blu']]])
+        ->and($report->skipped)->toBe([
+            'Immagine o casella di testo' => ['count' => 1, 'where' => ['76010511 PRIMO DISCORSO'], 'text' => ['Schema – sintesi']],
+            'Tabella (il testo delle celle è letto come paragrafi)' => ['count' => 1, 'where' => ['76010511 PRIMO DISCORSO'], 'text' => []],
+        ])
+        ->and($documents[1]->headingNotes)->toBe([1])
+        ->and($report->warnings)->toBe([]);
 });
 
 it('fails the check when the word has text in a place the reader does not read', function (): void {
@@ -229,12 +240,13 @@ it('prints the check of a docx and writes one markdown file per transcript', fun
         ->expectsOutputToContain('✓ Testo identico al Word')
         ->expectsOutputToContain('✓ Note complete')
         ->expectsOutputToContain('Titolo senza un codice valido: 76020200AIL MATRIMONIO')
-        ->expectsOutputToContain('Colore ignorato #0000FF: 1 parti')
+        ->expectsOutputToContain('Colore ignorato #0000FF: 1 parti in 76010511 PRIMO DISCORSO — testo: blu')
+        ->expectsOutputToContain('Titolo2 vuoto, ignorato, dopo: 76010511 PRIMO DISCORSO')
         ->assertSuccessful();
 
     expect(glob("{$dump}/*.md"))->toHaveCount(2)
         ->and((string) file_get_contents("{$dump}/76010511.md"))->toContain('**Don Zeno:**')
-        ->and((string) file_get_contents("{$dump}/76020200ail-matrimonio.md"))->toContain('Il vescovo[^1] di Carpi.');
+        ->and((string) file_get_contents("{$dump}/76020200ail-matrimonio.md"))->toContain('Il vescovo[^2] di Carpi.');
 });
 
 it('fails the check command when text is lost', function (): void {

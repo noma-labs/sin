@@ -50,8 +50,11 @@ final class DocxImportReport
     /** @var array<string, array{count: int, where: list<string>, text: list<string>}> */
     public array $skipped = [];
 
-    /** @var array<string, int> */
+    /** @var array<string, array{count: int, where: list<string>, text: list<string>}> the colours other than red, with where they are and some of their text */
     public array $otherColors = [];
+
+    /** @var list<string> the transcripts followed by an empty Titolo2, which is ignored */
+    public array $emptyHeadings = [];
 
     /** @var list<string> */
     public array $warnings = [];
@@ -90,9 +93,20 @@ final class DocxImportReport
         }
     }
 
-    public function otherColor(string $color): void
+    public function otherColor(string $color, string $where, string $text): void
     {
-        $this->otherColors[$color] = ($this->otherColors[$color] ?? 0) + 1;
+        $this->otherColors[$color] ??= ['count' => 0, 'where' => [], 'text' => []];
+        $this->otherColors[$color]['count']++;
+
+        if (! in_array($where, $this->otherColors[$color]['where'], true)) {
+            $this->otherColors[$color]['where'][] = $where;
+        }
+
+        $text = self::normalize($text);
+
+        if ($text !== '' && count($this->otherColors[$color]['text']) < 3) {
+            $this->otherColors[$color]['text'][] = $text;
+        }
     }
 
     public function code(string $code): void
