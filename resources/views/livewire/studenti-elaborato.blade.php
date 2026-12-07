@@ -172,7 +172,7 @@
                 type="button"
                 class="btn btn-sm btn-outline-danger py-0"
                 wire:click="rimuovi({{ $persona->id }})"
-                title="Togli {{ $persona->nominativo }} dagli studenti"
+                title="Togli {{ App\View\Components\PersonaNome::nomeCognome($persona) }} dagli studenti"
               >
                 Togli
               </button>

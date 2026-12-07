@@ -10,7 +10,7 @@
 @endphp
 
 <div class="profile-persona">
-  {{-- the tile of a studente ($scheda) leads to their scheda studente; the others to the profile for who can see the persone, else they are links without href: not clickable. The nome and cognome only on hover, to keep the tiles short --}}
+  {{-- the tile of a studente ($scheda) leads to their scheda studente; the others to the profile for who can see the persone, else they are links without href: not clickable. The nome and cognome on the tile, not the nominativo --}}
   <a
     class="profile-person"
     title="{{ $titolo }}"
@@ -25,8 +25,7 @@
       size="md"
       class="profile-person-foto"
     />
-    <span class="profile-person-nome"> {{ $persona->nominativo }} </span>
-    <span class="visually-hidden">{{ $nomeCognome }}</span>
+    <span class="profile-person-nome"> {{ $nomeCognome }} </span>
     @if ($etaNellAnno > 0 || $annoDiNascita || ($etichetta ?? null))
       <span class="profile-person-dettagli">
         @if ($annoDiNascita)
