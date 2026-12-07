@@ -232,7 +232,7 @@ it('leads the tiles of the studenti to their scheda studente and the coordinator
         ->assertDontSee(route('nomadelfia.person.profile', $coordinatore->id), false);
 });
 
-it('shows the nome and cognome of the studenti of an elaborato on hover of their tile, leaving the nominativo on it', function (): void {
+it('shows the nome and cognome of the studenti of an elaborato on their tile, not the nominativo', function (): void {
     $studente = Studente::factory()->create(['nome' => 'ELIO', 'cognome' => 'SPAZIANI', 'nominativo' => 'Elio S.', 'data_nascita' => fake()->unique()->date()]);
     $elaborato = Elaborato::factory()->create();
     DB::connection('db_scuola')->table('elaborati_studenti')->insert(['elaborato_id' => $elaborato->id, 'studente_id' => $studente->id]);
@@ -242,7 +242,8 @@ it('shows the nome and cognome of the studenti of an elaborato on hover of their
     $this->get(route('scuola.elaborati.show', $elaborato->id))
         ->assertOk()
         ->assertSeeHtml('title="Elio Spaziani"')
-        ->assertSeeHtmlInOrder(['<span class="profile-person-nome"> Elio S. </span>', '<span class="visually-hidden">Elio Spaziani</span>']);
+        ->assertSeeHtml('<span class="profile-person-nome"> Elio Spaziani </span>')
+        ->assertDontSeeHtml('<span class="profile-person-nome"> Elio S. </span>');
 });
 
 it('does not show the age of the studenti when the anno scolastico of the elaborato is not in the form 2011/2012', function (): void {
