@@ -39,6 +39,8 @@ final class TranscriptDocxReader
 
     private const BEFORE_FIRST_HEADING = '(prima del primo Titolo2)';
 
+    private const TABLE_OF_CONTENTS = 'Sommario automatico di Word (righe non lette)';
+
     /** Elements that carry no text and no information we keep. */
     private const IGNORED = [
         'pPr', 'rPr', 'bookmarkStart', 'bookmarkEnd', 'proofErr', 'commentRangeStart', 'commentRangeEnd',
@@ -143,6 +145,12 @@ final class TranscriptDocxReader
         $this->report->sourceNoteReferences += $this->countSourceNoteReferences($xpath, $paragraph);
         $this->report->sourceIndexFields += $this->countSourceIndexFields($xpath, $paragraph);
 
+        if ($style === 'toc heading' || preg_match('/^toc \d$/', $style) === 1) {
+            $this->skipTableOfContentsLine();
+
+            return null;
+        }
+
         $pieces = new InlinePieces;
         $this->isReadingHeading = $style === 'heading 2';
         $this->headingNotes = [];
@@ -198,6 +206,28 @@ final class TranscriptDocxReader
         $type === 'subheading' ? $this->report->subheadings++ : $this->report->paragraphs++;
 
         return null;
+    }
+
+    /**
+     * The table of contents Word builds from the headings ("toc 1", "toc 2"… styles) lists the codes and
+     * the pages of the transcripts: it is not part of the one it follows. A "Sommario" or "Indice" line
+     * just before it, written in a plain paragraph, is its title and is dropped with it.
+     */
+    private function skipTableOfContentsLine(): void
+    {
+        $blocks = $this->transcript['blocks'] ?? [];
+        $last = $blocks === [] ? null : $blocks[array_key_last($blocks)];
+        $isTitle = $last !== null
+            && $last['type'] === 'paragraph'
+            && in_array(mb_strtolower(DocxImportReport::normalize(TranscriptDocument::plainText($last['pieces']))), ['sommario', 'indice'], true);
+
+        if ($isTitle && $this->transcript !== null) {
+            array_pop($this->transcript['blocks']);
+            $this->report->paragraphs--;
+            $this->report->skip(self::TABLE_OF_CONTENTS, $this->where);
+        }
+
+        $this->report->skip(self::TABLE_OF_CONTENTS, $this->where);
     }
 
     private function startTranscript(string $heading): void

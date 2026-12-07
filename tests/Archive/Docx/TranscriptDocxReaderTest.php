@@ -21,6 +21,7 @@ function transcriptsDocx(string $body, string $footnotes = ''): string
         <w:style w:type="paragraph" w:styleId="Titolo2"><w:name w:val="heading 2"/></w:style>
         <w:style w:type="paragraph" w:styleId="Titolo3"><w:name w:val="heading 3"/></w:style>
         <w:style w:type="paragraph" w:styleId="Nomi"><w:name w:val="Nomi"/></w:style>
+        <w:style w:type="paragraph" w:styleId="Sommario1"><w:name w:val="toc 1"/></w:style>
         <w:style w:type="character" w:styleId="Forte"><w:name w:val="Strong Emphasis"/><w:rPr><w:b/></w:rPr></w:style>
         <w:style w:type="character" w:styleId="Rimando"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>
         XML;
@@ -89,6 +90,14 @@ function twoTranscriptsDocx(): string
         <w:p><w:r><w:t>1976. anno</w:t></w:r></w:p>
         <w:p><w:pPr><w:pStyle w:val="Titolo2"/></w:pPr><w:r><w:t>76020200AIL MATRIMONIO</w:t></w:r><w:r><w:rPr><w:rStyle w:val="Rimando"/></w:rPr><w:footnoteReference w:id="3"/></w:r></w:p>
         <w:p><w:r><w:t>Il vescovo</w:t></w:r><w:r><w:rPr><w:rStyle w:val="Rimando"/></w:rPr><w:footnoteReference w:id="2"/></w:r><w:r><w:t xml:space="preserve"> di </w:t></w:r><w:smartTag w:element="place"><w:smartTagPr><w:attr w:name="ProductID" w:val="Carpi"/></w:smartTagPr><w:r><w:t>Carpi</w:t></w:r></w:smartTag><w:r><w:t>.</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Sommario</w:t></w:r></w:p>
+        <w:p>
+          <w:pPr><w:pStyle w:val="Sommario1"/></w:pPr>
+          <w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \o "1-3" \h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>
+          <w:hyperlink w:anchor="_Toc1"><w:r><w:t>76010511 PRIMO DISCORSO</w:t></w:r><w:r><w:tab/><w:t>1</w:t></w:r></w:hyperlink>
+        </w:p>
+        <w:p><w:pPr><w:pStyle w:val="Sommario1"/></w:pPr><w:hyperlink w:anchor="_Toc2"><w:r><w:t>76020200AIL MATRIMONIO</w:t></w:r><w:r><w:tab/><w:t>2</w:t></w:r></w:hyperlink></w:p>
+        <w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>
         XML;
 
     $footnotes = <<<'XML'
@@ -182,6 +191,7 @@ it('checks that no text, note or index entry is lost and reports what it did not
         ->and($report->skipped)->toBe([
             'Immagine o casella di testo' => ['count' => 1, 'where' => ['76010511 PRIMO DISCORSO'], 'text' => ['Schema – sintesi']],
             'Tabella (il testo delle celle è letto come paragrafi)' => ['count' => 1, 'where' => ['76010511 PRIMO DISCORSO'], 'text' => []],
+            'Sommario automatico di Word (righe non lette)' => ['count' => 3, 'where' => ['76020200AIL MATRIMONIO'], 'text' => []],
         ])
         ->and($documents[1]->headingNotes)->toBe([1])
         ->and($report->warnings)->toBe([]);
