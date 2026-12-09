@@ -15,12 +15,25 @@ final class PhotosIssuesBulkUpdateController
 {
     public function index(Request $request): View
     {
-        $openIssuesQuery = DB::connection('db_foto')
+        $type = $request->query('type');
+        $type = is_string($type) && array_key_exists($type, PhotosIssuesController::ISSUE_LABELS) ? $type : null;
+
+        $allOpenIssuesQuery = DB::connection('db_foto')
             ->table('photos_issues')
             ->leftJoin('photos', 'photos.id', '=', 'photos_issues.photo_id')
             ->leftJoin('dbf_all', 'dbf_all.id', '=', 'photos.dbf_id')
             ->whereNull('photos_issues.resolved_at')
             ->whereNotNull('dbf_all.datnum');
+
+        $countsByType = (clone $allOpenIssuesQuery)
+            ->selectRaw('photos_issues.issue_type, COUNT(DISTINCT dbf_all.datnum) as total')
+            ->groupBy('photos_issues.issue_type')
+            ->pluck('total', 'issue_type')
+            ->map(fn (mixed $total): int => is_numeric($total) ? (int) $total : 0)
+            ->all();
+
+        $openIssuesQuery = (clone $allOpenIssuesQuery)
+            ->when($type !== null, fn ($query) => $query->where('photos_issues.issue_type', $type));
 
         $photosWithIssuesCount = (clone $openIssuesQuery)
             ->distinct()
@@ -45,7 +58,8 @@ final class PhotosIssuesBulkUpdateController
             ->groupBy('photos_issues.issue_type', 'dbf_all.datnum')
             ->orderBy('dbf_all.datnum', 'asc')
             ->orderBy('photos_issues.issue_type', 'asc')
-            ->paginate(1);
+            ->paginate(1)
+            ->withQueryString();
 
         /** @var stdClass|null $currentGroup */
         $currentGroup = $datnumGroups->first();
@@ -85,11 +99,16 @@ final class PhotosIssuesBulkUpdateController
                 ->get()
             : collect();
 
+        $issueLabels = PhotosIssuesController::ISSUE_LABELS;
+
         return view('photo.issues.bulk', compact(
             'datnumGroups',
             'issues',
             'photosWithIssuesCount',
             'stripesWithIssuesCount',
+            'type',
+            'countsByType',
+            'issueLabels',
         ));
     }
 

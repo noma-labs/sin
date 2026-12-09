@@ -1,13 +1,6 @@
 @extends("photo.main")
 
 @php
-    $issueLabels = [
-        "not_yet_born" => "Persona non ancora nata",
-        "already_deceased" => "Persona già deceduta",
-        "year_mismatch_description" => "Anno non corrispondente alla descrizione",
-        "year_like_number_in_description" => "Numero simile all'anno nella descrizione",
-    ];
-
     $issueExplanations = [
         "not_yet_born" => "La data della foto è precedente alla nascita di una persona riconosciuta nella foto.",
         "already_deceased" => "La data della foto è successiva alla morte di una persona riconosciuta nella foto.",
@@ -54,6 +47,11 @@
         strisce con problemi aperti
       </small>
     </div>
+
+    @include("photo.issues.partials._filtro-tipo", [
+        "routeName" => "photos.issues.bulk.index",
+        "routeParameters" => [],
+    ])
 
     @if ($datnumGroups->total() > 0 && $currentGroup)
       <form
