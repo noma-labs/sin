@@ -81,6 +81,22 @@
           </dl>
         </details>
 
+        {{-- the date of the photos is changed in the bulk update of the issues, which keeps the old and the new date --}}
+        @can("photo.update")
+          @if ($striscia->photos->isNotEmpty())
+            <form
+              method="POST"
+              action="{{ route("photos.stripes.issues.store", $striscia->id) }}"
+              class="mb-3"
+            >
+              @csrf
+              <button type="submit" class="btn btn-sm btn-outline-primary">
+                Correggi la data delle foto nei problemi
+              </button>
+            </form>
+          @endif
+        @endcan
+
         {{-- the fotogrammi divided by their striscia when the row catalogues more strisce (00004–00009) --}}
         @php($piuStrisce = $striscia->numeroStriscia() !== $striscia->datnum)
         @if ($striscia->photos->isNotEmpty())

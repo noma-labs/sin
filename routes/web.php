@@ -91,6 +91,7 @@ use App\Photo\Controllers\PhotosIssuesBulkUpdateController;
 use App\Photo\Controllers\PhotosIssuesController;
 use App\Photo\Controllers\ReconciliationController;
 use App\Photo\Controllers\SlideshowController;
+use App\Photo\Controllers\StripeIssuesController;
 use App\Photo\Controllers\StripesController;
 use App\Rtn\Video\VideoController as RtnVideoController;
 use App\Scuola\Controllers\AnnoScolasticoClassiController;
@@ -477,6 +478,7 @@ Route::prefix('photos')->middleware('auth')->group(function () {
     Route::get('/stripes', [StripesController::class, 'index'])->middleware('can:photo.view')->name('photos.stripes.index');
     Route::get('/stripes/suggerimenti', [StripesController::class, 'suggerimenti'])->middleware('can:photo.view')->name('photos.stripes.suggerimenti');
     Route::get('/stripes/{stripe}', [StripesController::class, 'show'])->middleware('can:photo.view')->name('photos.stripes.show');
+    Route::post('/stripes/{stripe}/issues', [StripeIssuesController::class, 'store'])->middleware('can:photo.update')->name('photos.stripes.issues.store');
     Route::get('/albums', [AlbumController::class, 'index'])->middleware('can:photo.view')->name('photos.albums.index');
     Route::get('/albums/create', [AlbumController::class, 'create'])->middleware('can:photo.store')->name('photos.albums.create');
     Route::post('/albums', [AlbumController::class, 'store'])->middleware('can:photo.store')->name('photos.albums.store');
