@@ -1,14 +1,5 @@
 @extends("photo.main")
 
-@php
-    $issueLabels = [
-        "not_yet_born" => "Persona non ancora nata",
-        "already_deceased" => "Persona già deceduta",
-        "year_mismatch_description" => "Anno non corrispondente alla descrizione",
-        "year_like_number_in_description" => "Numero simile all'anno nella descrizione",
-    ];
-@endphp
-
 @section("title", "Problemi Foto")
 
 @section("content")
@@ -16,7 +7,7 @@
     <li class="nav-item">
       <a
         class="nav-link {{ $status === "open" ? "active" : "" }}"
-        href="{{ route("photos.issues.index", ["status" => "open"]) }}"
+        href="{{ route("photos.issues.index", ["status" => "open", "type" => $type]) }}"
       >
         Problemi Aperti
         @if ($status === "open")
@@ -29,7 +20,7 @@
     <li class="nav-item">
       <a
         class="nav-link {{ $status === "resolved" ? "active" : "" }}"
-        href="{{ route("photos.issues.index", ["status" => "resolved"]) }}"
+        href="{{ route("photos.issues.index", ["status" => "resolved", "type" => $type]) }}"
       >
         Problemi Risolti
         @if ($status === "resolved")
@@ -40,6 +31,28 @@
       </a>
     </li>
   </ul>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <a
+      class="btn btn-sm {{ $type === null ? "btn-dark" : "btn-outline-dark" }}"
+      href="{{ route("photos.issues.index", ["status" => $status]) }}"
+    >
+      Tutti
+      <span class="badge text-bg-light ms-1">
+        {{ array_sum($countsByType) }}
+      </span>
+    </a>
+    @foreach ($issueLabels as $issueType => $issueLabel)
+      <a
+        class="btn btn-sm {{ $type === $issueType ? "btn-dark" : "btn-outline-dark" }}"
+        href="{{ route("photos.issues.index", ["status" => $status, "type" => $issueType]) }}"
+      >
+        {{ $issueLabel }}
+        <span class="badge text-bg-light ms-1">
+          {{ $countsByType[$issueType] ?? 0 }}
+        </span>
+      </a>
+    @endforeach
+  </div>
   @if ($issues->total() > 0)
     @php
             $cardClass =
@@ -326,19 +339,13 @@
         @if ($issues->onFirstPage())
           <button class="btn btn-secondary" disabled>← Indietro</button>
         @else
-          <a
-            href="{{ $issues->previousPageUrl() . "&status=" . $status }}"
-            class="btn btn-primary"
-          >
+          <a href="{{ $issues->previousPageUrl() }}" class="btn btn-primary">
             ← Indietro
           </a>
         @endif
 
         @if ($issues->hasMorePages())
-          <a
-            href="{{ $issues->nextPageUrl() . "&status=" . $status }}"
-            class="btn btn-primary"
-          >
+          <a href="{{ $issues->nextPageUrl() }}" class="btn btn-primary">
             Avanti →
           </a>
         @else

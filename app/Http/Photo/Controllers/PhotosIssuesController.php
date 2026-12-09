@@ -13,9 +13,32 @@ use stdClass;
 
 final class PhotosIssuesController
 {
+    /** @var array<string, string> */
+    public const ISSUE_LABELS = [
+        'not_yet_born' => 'Persona non ancora nata',
+        'already_deceased' => 'Persona già deceduta',
+        'year_mismatch_description' => 'Anno non corrispondente alla descrizione',
+        'year_like_number_in_description' => "Numero simile all'anno nella descrizione",
+    ];
+
     public function index(Request $request): View
     {
         $status = $request->query('status', 'open');
+        $type = $request->query('type');
+        $type = is_string($type) && array_key_exists($type, self::ISSUE_LABELS) ? $type : null;
+
+        $countsByType = DB::connection('db_foto')
+            ->table('photos_issues')
+            ->when(
+                $status === 'resolved',
+                fn ($query) => $query->whereNotNull('resolved_at'),
+                fn ($query) => $query->whereNull('resolved_at'),
+            )
+            ->selectRaw('issue_type, COUNT(*) as total')
+            ->groupBy('issue_type')
+            ->pluck('total', 'issue_type')
+            ->map(fn (mixed $total): int => is_numeric($total) ? (int) $total : 0)
+            ->all();
 
         $query = DB::connection('db_foto')
             ->table('photos_issues')
@@ -43,21 +66,26 @@ final class PhotosIssuesController
             ')
             ->leftJoin('photos', 'photos.id', '=', 'photos_issues.photo_id')
             ->leftJoin('db_nomadelfia.persone as p', 'p.id', '=', 'photos_issues.persona_id')
-            ->leftJoin('dbf_all', 'dbf_all.id', '=', 'photos.dbf_id');
+            ->leftJoin('dbf_all', 'dbf_all.id', '=', 'photos.dbf_id')
+            ->when($type !== null, fn ($query) => $query->where('photos_issues.issue_type', $type));
 
         if ($status === 'resolved') {
             $issues = $query->whereNotNull('photos_issues.resolved_at')
                 ->latest('photos_issues.resolved_at')
-                ->paginate(1);
+                ->paginate(1)
+                ->withQueryString();
         } else {
             $issues = $query->whereNull('photos_issues.resolved_at')
                 ->orderBy('dbf_all.datnum', 'asc')
-                ->paginate(1);
+                ->paginate(1)
+                ->withQueryString();
         }
 
         $issues->through(fn (mixed $issue): object => $this->withParsedNote($issue));
 
-        return view('photo.issues.index', compact('issues', 'status'));
+        $issueLabels = self::ISSUE_LABELS;
+
+        return view('photo.issues.index', compact('issues', 'status', 'type', 'countsByType', 'issueLabels'));
     }
 
     public function update(Request $request, int $id): RedirectResponse
