@@ -19,6 +19,7 @@ final class PhotosIssuesController
         'already_deceased' => 'Persona già deceduta',
         'year_mismatch_description' => 'Anno non corrispondente alla descrizione',
         'year_like_number_in_description' => "Numero simile all'anno nella descrizione",
+        StripeIssuesController::ISSUE_TYPE => 'Data da controllare con la striscia',
     ];
 
     public function index(Request $request): View
