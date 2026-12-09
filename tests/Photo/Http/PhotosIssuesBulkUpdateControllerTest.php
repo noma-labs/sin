@@ -241,3 +241,21 @@ it('requires at least one issue_id for bulk update', function (): void {
         'issue_ids' => [],
     ])->assertSessionHasErrors('issue_ids');
 });
+
+it('shows only the strisce with issues of the chosen type, and keeps the type on the next striscia', function (): void {
+    $yearStrip = DbfAll::factory()->create(['datnum' => '00010', 'anum' => '00010']);
+    PhotoIssue::factory()->create(['photo_id' => Photo::factory()->create(['dbf_id' => $yearStrip->id])->id, 'issue_type' => 'year_like_number_in_description']);
+    foreach (['00020', '00030'] as $datnum) {
+        $strip = DbfAll::factory()->create(['datnum' => $datnum, 'anum' => $datnum]);
+        PhotoIssue::factory()->create(['photo_id' => Photo::factory()->create(['dbf_id' => $strip->id])->id, 'issue_type' => 'already_deceased']);
+    }
+
+    login();
+
+    get(action([PhotosIssuesBulkUpdateController::class, 'index'], ['type' => 'already_deceased']))
+        ->assertSuccessful()
+        ->assertSee('striscia 1 di 2')
+        ->assertSee('Striscia 00020')
+        ->assertDontSee('Striscia 00010')
+        ->assertSee(action([PhotosIssuesBulkUpdateController::class, 'index'], ['type' => 'already_deceased', 'page' => 2]));
+});

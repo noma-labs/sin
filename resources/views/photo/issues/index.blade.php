@@ -31,28 +31,10 @@
       </a>
     </li>
   </ul>
-  <div class="d-flex flex-wrap gap-2 mb-3">
-    <a
-      class="btn btn-sm {{ $type === null ? "btn-dark" : "btn-outline-dark" }}"
-      href="{{ route("photos.issues.index", ["status" => $status]) }}"
-    >
-      Tutti
-      <span class="badge text-bg-light ms-1">
-        {{ array_sum($countsByType) }}
-      </span>
-    </a>
-    @foreach ($issueLabels as $issueType => $issueLabel)
-      <a
-        class="btn btn-sm {{ $type === $issueType ? "btn-dark" : "btn-outline-dark" }}"
-        href="{{ route("photos.issues.index", ["status" => $status, "type" => $issueType]) }}"
-      >
-        {{ $issueLabel }}
-        <span class="badge text-bg-light ms-1">
-          {{ $countsByType[$issueType] ?? 0 }}
-        </span>
-      </a>
-    @endforeach
-  </div>
+  @include("photo.issues.partials._filtro-tipo", [
+      "routeName" => "photos.issues.index",
+      "routeParameters" => ["status" => $status],
+  ])
   @if ($issues->total() > 0)
     @php
             $cardClass =
