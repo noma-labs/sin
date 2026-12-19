@@ -1,6 +1,7 @@
+{{-- The correction of the nome, the tipo and the data di creazione of a famiglia; tornaIndietro brings back to the page of the form after saving. --}}
 <x-modal
   modal-title="Aggiorna famiglia"
-  button-title="Modifica"
+  :button-title="$buttonTitle ?? 'Modifica'"
   :button-style="$buttonStyle ?? 'btn-warning my-2'"
 >
   <x-slot:body>
@@ -12,6 +13,9 @@
     >
       @csrf
       @method("PUT")
+      @if ($tornaIndietro ?? false)
+        <input type="hidden" name="torna_indietro" value="1" />
+      @endif
       <div class="row mb-3">
         <label for="example-text-input" class="col-4 form-label">
           Nome famiglia
@@ -26,9 +30,15 @@
         </div>
       </div>
       <div class="row mb-3">
-        <label for="tipo" class="col-4 form-label">Tipo famiglia</label>
+        <label for="tipo-famiglia-{{ $famiglia->id }}" class="col-4 form-label">
+          Tipo famiglia
+        </label>
         <div class="col-8">
-          <select class="form-select" name="tipo" id="tipo">
+          <select
+            class="form-select"
+            name="tipo"
+            id="tipo-famiglia-{{ $famiglia->id }}"
+          >
             <option value="">---</option>
             @foreach (App\Anagrafe\Famiglia\Models\TipoFamiglia::cases() as $tipo)
               <option

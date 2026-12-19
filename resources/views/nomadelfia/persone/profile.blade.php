@@ -651,6 +651,9 @@
                 @if ($evento->periodo && $puoModificare)
                   @include("nomadelfia.persone.partials.percorso-periodo-azioni", ["periodo" => $evento->periodo, "uscita" => $evento->confinePeriodo === App\Nomadelfia\Persona\DataTransferObjects\TimelineEvent::PERIODO_USCITA])
                 @endif
+                @if ($evento->componente && $evento->famigliaComponente && $puoModificare)
+                  @include("nomadelfia.persone.partials.percorso-famiglia-azioni", ["evento" => $evento])
+                @endif
               </div>
             </li>
           @endforeach

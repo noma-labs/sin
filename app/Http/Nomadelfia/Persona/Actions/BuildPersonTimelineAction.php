@@ -38,15 +38,17 @@ final class BuildPersonTimelineAction
         $nascita = $persona->data_nascita ? Date::parse($persona->data_nascita) : null;
         $decesso = $persona->data_decesso ? Date::parse($persona->data_decesso) : null;
 
-        $evento = fn (Carbon $data, string $categoria, string $etichetta, string $titolo, ?string $dettaglio = null, ?Persona $altraPersona = null, bool $importante = false, ?Famiglia $famiglia = null, bool $dataRegistrata = true, ?PopolazioneNomadelfia $periodo = null, ?string $confinePeriodo = null, ?string $link = null): TimelineEvent => new TimelineEvent(
-            $data, $nascita instanceof Carbon ? (int) $nascita->diffInYears($data) : null, $categoria, $etichetta, $titolo, $dettaglio, $altraPersona, $importante, $famiglia, $dataRegistrata, $periodo, $confinePeriodo, $link
+        $evento = fn (Carbon $data, string $categoria, string $etichetta, string $titolo, ?string $dettaglio = null, ?Persona $altraPersona = null, bool $importante = false, ?Famiglia $famiglia = null, bool $dataRegistrata = true, ?PopolazioneNomadelfia $periodo = null, ?string $confinePeriodo = null, ?string $link = null, ?Persona $componente = null, ?Famiglia $famigliaComponente = null, bool $nascitaFamiglia = false): TimelineEvent => new TimelineEvent(
+            $data, $nascita instanceof Carbon ? (int) $nascita->diffInYears($data) : null, $categoria, $etichetta, $titolo, $dettaglio, $altraPersona, $importante, $famiglia, $dataRegistrata, $periodo, $confinePeriodo, $link, $componente, $famigliaComponente, $nascitaFamiglia
         );
 
         /** @var Collection<int, Famiglia&object{pivot: FamigliaPersona}> $percorsoFamiliare */
         $percorsoFamiliare = $persona->percorsoFamiliare()->get();
         $famigliaNascita = $percorsoFamiliare->first(fn ($famiglia): bool => $famiglia->pivot->posizione_famiglia === 'FIGLIO NATO');
 
-        // without the data di nascita the nascita stays the first event of the life, without a date
+        // without the data di nascita the nascita stays the first event of the life, without a date, and the birth in the
+        // famiglia is told, and corrected, by the event of the percorso familiare
+        $componenteNascita = $nascita instanceof Carbon && $famigliaNascita ? $famigliaNascita : null;
         $eventi = collect([$evento(
             $nascita ?? Date::parse('0001-01-01'),
             TimelineEvent::CATEGORIA_ANAGRAFE,
@@ -54,6 +56,8 @@ final class BuildPersonTimelineAction
             $persona->provincia_nascita ?: 'Luogo non indicato',
             collect([$nascita instanceof Carbon ? null : 'Data di nascita mancante', $famigliaNascita ? 'Nella famiglia '.$famigliaNascita->nome_famiglia : null])->filter()->implode(' · ') ?: null,
             dataRegistrata: $nascita instanceof Carbon,
+            componente: $componenteNascita ? $this->componente($persona, $componenteNascita) : null,
+            famigliaComponente: $componenteNascita,
         )]);
         $eventi = $eventi->merge($this->eventiPercorsoFamiliare($persona, $percorsoFamiliare, $evento));
 
@@ -131,7 +135,7 @@ final class BuildPersonTimelineAction
         }
 
         $famiglieSenzaConiuge = collect();
-        foreach ($persona->famiglie()->wherePivotIn('posizione_famiglia', ['CAPO FAMIGLIA', 'MOGLIE'])->get() as $famiglia) {
+        foreach ($persona->famiglie()->withPivot('posizione_famiglia')->wherePivotIn('posizione_famiglia', ['CAPO FAMIGLIA', 'MOGLIE'])->get() as $famiglia) {
             if ($famiglia->data_creazione) {
                 $creazione = Date::parse($famiglia->data_creazione);
                 // the other capofamiglia or moglie: also a deceased husband next to the vedova who heads the famiglia
@@ -148,6 +152,9 @@ final class BuildPersonTimelineAction
                         'Nasce la famiglia '.$famiglia->nome_famiglia,
                         $coniuge,
                         importante: true,
+                        componente: $this->componente($persona, $famiglia),
+                        famigliaComponente: $famiglia,
+                        nascitaFamiglia: true,
                     ));
 
                     $decessoConiuge = $coniuge->data_decesso ? Date::parse($coniuge->data_decesso) : null;
@@ -175,6 +182,8 @@ final class BuildPersonTimelineAction
                         'Famiglia',
                         ($figlio->isMaschio() ? 'Nasce il figlio ' : 'Nasce la figlia ').PersonaNome::testo($figlio),
                         altraPersona: $figlio,
+                        componente: $figlio,
+                        famigliaComponente: $famiglia,
                     ));
 
                     continue;
@@ -191,6 +200,8 @@ final class BuildPersonTimelineAction
                         ($figlio->pivot->posizione_famiglia === 'AGGREGATO' ? 'Aggrega ' : ($figlio->isMaschio() ? 'Accoglie il figlio ' : 'Accoglie la figlia ')).PersonaNome::testo($figlio),
                         ($figlio->isMaschio() ? 'Nato il ' : 'Nata il ').Date::parse($figlio->data_nascita)->format('d/m/Y'),
                         $figlio,
+                        componente: $figlio,
+                        famigliaComponente: $famiglia,
                     ));
                 }
             }
@@ -219,11 +230,22 @@ final class BuildPersonTimelineAction
                     'Diventa '.mb_strtolower($famiglia->tipo->nome()),
                     'Nasce la famiglia '.$famiglia->nome_famiglia,
                     importante: $famiglia->tipo === TipoFamiglia::MammaDiVocazione,
+                    componente: $this->componente($persona, $famiglia),
+                    famigliaComponente: $famiglia,
+                    nascitaFamiglia: true,
                 ));
 
                 continue;
             }
-            $eventi->push($evento($creazione, TimelineEvent::CATEGORIA_FAMIGLIA, 'Famiglia', 'Nasce la famiglia '.$famiglia->nome_famiglia));
+            $eventi->push($evento(
+                $creazione,
+                TimelineEvent::CATEGORIA_FAMIGLIA,
+                'Famiglia',
+                'Nasce la famiglia '.$famiglia->nome_famiglia,
+                componente: $this->componente($persona, $famiglia),
+                famigliaComponente: $famiglia,
+                nascitaFamiglia: true,
+            ));
         }
 
         if ($conScuola) {
@@ -258,7 +280,7 @@ final class BuildPersonTimelineAction
      * A famiglia without a known date keeps its place in the percorso familiare: right after the previous famiglia.
      *
      * @param  Collection<int, Famiglia&object{pivot: FamigliaPersona}>  $percorsoFamiliare  ordered from the first to the last famiglia
-     * @param  Closure(Carbon, string, string, string, ?string=, ?Persona=, bool=, ?Famiglia=, bool=): TimelineEvent  $evento
+     * @param  Closure(Carbon, string, string, string, ?string=, ?Persona=, bool=, ?Famiglia=, bool=, ?PopolazioneNomadelfia=, ?string=, ?string=, ?Persona=, ?Famiglia=, bool=): TimelineEvent  $evento
      * @return Collection<int, TimelineEvent>
      */
     private function eventiPercorsoFamiliare(Persona $persona, Collection $percorsoFamiliare, Closure $evento): Collection
@@ -304,6 +326,12 @@ final class BuildPersonTimelineAction
                 false,
                 $famiglia,
                 $dataRegistrata,
+                null,
+                null,
+                null,
+                $this->componente($persona, $famiglia),
+                $famiglia,
+                $isConiuge,
             ));
         }
 
@@ -315,7 +343,7 @@ final class BuildPersonTimelineAction
      * its first classe, with its anni scolastici, the number of classi and of the elaborati made in those anni.
      * They link to the scheda studente, which has the classi and the elaborati.
      *
-     * @param  Closure(Carbon, string, string, string, ?string=, ?Persona=, bool=, ?Famiglia=, bool=, ?PopolazioneNomadelfia=, ?string=, ?string=): TimelineEvent  $evento
+     * @param  Closure(Carbon, string, string, string, ?string=, ?Persona=, bool=, ?Famiglia=, bool=, ?PopolazioneNomadelfia=, ?string=, ?string=, ?Persona=, ?Famiglia=, bool=): TimelineEvent  $evento
      * @return Collection<int, TimelineEvent>
      */
     private function eventiScuola(Persona $persona, Closure $evento): Collection
@@ -378,6 +406,17 @@ final class BuildPersonTimelineAction
         }
 
         return $eventi;
+    }
+
+    /**
+     * The persona as componente of the famiglia: a copy of the persona with the pivot of the famiglia, for the
+     * correction of its place in the famiglia from the timeline.
+     *
+     * @param  Famiglia&object{pivot: FamigliaPersona}  $famiglia
+     */
+    private function componente(Persona $persona, Famiglia $famiglia): Persona
+    {
+        return (clone $persona)->setRelation('pivot', $famiglia->pivot);
     }
 
     private function primaEntrata(Persona $persona): ?Carbon
