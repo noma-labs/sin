@@ -244,6 +244,22 @@ it('changes the tipo of a famiglia', function (): void {
     $this->get(action([FamilyController::class, 'show'], $famiglia->id))->assertSee('Mamma di vocazione');
 });
 
+it('corrects from the percorso of the profile the data di creazione of a famiglia, going back to the profile', function (): void {
+    login();
+    $capofamiglia = Persona::factory()->maggiorenne()->maschio()->create();
+    $famiglia = Famiglia::factory()->create(['nome_famiglia' => 'Famiglia Da Correggere', 'data_creazione' => null]);
+    $famiglia->assegnaCapoFamiglia($capofamiglia);
+
+    $this->from(route('nomadelfia.person.profile', $capofamiglia->id))
+        ->put(action([FamilyController::class, 'update'], $famiglia->id), [
+            'nome_famiglia' => 'Famiglia Da Correggere',
+            'data_creazione' => '1998-06-12',
+            'torna_indietro' => '1',
+        ])->assertRedirect(route('nomadelfia.person.profile', $capofamiglia->id));
+
+    expect(Famiglia::findOrFail($famiglia->id)->data_creazione)->toBe('1998-06-12');
+});
+
 it('refuses a tipo of famiglia that does not exist', function (): void {
     login();
     $famiglia = Famiglia::factory()->create();

@@ -64,6 +64,28 @@ it('records the data di entrata of a figlio accolto in the famiglia', function (
     expect($famiglia->componenti()->where('persone.id', $figlio->id)->first()->pivot->data_entrata)->toBe('2014-09-01');
 });
 
+it('corrects from the percorso of the profile the posizione and the data di entrata of a figlio, going back to the profile', function (): void {
+    login();
+    $capofamiglia = Persona::factory()->maggiorenne()->maschio()->create();
+    $figlio = Persona::factory()->minorenne()->femmina()->create();
+    $famiglia = Famiglia::factory()->create();
+    $famiglia->assegnaCapoFamiglia($capofamiglia);
+    $famiglia->assegnaFiglioNato($figlio);
+
+    $this->from(route('nomadelfia.person.profile', $capofamiglia->id))
+        ->put(route('anagrafe.family.member.update', $famiglia->id), [
+            'persona_id' => $figlio->id,
+            'posizione' => 'FIGLIO ACCOLTO',
+            'stato' => '1',
+            'data_entrata' => '2014-09-01',
+            'torna_indietro' => '1',
+        ])->assertRedirect(route('nomadelfia.person.profile', $capofamiglia->id))
+        ->assertSessionHasNoErrors();
+
+    expect($famiglia->componenti()->where('persone.id', $figlio->id)->first()->pivot->toArray())
+        ->toMatchArray(['posizione_famiglia' => 'FIGLIO ACCOLTO', 'stato' => '1', 'data_entrata' => '2014-09-01']);
+});
+
 it('refuses a second capofamiglia in the nucleo', function (): void {
     login();
     $capo = Persona::factory()->maggiorenne()->maschio()->create(['nominativo' => 'Capo Presente']);
@@ -102,6 +124,20 @@ it('removes a figlio from the famiglia, keeping the other componenti', function 
     'in the nucleo' => '1',
     'outside the nucleo' => '0',
 ]);
+
+it('removes from the percorso of the profile a figlio from the famiglia, going back to the profile', function (): void {
+    login();
+    $figlio = Persona::factory()->minorenne()->maschio()->create();
+    $famiglia = Famiglia::factory()->create();
+    $famiglia->assegnaFiglioAccolto($figlio, dataEntrata: '2014-09-01');
+
+    $this->from(route('nomadelfia.person.profile', $figlio->id))
+        ->delete(route('anagrafe.family.member.destroy', ['id' => $famiglia->id, 'personaId' => $figlio->id]), ['torna_indietro' => '1'])
+        ->assertRedirect(route('nomadelfia.person.profile', $figlio->id))
+        ->assertSessionHasNoErrors();
+
+    expect($famiglia->componenti()->where('persone.id', $figlio->id)->exists())->toBeFalse();
+});
 
 it('refuses to remove the capofamiglia or the moglie with the removal of a figlio', function (string $posizione): void {
     login();

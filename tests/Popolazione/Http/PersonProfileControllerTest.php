@@ -606,6 +606,65 @@ it('shows the figlio accolto in the timeline at the date of the entrata', functi
         ->assertSeeInOrder(['Accoglie la figlia Figlia Accolta', 'Nata il 02/03/2004', 'Nasce la famiglia', 'Entra in Nomadelfia']);
 });
 
+it('lets correct from the percorso of a genitore the figli and the famiglia, as on the page of the famiglia', function (): void {
+    login();
+    $marito = Persona::factory()->nato(Carbon::parse('1970-05-01'))->maschio()->create();
+    $accolta = Persona::factory()->nato(Carbon::parse('2004-03-02'))->femmina()->create(['nome' => 'Figlia', 'cognome' => 'Da Correggere', 'nominativo' => 'Figlia Da Correggere']);
+    $famiglia = Famiglia::factory()->create(['data_creazione' => '1998-06-12']);
+    $famiglia->assegnaCapoFamiglia($marito);
+    $famiglia->assegnaMoglie(Persona::factory()->maggiorenne()->femmina()->create(['nome' => 'Moglie', 'cognome' => 'Da Correggere', 'nominativo' => 'Moglie Da Correggere']));
+    $famiglia->assegnaFiglioAccolto($accolta, dataEntrata: '2010-07-01');
+
+    $this->get(route('nomadelfia.person.profile', $marito->id))
+        ->assertSuccessful()
+        ->assertSeeInOrder([
+            'Accoglie la figlia Figlia Da Correggere',
+            route('anagrafe.family.member.update', $famiglia->id), 'name="torna_indietro"', 'value="'.$accolta->id.'"', 'value="2010-07-01"',
+            route('anagrafe.family.member.destroy', ['id' => $famiglia->id, 'personaId' => $accolta->id]),
+            'Sposa Moglie Da Correggere',
+            route('anagrafe.family.member.update', $famiglia->id), 'value="'.$marito->id.'"',
+            'action="'.route('anagrafe.families.update', $famiglia->id).'"', 'name="torna_indietro"', 'value="1998-06-12"',
+            'Nascita',
+        ], false)
+        ->assertDontSee(route('anagrafe.family.member.destroy', ['id' => $famiglia->id, 'personaId' => $marito->id]));
+});
+
+it('lets correct from the percorso of a figlio his place in the famiglie, from the one of birth', function (): void {
+    login();
+    $persona = Persona::factory()->nato(Carbon::parse('2004-03-02'))->femmina()->create();
+    $accoglie = Famiglia::factory()->create(['nome_famiglia' => 'Accoglie Da Correggere', 'data_creazione' => '1960-01-01']);
+    $accoglie->assegnaFiglioAccolto($persona, dataEntrata: '2014-09-01');
+    $nascita = Famiglia::factory()->create(['nome_famiglia' => 'Nascita Da Correggere', 'data_creazione' => '1990-01-01']);
+    $nascita->assegnaFiglioNato($persona, stato: '0');
+
+    $this->get(route('nomadelfia.person.profile', $persona->id))
+        ->assertSuccessful()
+        ->assertSeeInOrder([
+            'Accolta nella famiglia Accoglie Da Correggere',
+            route('anagrafe.family.member.update', $accoglie->id), 'value="FIGLIO ACCOLTO"', 'selected', 'value="AGGREGATO"', 'value="2014-09-01"',
+            route('anagrafe.family.member.destroy', ['id' => $accoglie->id, 'personaId' => $persona->id]),
+            'Nascita', 'Nella famiglia Nascita Da Correggere',
+            route('anagrafe.family.member.update', $nascita->id), 'value="FIGLIO NATO"', 'selected', 'value="FIGLIO ACCOLTO"',
+            route('anagrafe.family.member.destroy', ['id' => $nascita->id, 'personaId' => $persona->id]),
+        ], false)
+        ->assertDontSee('action="'.route('anagrafe.families.update', $accoglie->id).'"', false);
+});
+
+it('does not show the corrections of the famiglie in the percorso to a user who cannot modify a person', function (): void {
+    $user = User::query()->create(['username' => 'visualizza-famiglie', 'email' => 'visualizza-famiglie@email.it', 'password' => 'secret', 'persona_id' => 0]);
+    $user->givePermissionTo('popolazione.persona.visualizza');
+    login($user);
+    $persona = Persona::factory()->nato(Carbon::parse('2004-03-02'))->femmina()->create();
+    $famiglia = Famiglia::factory()->create(['nome_famiglia' => 'Accoglie Senza Permesso']);
+    $famiglia->assegnaFiglioAccolto($persona, dataEntrata: '2014-09-01');
+
+    $this->get(route('nomadelfia.person.profile', $persona->id))
+        ->assertSuccessful()
+        ->assertSee('Accolta nella famiglia Accoglie Senza Permesso')
+        ->assertDontSee(route('anagrafe.family.member.update', $famiglia->id))
+        ->assertDontSee(route('anagrafe.family.member.destroy', ['id' => $famiglia->id, 'personaId' => $persona->id]));
+});
+
 it('shows the parents of a figlio as the family of origin', function (): void {
     login();
     $padre = Persona::factory()->maggiorenne()->maschio()->create(['nominativo' => 'Padre Da Mostrare']);

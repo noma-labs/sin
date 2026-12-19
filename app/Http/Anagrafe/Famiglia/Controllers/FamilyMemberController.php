@@ -67,6 +67,10 @@ final class FamilyMemberController
         return $ritorno()->with('success', "$persona->nominativo aggiunto alla famiglia $famiglia->nome_famiglia con successo");
     }
 
+    /**
+     * Corrects the place of a componente in the famiglia. With torna_indietro the response goes back to the page of the
+     * form (the percorso of the profile of a persona), otherwise to the page of the famiglia.
+     */
     #[Middleware('can:popolazione.persona.modifica')]
     public function update(Request $request, $id)
     {
@@ -82,6 +86,7 @@ final class FamilyMemberController
             'data_entrata.date' => 'La data di ingresso nella famiglia non è valida.',
         ]);
         $famiglia = Famiglia::findorfail($id);
+        $ritorno = fn (): RedirectResponse => $request->boolean('torna_indietro') ? back() : to_route('anagrafe.families.show', ['id' => $id]);
         try {
             $famiglia->componenti()->updateExistingPivot($request->persona_id, [
                 'stato' => $request->stato,
@@ -90,31 +95,30 @@ final class FamilyMemberController
                 'data_entrata' => $request->date('data_entrata')?->toDateString(),
             ]);
 
-            return redirect(route('anagrafe.families.show',
-                ['id' => $id]))->withSuccess('Componente aggiornato con successo');
+            return $ritorno()->withSuccess('Componente aggiornato con successo');
         } catch (Exception) {
-            return redirect(route('anagrafe.families.show',
-                ['id' => $id]))->withError('Errore. Nessun componente aggiornato alla famiglia.');
+            return $ritorno()->withError('Errore. Nessun componente aggiornato alla famiglia.');
         }
     }
 
     /**
      * Deletes a figlio from the famiglia, as if he had never been part of it: for a figlio added by mistake.
-     * The capofamiglia and the moglie cannot be removed this way.
+     * The capofamiglia and the moglie cannot be removed this way. With torna_indietro the response goes back to the page
+     * of the form (the percorso of the profile of a persona), otherwise to the page of the famiglia.
      */
     #[Middleware('can:popolazione.persona.modifica')]
-    public function destroy(string $id, string $personaId): RedirectResponse
+    public function destroy(Request $request, string $id, string $personaId): RedirectResponse
     {
         $famiglia = Famiglia::query()->findOrFail($id);
+        $ritorno = fn (): RedirectResponse => $request->boolean('torna_indietro') ? back() : to_route('anagrafe.families.show', $famiglia->id);
         $figlio = $famiglia->figli()->where('persone.id', $personaId)->first();
         if ($figlio === null) {
-            return to_route('anagrafe.families.show', $famiglia->id)
-                ->withErrors(['persona_id' => 'Si può rimuovere dalla famiglia solo un figlio.']);
+            return $ritorno()->withErrors(['persona_id' => 'Si può rimuovere dalla famiglia solo un figlio.']);
         }
 
         $famiglia->figli()->detach($figlio->id);
 
-        return to_route('anagrafe.families.show', $famiglia->id)
+        return $ritorno()
             ->with('success', "$figlio->nominativo rimosso dalla famiglia $famiglia->nome_famiglia");
     }
 }

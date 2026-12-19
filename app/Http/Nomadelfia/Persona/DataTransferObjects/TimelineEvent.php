@@ -16,6 +16,10 @@ use Carbon\Carbon;
  * The entrata and the uscita of a period in Nomadelfia (also the decesso that closes it) carry the $periodo and which of
  * its dates they show ($confinePeriodo), so that the date can be corrected from the timeline.
  * An event about a page that is not a persona or a famiglia (the scheda studente) links to it through $link.
+ * An event that tells the place of a persona in a famiglia (the birth or the accoglienza of a figlio, the entrata of the
+ * persona in a famiglia, the marriage) carries the $componente with its pivot in the $famigliaComponente, so that its
+ * posizione, its stato in the nucleo and its data di entrata can be corrected from the timeline; when the event tells
+ * the nascita of the famiglia ($nascitaFamiglia), also the nome, the tipo and the data_creazione of the famiglia.
  */
 final readonly class TimelineEvent
 {
@@ -45,5 +49,8 @@ final readonly class TimelineEvent
         public ?PopolazioneNomadelfia $periodo = null,
         public ?string $confinePeriodo = null,
         public ?string $link = null,
+        public ?Persona $componente = null,
+        public ?Famiglia $famigliaComponente = null,
+        public bool $nascitaFamiglia = false,
     ) {}
 }

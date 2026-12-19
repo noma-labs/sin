@@ -139,6 +139,10 @@ final class FamilyController
         ]);
     }
 
+    /**
+     * Corrects the nome, the tipo and the data_creazione of the famiglia. With torna_indietro the response goes back to
+     * the page of the form (the percorso of the profile of a persona), otherwise to the page of the famiglia.
+     */
     #[Middleware('can:popolazione.persona.modifica')]
     public function update(Request $request, $id)
     {
@@ -155,14 +159,12 @@ final class FamilyController
         $famiglia->nome_famiglia = $request->nome_famiglia;
         $famiglia->tipo = $request->enum('tipo', TipoFamiglia::class);
         $famiglia->data_creazione = $request->data_creazione;
-        $saved = $famiglia->save();
-        if ($saved) {
-            return redirect(route('anagrafe.families.show',
-                ['id' => $id]))->withSuccess("Famiglia $famiglia->nome_famiglia aggiornata con successo");
+        $ritorno = $request->boolean('torna_indietro') ? back() : to_route('anagrafe.families.show', ['id' => $id]);
+        if ($famiglia->save()) {
+            return $ritorno->withSuccess("Famiglia $famiglia->nome_famiglia aggiornata con successo");
         }
 
-        return redirect(route('anagrafe.families.show',
-            ['id' => $id]))->withErrors("Errore. Famiglia $famiglia->nome_famiglia non aggioranta");
+        return $ritorno->withErrors("Errore. Famiglia $famiglia->nome_famiglia non aggioranta");
 
     }
 
