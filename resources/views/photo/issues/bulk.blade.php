@@ -6,6 +6,7 @@
         "already_deceased" => "La data della foto è successiva alla morte di una persona riconosciuta nella foto.",
         "year_mismatch_description" => "L'anno della foto è diverso dall'anno scritto nella descrizione della striscia.",
         "year_like_number_in_description" => "La descrizione della striscia contiene un numero che potrebbe essere un anno: controlla la data della foto.",
+        "stripe_date_check" => "Tutte le foto della striscia, aggiunte dalla pagina della striscia per controllarne la data.",
     ];
 
     /** The years (or the numbers that look like years) of the description that the issue is about */
