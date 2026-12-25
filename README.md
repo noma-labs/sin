@@ -134,8 +134,8 @@ Steps to run into local macine
     ./vendor/bin/sail up -d
     ./vendor/bin/sail npm install
     ./vendor/bin/sail npm run production
-    cp .env.local .env
-    ./vendor/bin/sail artisan key:generate --env=local
+    cp .env.sail.example .env
+    ./vendor/bin/sail artisan key:generate
     ./vendor/bin/sail artisan make:database
     ```
 - `./vendor/bin/sail up -d` to start the local development
