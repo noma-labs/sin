@@ -47,4 +47,9 @@ return [
         'path' => env('EXIFTOOL_PATH') ?: 'exiftool',
     ],
 
+    // the background of the map of the photos, downloaded by the browser of who looks at it
+    'map' => [
+        'tiles' => env('MAP_TILES_URL') ?: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    ],
+
 ];

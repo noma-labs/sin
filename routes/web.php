@@ -87,6 +87,7 @@ use App\Photo\Controllers\FavouritesController;
 use App\Photo\Controllers\LegendController;
 use App\Photo\Controllers\PhotoController;
 use App\Photo\Controllers\PhotoFolderController;
+use App\Photo\Controllers\PhotoMapController;
 use App\Photo\Controllers\PhotosIssuesBulkUpdateController;
 use App\Photo\Controllers\PhotosIssuesController;
 use App\Photo\Controllers\ReconciliationController;
@@ -486,6 +487,8 @@ Route::prefix('photos')->middleware('auth')->group(function () {
     Route::delete('/albums/{album}', [AlbumController::class, 'destroy'])->middleware('can:photo.update')->name('photos.albums.destroy');
     Route::delete('/albums/{album}/photos/{photo}', [AlbumPhotoController::class, 'destroy'])->middleware('can:photo.update')->name('photos.albums.photos.destroy');
     Route::post('/{id}/albums', [AlbumPhotoController::class, 'store'])->middleware('can:photo.update')->name('photos.albums.photos.store');
+    Route::get('/map', [PhotoMapController::class, 'index'])->middleware('can:photo.view')->name('photos.map.index');
+    Route::get('/map/points', [PhotoMapController::class, 'points'])->middleware('can:photo.view')->name('photos.map.points');
     Route::get('/slideshow', [SlideshowController::class, 'index'])->middleware('can:photo.view')->name('photos.slideshow');
 
     Route::get('/reconciliation', [ReconciliationController::class, 'index'])->middleware('can:photo.view')->name('photos.reconciliation');

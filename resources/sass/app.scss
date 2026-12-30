@@ -17,6 +17,8 @@ $table-bg-scale: -5%;
 @import "foto-timeline";
 @import "foto-strisce";
 @import "foto-problemi";
+@import "../../node_modules/leaflet/dist/leaflet";
+@import "foto-mappa";
 @import "autocomplete";
 @import "biblioteca-mappa";
 @import "elaborati-summary";

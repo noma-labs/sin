@@ -15,6 +15,9 @@
   <li class="nav-item">
     <a class="nav-link" href="{{ route("photos.albums.index") }}">Album</a>
   </li>
+  <li class="nav-item">
+    <a class="nav-link" href="{{ route("photos.map.index") }}">Mappa</a>
+  </li>
   {{--
     <li class="nav-item">
     <a class="nav-link" href="{{ route("photos.favorite.index") }}">
