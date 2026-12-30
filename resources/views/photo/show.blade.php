@@ -429,7 +429,7 @@
               </dd>
             </div>
           @endif
-          @if ($photo->location)
+          @if ($photo->luogo() !== "" || $photo->latitude !== null)
             <div class="foto-scatto-riga">
               <dt>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -439,7 +439,12 @@
                 </svg>
                 <span class="visually-hidden">Luogo</span>
               </dt>
-              <dd>{{ $photo->location }}</dd>
+              <dd>
+                {{ $photo->luogo() }}
+                @if ($photo->latitude !== null)
+                  <small>{{ $photo->latitude }}, {{ $photo->longitude }}</small>
+                @endif
+              </dd>
             </div>
           @endif
         </dl>

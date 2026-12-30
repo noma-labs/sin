@@ -269,3 +269,48 @@ it('leaves the description empty when nobody wrote it', function (array $tags): 
     'written by the camera' => [['XMP-dc:Description' => 'default']],
     'longer than the column' => [['XMP-dc:Description' => str_repeat('è', 16384)]],
 ]);
+
+it('saves the place written in Lightroom', function (): void {
+    $photo = importPhotoWithExif(md5('place'), [
+        'XMP-iptcCore:Location' => 'Nomadelfia Mvimwa',
+        'XMP-photoshop:City' => 'Mvimwa',
+        'XMP-photoshop:State' => 'Rukwa',
+        'XMP-photoshop:Country' => 'Tanzania',
+    ]);
+
+    expect($photo)
+        ->location->toBe('Nomadelfia Mvimwa')
+        ->city->toBe('Mvimwa')
+        ->state->toBe('Rukwa')
+        ->country->toBe('Tanzania');
+});
+
+it('saves the coordinates with the sign of their hemisphere', function (string $latitudeRef, string $longitudeRef, float $latitude, float $longitude): void {
+    $photo = importPhotoWithExif(md5($latitudeRef.$longitudeRef), [
+        'GPS:GPSLatitude' => 7.1234567,
+        'GPS:GPSLatitudeRef' => $latitudeRef,
+        'GPS:GPSLongitude' => 131.7654321,
+        'GPS:GPSLongitudeRef' => $longitudeRef,
+    ]);
+
+    expect($photo)
+        ->latitude->toBe($latitude)
+        ->longitude->toBe($longitude);
+})->with([
+    'south east' => ['S', 'E', -7.1234567, 131.7654321],
+    'north west' => ['N', 'W', 7.1234567, -131.7654321],
+]);
+
+it('leaves the coordinates empty when the camera did not know where it was', function (array $tags): void {
+    $photo = importPhotoWithExif(md5('no gps'.json_encode($tags)), $tags);
+
+    expect($photo)
+        ->latitude->toBeNull()
+        ->longitude->toBeNull();
+})->with([
+    'missing' => [[]],
+    'only the latitude' => [['GPS:GPSLatitude' => 7.1, 'GPS:GPSLatitudeRef' => 'S']],
+    'no signal' => [['GPS:GPSLatitude' => 0, 'GPS:GPSLatitudeRef' => 'S', 'GPS:GPSLongitude' => 0, 'GPS:GPSLongitudeRef' => 'E']],
+    'not a number' => [['GPS:GPSLatitude' => 'undef', 'GPS:GPSLongitude' => 'undef']],
+    'out of range' => [['GPS:GPSLatitude' => 91, 'GPS:GPSLongitude' => 31]],
+]);

@@ -38,7 +38,12 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $subjects Subjects of the photo.
  * @property bool|null $favorite Indicates if the photo is marked as a favorite.
  * @property string|null $description Description of the photo.
- * @property string|null $location Location where the photo was taken.
+ * @property string|null $location Location where the photo was taken: the precise place, inside the city.
+ * @property string|null $city City or village where the photo was taken.
+ * @property string|null $state State or region where the photo was taken.
+ * @property string|null $country Country where the photo was taken.
+ * @property float|null $latitude Latitude in degrees, negative in the south.
+ * @property float|null $longitude Longitude in degrees, negative in the west.
  * @property DateTime|null $taken_at Date and time when the photo was taken (set by the camera).
  * @property string|null $camera_make Maker of the camera (exif Make).
  * @property string|null $camera_model Model of the camera (exif Model).
@@ -145,6 +150,14 @@ final class Photo extends Model
         return mb_substr($nome, 0, str_contains($nome, '-') ? 5 : 6);
     }
 
+    /**
+     * The place of the photo from the most precise to the country, each name once: Nomadelfia Mvimwa, Mvimwa, Tanzania.
+     */
+    public function luogo(): string
+    {
+        return implode(', ', array_unique(array_filter([$this->location, $this->city, $this->state, $this->country])));
+    }
+
     protected static function newFactory(): PhotoFactory
     {
         return PhotoFactory::new();
@@ -169,6 +182,8 @@ final class Photo extends Model
             'f_number' => 'float',
             'exposure_time' => 'float',
             'iso' => 'integer',
+            'latitude' => 'float',
+            'longitude' => 'float',
         ];
     }
 }

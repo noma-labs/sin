@@ -82,3 +82,26 @@ it('extracts the description written in the photo', function (): void {
     $photos = json_decode(Storage::disk('local')->get('exif/described.jpg.json'), true);
     expect($photos[0]['XMP-dc:Description'])->toBe('Festa di Baraka');
 });
+
+it('extracts the place and the coordinates written in the photo', function (): void {
+    $photo = Storage::disk('local')->path('placed.jpg');
+    Process::run([
+        'exiftool', '-XMP-iptcCore:Location=Pepe', '-XMP-photoshop:City=Kipili', '-XMP-photoshop:State=Rukwa', '-XMP-photoshop:Country=Tanzania',
+        '-GPS:GPSLatitude=7.5', '-GPS:GPSLatitudeRef=S', '-GPS:GPSLongitude=30.5', '-GPS:GPSLongitudeRef=E',
+        '-o', $photo, base_path('tests/Photo/Command/testfile/BlueSquare.jpg'),
+    ])->throw();
+
+    $this->artisan('exif:extract', ['path' => $photo])->assertSuccessful();
+
+    $photos = json_decode(Storage::disk('local')->get('exif/placed.jpg.json'), true);
+    expect($photos[0])->toMatchArray([
+        'XMP-iptcCore:Location' => 'Pepe',
+        'XMP-photoshop:City' => 'Kipili',
+        'XMP-photoshop:State' => 'Rukwa',
+        'XMP-photoshop:Country' => 'Tanzania',
+        'GPS:GPSLatitude' => 7.5,
+        'GPS:GPSLatitudeRef' => 'S',
+        'GPS:GPSLongitude' => 30.5,
+        'GPS:GPSLongitudeRef' => 'E',
+    ]);
+});

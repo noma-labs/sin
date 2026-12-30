@@ -230,6 +230,17 @@ it('shows the description and the place of the photo, and the folder and the str
         ->assertSeeHtml('href="'.e(route('photos.stripes.show', $striscia->id)).'"');
 });
 
+it('shows the place of the photo from the most precise to the country, each name once, and its coordinates', function (): void {
+    $photo = Photo::factory()->create(['location' => 'Mvimwa', 'city' => 'Mvimwa', 'country' => 'Tanzania', 'latitude' => -7.1234567, 'longitude' => 31.5]);
+    Storage::fake('photos')->put($photo->source_file, 'image');
+    login();
+
+    get(route('photos.show', $photo->id))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['Luogo', 'Mvimwa, Tanzania', '-7.1234567, 31.5'])
+        ->assertDontSee('Mvimwa, Mvimwa');
+});
+
 it('goes from a fotogramma opened from a striscia to the one before and after among its fotogrammi in their order, and back to the striscia', function (): void {
     $striscia = DbfAll::factory()->create(['source' => 'foto', 'datnum' => '000777', 'anum' => '']);
     $altraStriscia = DbfAll::factory()->create(['source' => 'foto', 'datnum' => '000777', 'anum' => '']);
