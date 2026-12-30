@@ -250,3 +250,22 @@ it('saves the keywords and no persone for a photo without faces', function (): v
     expect(DB::connection('db_foto')->table('photos_people')->where('photo_id', $photo->id)->count())->toBe(0);
     expect(DB::connection('db_foto')->table('photos_keywords')->where('photo_id', $photo->id)->orderBy('keyword')->pluck('keyword')->all())->toBe(['BATTESIMO', 'MATRIMONIO']);
 });
+
+it('saves the description written in Lightroom', function (): void {
+    $description = "Visita alle famiglie che vivono sull'altopiano. ".str_repeat('Però è lontano. ', 20).'Fine';
+
+    $photo = importPhotoWithExif(md5('description'), ['XMP-dc:Description' => " $description\n"]);
+
+    expect($photo->description)->toBe($description);
+});
+
+it('leaves the description empty when nobody wrote it', function (array $tags): void {
+    $photo = importPhotoWithExif(md5('no description'.json_encode($tags)), $tags);
+
+    expect($photo->description)->toBeNull();
+})->with([
+    'missing' => [[]],
+    'blank' => [['XMP-dc:Description' => '  ']],
+    'written by the camera' => [['XMP-dc:Description' => 'default']],
+    'longer than the column' => [['XMP-dc:Description' => str_repeat('è', 16384)]],
+]);

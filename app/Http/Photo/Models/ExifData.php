@@ -24,6 +24,7 @@ final class ExifData
         'File:ImageHeight',
         'File:ImageDataHash',
         'XMP-dc:Subject',
+        'XMP-dc:Description',
         'XMP-mwg-rs:RegionInfo',
         'XMP-xmp:CreateDate',
         'ExifIFD:DateTimeOriginal',
@@ -58,6 +59,12 @@ final class ExifData
     /** The longest text the varchar columns of the camera and the lens hold. */
     private const MAX_TEXT_LENGTH = 255;
 
+    /** The longest description the text column holds (65535 bytes), with 4 bytes for each character. */
+    private const MAX_DESCRIPTION_LENGTH = 16383;
+
+    /** The description that some cameras (the DJI drones) write in every photo. */
+    private const CAMERA_DESCRIPTION = 'default';
+
     public string $sha = '';
 
     public string $sourceFile = '';
@@ -80,6 +87,9 @@ final class ExifData
 
     /** @var string[] */
     public array $subjects = [];
+
+    /** The caption written in Lightroom. */
+    public ?string $description = null;
 
     public ?string $regionInfo = null;
 
@@ -116,6 +126,7 @@ final class ExifData
      *     "ImageHeight"?: int,
      *     "ImageDataHash"?: string,
      *     "Subject"?: array<int, string>,
+     *     "Description"?: string,
      *     "System:FileName"?: string,
      *     "System:Directory"?: string,
      *     "System:FileSize"?: int,
@@ -126,6 +137,7 @@ final class ExifData
      *     "File:ImageHeight"?: int,
      *     "File:ImageDataHash"?: string,
      *     "XMP-dc:Subject"?: array<int, string>,
+     *     "XMP-dc:Description"?: string,
      *     "XMP-mwg-rs:RegionInfo"?: array{AppliedToDimensions?: array<string, int|string>, RegionList?: array<int, array<string, mixed>>},
      *     "XMP-xmp:CreateDate"?: string,
      *     "DateTimeOriginal"?: string,
@@ -203,6 +215,9 @@ final class ExifData
         } elseif (isset($info['Subject'])) {
             $exif->subjects = $info['Subject'];
         }
+
+        $description = self::text($info, 'XMP-dc:Description', 'Description', self::MAX_DESCRIPTION_LENGTH);
+        $exif->description = $description === self::CAMERA_DESCRIPTION ? null : $description;
 
         if (isset($info['XMP-mwg-rs:RegionInfo'])) {
             try {
@@ -299,6 +314,7 @@ final class ExifData
             'source_file' => $sourceFile,
             'directory' => $directory,
             'subjects' => implode(',', $this->subjects),
+            'description' => $this->description,
             'region_info' => $this->regionInfo,
             'file_size' => $this->fileSize,
             'file_name' => $this->fileName,
@@ -339,7 +355,7 @@ final class ExifData
      *
      * @param  array<string, mixed>  $info
      */
-    private static function text(array $info, string $groupTag, string $tag): ?string
+    private static function text(array $info, string $groupTag, string $tag, int $maxLength = self::MAX_TEXT_LENGTH): ?string
     {
         $value = $info[$groupTag] ?? $info[$tag] ?? null;
         if (! is_string($value) && ! is_int($value) && ! is_float($value)) {
@@ -348,7 +364,7 @@ final class ExifData
 
         $text = mb_trim((string) $value);
 
-        return $text === '' || mb_strlen($text) > self::MAX_TEXT_LENGTH ? null : $text;
+        return $text === '' || mb_strlen($text) > $maxLength ? null : $text;
     }
 
     /**
