@@ -1,5 +1,6 @@
 // The map of the photos (photo/map/index): the near photos are a circle with how many they are, a photo alone is its
-// miniature. A circle zooms on its photos; when they are all in the same place, it opens them in the panel.
+// miniature. A circle opens its photos in the panel and never zooms: the zoom is only of the keyboard (+ and -), the
+// wheel and the buttons.
 
 import * as L from "leaflet";
 import { MarkerClusterGroup } from "leaflet.markercluster";
@@ -51,13 +52,7 @@ async function avviaMappa(carta) {
     if (originalEvent?.type === "keypress" && originalEvent.key !== "Enter") {
       return;
     }
-    const confini = layer.getBounds();
-    const stessoPunto = confini.getNorthEast().equals(confini.getSouthWest());
-    if (stessoPunto || mappa.getZoom() >= ZOOM_MASSIMO) {
-      apriPannello(layer.getAllChildMarkers().map((marker) => marker.fotoId));
-    } else {
-      layer.zoomToBounds({ padding: [40, 40] });
-    }
+    apriPannello(layer.getAllChildMarkers().map((marker) => marker.fotoId));
   });
   gruppi.addLayers(punti.map((punto) => fotoSingola(carta, punto)));
 
@@ -74,6 +69,23 @@ async function avviaMappa(carta) {
     );
   }
   mappa.addLayer(gruppi);
+
+  // Leaflet zooms with the keyboard only when the map has the focus: here also from the panel
+  document.addEventListener("keydown", (evento) => {
+    if (
+      evento.ctrlKey ||
+      evento.metaKey ||
+      evento.altKey ||
+      carta.contains(evento.target)
+    ) {
+      return;
+    }
+    if (evento.key === "+") {
+      mappa.zoomIn();
+    } else if (evento.key === "-") {
+      mappa.zoomOut();
+    }
+  });
 
   // the view is kept in the address, to find it again coming back from a photo
   mappa.on("moveend", () => {
@@ -174,7 +186,7 @@ function pannello(carta, mappa, ordine) {
   return (ids) => {
     // from the newest, as the points: the groups give them in the order of the tree
     restanti = [...ids].sort((a, b) => ordine.get(a) - ordine.get(b));
-    titolo.textContent = `${ids.length} foto in questo punto`;
+    titolo.textContent = `${ids.length} foto in questa zona`;
     miniature.replaceChildren();
     contenitore.hidden = false;
     aggiungi();
