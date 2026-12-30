@@ -111,7 +111,7 @@
                   id="nome_famiglia"
                   name="nome_famiglia"
                   value="{{ old("nome_famiglia") }}"
-                  placeholder="Il nominativo del capofamiglia"
+                  placeholder="Inserisci il nome della famiglia"
                 />
               </dd>
               <span></span>
@@ -155,6 +155,10 @@
               </dd>
               <span></span>
             </div>
+          </div>
+          <div class="text-body-secondary small mt-2" data-solo-coniugi>
+            Basta uno dei due: se il marito o la moglie non è conosciuto, lascia
+            il campo vuoto. Si può aggiungere dopo dalla pagina della famiglia.
           </div>
           <div class="text-body-secondary small mt-2">
             La ricerca include tutta l'anagrafe, anche chi non è in comunità. I

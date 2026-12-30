@@ -180,3 +180,30 @@ it('get famiglie numerose', function (): void {
     $fanNum = Famiglia::famiglieNumerose(8);
     expect($fanNum)->toHaveCount(count($beforeFanNum));
 });
+
+it('takes the gruppo familiare of the moglie for a famiglia with only the moglie', function (): void {
+    $famiglia = Famiglia::factory()->create();
+    $moglie = Persona::factory()->maggiorenne()->femmina()->create();
+    $gruppo = GruppoFamiliare::all()->random();
+    app(EntrataMaggiorenneConFamigliaAction::class)->execute($moglie, Carbon::now()->startOfDay(), $gruppo);
+
+    $famiglia->assegnaMoglie($moglie);
+
+    expect($famiglia->gruppoFamiliareAttuale()->id)->toBe($gruppo->id);
+});
+
+it('reports as an error a famiglia without the capofamiglia in the nucleo, but not one recorded with only the moglie', function (): void {
+    $soloMoglie = Famiglia::factory()->create();
+    $soloMoglie->assegnaMoglie(Persona::factory()->maggiorenne()->femmina()->create());
+    $soloFiglio = Famiglia::factory()->create();
+    $soloFiglio->assegnaFiglioNato(Persona::factory()->minorenne()->maschio()->create());
+    $maritoFuoriNucleo = Famiglia::factory()->create();
+    $maritoFuoriNucleo->assegnaCapoFamiglia(Persona::factory()->maggiorenne()->maschio()->create(), null, '0');
+    $maritoFuoriNucleo->assegnaMoglie(Persona::factory()->maggiorenne()->femmina()->create());
+
+    $senzaCapofamiglia = Famiglia::famigliaConErrore()->firstWhere('descrizione', 'Nessun capofamiglia nel nucleo')->results;
+
+    expect(array_column($senzaCapofamiglia, 'id'))
+        ->toContain($soloFiglio->id, $maritoFuoriNucleo->id)
+        ->not->toContain($soloMoglie->id);
+});

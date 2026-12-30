@@ -10,6 +10,7 @@ use App\Nomadelfia\PopolazioneNomadelfia\Actions\UscitaPersonaAction;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * Relations and behaviour of a Famiglia inside the Nomadelfia community: gruppi familiari and uscita.
@@ -54,29 +55,14 @@ trait FamigliaInNomadelfia
     }
 
     /**
-     * Returns the current family group in which the HEAD OF FAMILY lives
+     * Returns the current family group in which the HEAD OF FAMILY lives, or the moglie when no capofamiglia in the
+     * nucleo has one (the coniugi recorded with only the moglie).
      * It is assumed that the whole family lives in the same group as the HEAD OF FAMILY
      *
      **/
     public function gruppoFamiliareAttuale()
     {
-        $expression = DB::raw("SELECT gruppi_familiari.*, gruppi_persone.data_entrata_gruppo
-            FROM famiglie_persone
-            INNER JOIN gruppi_persone ON gruppi_persone.persona_id = famiglie_persone.persona_id
-            INNER JOIN gruppi_familiari ON gruppi_familiari.id = gruppi_persone.gruppo_famigliare_id
-            WHERE famiglie_persone.posizione_famiglia = 'CAPO FAMIGLIA'
-                and famiglie_persone.famiglia_id = :famiglia_id and gruppi_persone.stato = '1' and famiglie_persone.stato = '1'");
-        $res = collect(DB::connection('db_nomadelfia')->select(
-            $expression->getValue(DB::connection()->getQueryGrammar()),
-            ['famiglia_id' => $this->id]
-        ));
-        if ($res->count() === 1) {
-            return $res->first();
-        }
-        if ($res->isEmpty()) {
-            return null;
-        }
-        throw FamigliaHasMultipleGroup::named($this);
+        return $this->gruppoFamiliareAttualeDi('CAPO FAMIGLIA') ?? $this->gruppoFamiliareAttualeDi('MOGLIE');
     }
 
     public function gruppoFamiliareAttualeOrFail()
@@ -194,5 +180,26 @@ trait FamigliaInNomadelfia
 
             return true;
         });
+    }
+
+    private function gruppoFamiliareAttualeDi(string $posizione): ?stdClass
+    {
+        $expression = DB::raw("SELECT gruppi_familiari.*, gruppi_persone.data_entrata_gruppo
+            FROM famiglie_persone
+            INNER JOIN gruppi_persone ON gruppi_persone.persona_id = famiglie_persone.persona_id
+            INNER JOIN gruppi_familiari ON gruppi_familiari.id = gruppi_persone.gruppo_famigliare_id
+            WHERE famiglie_persone.posizione_famiglia = :posizione
+                and famiglie_persone.famiglia_id = :famiglia_id and gruppi_persone.stato = '1' and famiglie_persone.stato = '1'");
+        $res = collect(DB::connection('db_nomadelfia')->select(
+            $expression->getValue(DB::connection()->getQueryGrammar()),
+            ['famiglia_id' => $this->id, 'posizione' => $posizione]
+        ));
+        if ($res->count() === 1) {
+            return $res->first();
+        }
+        if ($res->isEmpty()) {
+            return null;
+        }
+        throw FamigliaHasMultipleGroup::named($this);
     }
 }

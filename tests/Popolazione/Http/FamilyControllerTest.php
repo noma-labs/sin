@@ -398,18 +398,66 @@ it('creates a famiglia of coniugi without the data del matrimonio', function ():
         ->and($famiglia->moglie()->id)->toBe($moglie->id);
 });
 
-it('requires the moglie for the coniugi', function (): void {
+it('creates a famiglia of coniugi with only one of them', function (string $ruolo, string $sesso, string $posizione, string $statoCivile): void {
     login();
-    $marito = Persona::factory()->maggiorenne()->maschio()->create();
+    $coniuge = Persona::factory()->maggiorenne()->create(['sesso' => $sesso]);
+    $figlio = Persona::factory()->minorenne()->maschio()->create();
 
     $this->post(action([FamilyController::class, 'store']), [
         'tipo' => 'CON',
-        'capofamiglia' => $marito->id,
-    ])->assertSessionHasErrors([
-        'moglie' => 'La moglie è obbligatoria.',
-    ])->assertSessionDoesntHaveErrors('data_creazione');
+        'data_creazione' => '2015-06-20',
+        'capofamiglia' => '',
+        'moglie' => '',
+        $ruolo => $coniuge->id,
+        'figli_nati' => [$figlio->id],
+    ])->assertSessionHasNoErrors()->assertRedirect();
 
-    expect($marito->famigliaAttuale())->toBeNull();
+    $famiglia = $coniuge->famigliaAttuale();
+    expect($famiglia->nome_famiglia)->toBe($coniuge->nominativo)
+        ->and($famiglia->tipo)->toBe(TipoFamiglia::Coniugi)
+        ->and($famiglia->componentiAttuali()->get()->mapWithKeys(fn (Persona $persona): array => [$persona->id => $persona->pivot->posizione_famiglia])->all())
+        ->toEqual([$coniuge->id => $posizione, $figlio->id => 'FIGLIO NATO'])
+        ->and($coniuge->statoCivile()['nome'])->toBe($statoCivile);
+    $this->get(route('anagrafe.families.show', $famiglia->id))->assertSuccessful();
+    $this->get(route('nomadelfia.person.profile', $coniuge->id))->assertSuccessful();
+})->with([
+    'the marito' => ['capofamiglia', 'M', 'CAPO FAMIGLIA', 'Sposato'],
+    'the moglie' => ['moglie', 'F', 'MOGLIE', 'Sposata'],
+]);
+
+it('adds later the marito to the coniugi created with only the moglie', function (): void {
+    login();
+    $moglie = Persona::factory()->maggiorenne()->femmina()->create();
+    $marito = Persona::factory()->maggiorenne()->maschio()->create();
+    $this->post(action([FamilyController::class, 'store']), ['tipo' => 'CON', 'moglie' => $moglie->id])->assertSessionHasNoErrors();
+    $famiglia = $moglie->famigliaAttuale();
+
+    $this->post(route('anagrafe.family.member.store', $famiglia->id), [
+        'persona_id' => $marito->id,
+        'posizione' => 'CAPO FAMIGLIA',
+        'stato' => '1',
+    ])->assertSessionHasNoErrors();
+
+    expect($famiglia->capofamiglia()->id)->toBe($marito->id)
+        ->and($famiglia->moglie()->id)->toBe($moglie->id);
+});
+
+it('requires at least one of the coniugi', function (): void {
+    login();
+    $famiglie = Famiglia::query()->count();
+
+    $this->post(action([FamilyController::class, 'store']), ['tipo' => 'CON'])
+        ->assertSessionHasErrors(['capofamiglia' => 'Indica almeno uno tra il marito e la moglie.']);
+
+    expect(Famiglia::query()->count())->toBe($famiglie);
+});
+
+it('requires the capofamiglia for the tipi without a coniuge, also with a moglie', function (): void {
+    login();
+    $moglie = Persona::factory()->maggiorenne()->femmina()->create();
+
+    $this->post(action([FamilyController::class, 'store']), ['tipo' => 'MAV', 'moglie' => $moglie->id])
+        ->assertSessionHasErrors(['capofamiglia' => 'Il capofamiglia è obbligatorio.']);
 });
 
 it('refuses a capofamiglia of the wrong sesso for the tipo', function (string $tipo, string $sesso, string $message): void {
