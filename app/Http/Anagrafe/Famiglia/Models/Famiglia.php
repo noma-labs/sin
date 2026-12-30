@@ -424,8 +424,27 @@ final class Famiglia extends Model
         return $query->where('sesso', 'F');
     }
 
+    /**
+     * Each word with the initial in upper case, but not the conjunction between the names of the coniugi: Davide Neri e
+     * Naomi Santolini. Also when read, for the famiglie saved before.
+     */
     protected function nomeFamiglia(): \Illuminate\Database\Eloquent\Casts\Attribute
     {
-        return \Illuminate\Database\Eloquent\Casts\Attribute::make(set: fn ($value): array => ['nome_famiglia' => ucwords(mb_strtolower((string) $value))]);
+        return \Illuminate\Database\Eloquent\Casts\Attribute::make(
+            get: fn ($value): string => self::congiunzioneMinuscola((string) $value),
+            set: fn ($value): array => ['nome_famiglia' => self::congiunzioneMinuscola(ucwords(mb_strtolower((string) $value)))],
+        );
+    }
+
+    /**
+     * The E at the end of a nominativo is an initial and stays in upper case: Federico E, Federico E e Maria.
+     */
+    private static function congiunzioneMinuscola(string $nome): string
+    {
+        return (string) preg_replace_callback(
+            '/(?<=\s)Ed?(?=\s+(?!Ed?\s)\S)/i',
+            fn (array $congiunzione): string => mb_strtolower($congiunzione[0]),
+            $nome,
+        );
     }
 }

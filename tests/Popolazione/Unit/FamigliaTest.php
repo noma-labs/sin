@@ -15,6 +15,7 @@ use App\Nomadelfia\PopolazioneNomadelfia\Actions\EntrataMinorenneAccoltoAction;
 use App\Nomadelfia\PopolazioneNomadelfia\Actions\EntrataMinorenneConFamigliaAction;
 use App\Nomadelfia\PopolazioneNomadelfia\Actions\UscitaPersonaAction;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 it('throws and invalidArgument on assign a component', function (): void {
@@ -206,4 +207,24 @@ it('reports as an error a famiglia without the capofamiglia in the nucleo, but n
     expect(array_column($senzaCapofamiglia, 'id'))
         ->toContain($soloFiglio->id, $maritoFuoriNucleo->id)
         ->not->toContain($soloMoglie->id);
+});
+
+it('writes the nome in title case with the conjunction between the names in lower case', function (string $nome, string $atteso): void {
+    $famiglia = Famiglia::factory()->create(['nome_famiglia' => $nome]);
+
+    expect($famiglia->getRawOriginal('nome_famiglia'))->toBe($atteso)
+        ->and($famiglia->nome_famiglia)->toBe($atteso);
+})->with([
+    'e' => ['Davide Neri E Naomi santolinI', 'Davide Neri e Naomi Santolini'],
+    'ed' => ['ANNA BIANCHI ED ENRICO VERDI', 'Anna Bianchi ed Enrico Verdi'],
+    'a word that starts with e' => ['elena esposito', 'Elena Esposito'],
+    'an initial at the end' => ['FEDERICO E', 'Federico E'],
+    'an initial before the conjunction' => ['FEDERICO E E MARIA B', 'Federico E e Maria B'],
+]);
+
+it('reads with the conjunction in lower case the nome of a famiglia saved before', function (): void {
+    $famiglia = Famiglia::factory()->create();
+    DB::connection('db_nomadelfia')->table('famiglie')->where('id', $famiglia->id)->update(['nome_famiglia' => 'Luca Prova E Marta Prova']);
+
+    expect($famiglia->fresh()->nome_famiglia)->toBe('Luca Prova e Marta Prova');
 });
