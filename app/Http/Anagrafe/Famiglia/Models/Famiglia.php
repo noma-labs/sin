@@ -148,6 +148,17 @@ final class Famiglia extends Model
            SELECT famiglie_persone.famiglia_id
            FROM famiglie_persone
            WHERE famiglie_persone.stato = '1' AND (famiglie_persone.posizione_famiglia = 'CAPO FAMIGLIA')
+      ) AND NOT (
+           -- the coniugi recorded with only the moglie are not an error
+           famiglie.id IN (
+               SELECT famiglie_persone.famiglia_id
+               FROM famiglie_persone
+               WHERE famiglie_persone.stato = '1' AND famiglie_persone.posizione_famiglia = 'MOGLIE'
+           ) AND famiglie.id NOT IN (
+               SELECT famiglie_persone.famiglia_id
+               FROM famiglie_persone
+               WHERE famiglie_persone.posizione_famiglia = 'CAPO FAMIGLIA'
+           )
       )
         ");
 

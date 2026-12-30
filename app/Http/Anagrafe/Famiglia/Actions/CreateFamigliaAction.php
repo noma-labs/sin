@@ -9,9 +9,11 @@ use App\Anagrafe\Famiglia\Models\TipoFamiglia;
 use App\Anagrafe\Persona\Models\Persona;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * Creates a famiglia in the anagrafe. The componenti can be part of the popolazione or not: nobody enters or leaves the popolazione.
+ * The coniugi can be only the marito or only the moglie, when the other is not known or not in the anagrafe: one of them is needed.
  * A genitore leaves the famiglia in which is a figlio. A genitore already capofamiglia or moglie in the nucleo of another famiglia,
  * and a figlio or aggregato already in the nucleo of another famiglia, stay there and are recorded in the new famiglia outside the nucleo, to keep the storico.
  */
@@ -25,21 +27,26 @@ final class CreateFamigliaAction
     public function execute(
         TipoFamiglia $tipo,
         ?Carbon $dataCreazione,
-        Persona $capofamiglia,
+        ?Persona $capofamiglia,
         ?Persona $moglie = null,
         array $figliNati = [],
         array $figliAccolti = [],
         ?string $nomeFamiglia = null,
         array $aggregati = [],
     ): Famiglia {
-        return DB::connection('db_nomadelfia')->transaction(function () use ($tipo, $dataCreazione, $capofamiglia, $moglie, $figliNati, $figliAccolti, $nomeFamiglia, $aggregati): Famiglia {
+        $intestatario = $capofamiglia ?? $moglie;
+        if (! $intestatario instanceof Persona) {
+            throw new InvalidArgumentException('A famiglia needs the capofamiglia or the moglie.');
+        }
+
+        return DB::connection('db_nomadelfia')->transaction(function () use ($tipo, $dataCreazione, $capofamiglia, $moglie, $figliNati, $figliAccolti, $nomeFamiglia, $aggregati, $intestatario): Famiglia {
             $famiglia = Famiglia::query()->create([
-                'nome_famiglia' => $nomeFamiglia ?: $capofamiglia->nominativo,
+                'nome_famiglia' => $nomeFamiglia ?: $intestatario->nominativo,
                 'tipo' => $tipo,
                 'data_creazione' => $dataCreazione,
             ]);
 
-            $isCapofamigliaNelloStorico = $this->isGenitoreInAltraFamiglia($capofamiglia);
+            $isCapofamigliaNelloStorico = $capofamiglia instanceof Persona && $this->isGenitoreInAltraFamiglia($capofamiglia);
             $isMoglieNelloStorico = $moglie instanceof Persona && $this->isGenitoreInAltraFamiglia($moglie);
             $genitoriNelNucleo = array_filter([
                 $isCapofamigliaNelloStorico ? null : $capofamiglia,
@@ -50,7 +57,9 @@ final class CreateFamigliaAction
                 ->where('stato', '1')
                 ->update(['stato' => '0']);
 
-            $famiglia->assegnaCapoFamiglia($capofamiglia, null, $isCapofamigliaNelloStorico ? '0' : '1');
+            if ($capofamiglia instanceof Persona) {
+                $famiglia->assegnaCapoFamiglia($capofamiglia, null, $isCapofamigliaNelloStorico ? '0' : '1');
+            }
             if ($moglie instanceof Persona) {
                 $famiglia->assegnaMoglie($moglie, $isMoglieNelloStorico ? '0' : '1');
             }
