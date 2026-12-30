@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Photo\Models\ExifData;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function (): void {
@@ -70,4 +71,14 @@ it('writes the same json as when exiftool computes the image hash', function ():
 
     expect($hashedInPhp)->toEqual($hashedByExiftool)
         ->and(array_filter(array_column($hashedInPhp, 'File:ImageDataHash')))->toHaveCount(2);
+});
+
+it('extracts the description written in the photo', function (): void {
+    $photo = Storage::disk('local')->path('described.jpg');
+    Process::run(['exiftool', '-XMP-dc:Description=Festa di Baraka', '-o', $photo, base_path('tests/Photo/Command/testfile/BlueSquare.jpg')])->throw();
+
+    $this->artisan('exif:extract', ['path' => $photo])->assertSuccessful();
+
+    $photos = json_decode(Storage::disk('local')->get('exif/described.jpg.json'), true);
+    expect($photos[0]['XMP-dc:Description'])->toBe('Festa di Baraka');
 });
