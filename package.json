@@ -2,7 +2,7 @@
     "private": true,
     "scripts": {
         "build:css": "sass resources/sass/app.scss public/css/app.css --no-source-map",
-        "build:js": "esbuild resources/js/app.js --bundle --outfile=public/js/app.js --minify",
+        "build:js": "esbuild resources/js/app.js resources/js/foto-mappa.js --bundle --outdir=public/js --minify",
         "production": "npm run build:css && npm run build:js",
         "format:check": "npx prettier --check resources",
         "format:write": "npx prettier --write resources"
@@ -16,6 +16,8 @@
     "dependencies": {
         "@popperjs/core": "^2.11.8",
         "bootstrap": "^5.3.8",
+        "leaflet": "^1.9.4",
+        "leaflet.markercluster": "^2.0.0",
         "puppeteer": "^25.11.0"
     }
 }
