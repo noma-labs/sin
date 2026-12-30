@@ -35,6 +35,14 @@ final class ExifData
         'ExifIFD:FNumber',
         'ExifIFD:ExposureTime',
         'ExifIFD:ISO',
+        'XMP-iptcCore:Location',
+        'XMP-photoshop:City',
+        'XMP-photoshop:State',
+        'XMP-photoshop:Country',
+        'GPS:GPSLatitude',
+        'GPS:GPSLatitudeRef',
+        'GPS:GPSLongitude',
+        'GPS:GPSLongitudeRef',
     ];
 
     /**
@@ -56,7 +64,7 @@ final class ExifData
      */
     private const EXIF_DATE_TIME = '/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/';
 
-    /** The longest text the varchar columns of the camera and the lens hold. */
+    /** The longest text the varchar columns of the camera, the lens and the place hold. */
     private const MAX_TEXT_LENGTH = 255;
 
     /** The longest description the text column holds (65535 bytes), with 4 bytes for each character. */
@@ -112,6 +120,21 @@ final class ExifData
 
     public ?int $iso = null;
 
+    /** The precise place, inside the city. */
+    public ?string $location = null;
+
+    public ?string $city = null;
+
+    public ?string $state = null;
+
+    public ?string $country = null;
+
+    /** In degrees, negative in the south. */
+    public ?float $latitude = null;
+
+    /** In degrees, negative in the west. */
+    public ?float $longitude = null;
+
     /**
      * @param array{
      *     "SourceFile"?: string,
@@ -155,7 +178,23 @@ final class ExifData
      *     "ExifIFD:FocalLength"?: float|int,
      *     "ExifIFD:FNumber"?: float|int,
      *     "ExifIFD:ExposureTime"?: float|int,
-     *     "ExifIFD:ISO"?: int
+     *     "ExifIFD:ISO"?: int,
+     *     "Location"?: string,
+     *     "City"?: string,
+     *     "State"?: string,
+     *     "Country"?: string,
+     *     "GPSLatitude"?: float|int,
+     *     "GPSLatitudeRef"?: string,
+     *     "GPSLongitude"?: float|int,
+     *     "GPSLongitudeRef"?: string,
+     *     "XMP-iptcCore:Location"?: string,
+     *     "XMP-photoshop:City"?: string,
+     *     "XMP-photoshop:State"?: string,
+     *     "XMP-photoshop:Country"?: string,
+     *     "GPS:GPSLatitude"?: float|int,
+     *     "GPS:GPSLatitudeRef"?: string,
+     *     "GPS:GPSLongitude"?: float|int,
+     *     "GPS:GPSLongitudeRef"?: string
      * } $info
      */
     public static function fromArray(array $info): self
@@ -244,6 +283,19 @@ final class ExifData
         $iso = self::number($info, 'ExifIFD:ISO', 'ISO', 4294967295);
         $exif->iso = $iso === null ? null : (int) $iso;
 
+        $exif->location = self::text($info, 'XMP-iptcCore:Location', 'Location');
+        $exif->city = self::text($info, 'XMP-photoshop:City', 'City');
+        $exif->state = self::text($info, 'XMP-photoshop:State', 'State');
+        $exif->country = self::text($info, 'XMP-photoshop:Country', 'Country');
+
+        $latitude = self::coordinate($info, 'GPSLatitude', 'S', 90);
+        $longitude = self::coordinate($info, 'GPSLongitude', 'W', 180);
+        // a camera without the GPS signal writes 0, 0
+        if ($latitude !== null && $longitude !== null && ($latitude !== 0.0 || $longitude !== 0.0)) {
+            $exif->latitude = $latitude;
+            $exif->longitude = $longitude;
+        }
+
         return $exif;
     }
 
@@ -329,6 +381,12 @@ final class ExifData
             'f_number' => $this->fNumber,
             'exposure_time' => $this->exposureTime,
             'iso' => $this->iso,
+            'location' => $this->location,
+            'city' => $this->city,
+            'state' => $this->state,
+            'country' => $this->country,
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
         ];
     }
 
@@ -383,5 +441,23 @@ final class ExifData
         $number = (float) $value;
 
         return $number > 0 && $number <= $max ? $number : null;
+    }
+
+    /**
+     * The degrees of the tag with -G1 or without, negative in the south and in the west: exif writes them without the
+     * sign and the hemisphere in another tag. Null when they are missing or out of range.
+     *
+     * @param  array<string, mixed>  $info
+     */
+    private static function coordinate(array $info, string $tag, string $negativeRef, int $max): ?float
+    {
+        $value = $info["GPS:$tag"] ?? $info[$tag] ?? null;
+        if (! is_numeric($value) || abs((float) $value) > $max) {
+            return null;
+        }
+
+        $ref = $info["GPS:{$tag}Ref"] ?? $info["{$tag}Ref"] ?? null;
+
+        return $ref === $negativeRef ? -abs((float) $value) : (float) $value;
     }
 }
